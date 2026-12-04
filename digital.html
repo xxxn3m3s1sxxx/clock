@@ -6,8 +6,8 @@
   <title>Digitale Uhr</title>
   <style>
     :root { color-scheme: light; }
-    html, body { height: 100%; margin: 0; background: #ffffff; overflow: hidden; }
-    body { display: grid; place-items: center; }
+    html, body { width: 100%; height: 100%; margin: 0; background: #ffffff; overflow: hidden; }
+    body { display: flex; align-items: center; justify-content: center; }
     #clock {
       width: 100%;
       text-align: center;
@@ -15,13 +15,13 @@
       font-family: "Segoe UI", Arial, Helvetica, sans-serif;
       font-weight: 700;
       font-variant-numeric: tabular-nums lining-nums;
-      line-height: 1;
-      letter-spacing: 0.02em;
-      font-size: min(18vw, 34vh);
-      padding: 0 2vw;
-      box-sizing: border-box;
+      line-height: 0.95;
+      letter-spacing: 0.01em;
+      font-size: min(25vw, 46vh);
       white-space: nowrap;
       user-select: none;
+      margin: 0;
+      padding: 0;
     }
   </style>
 </head>
