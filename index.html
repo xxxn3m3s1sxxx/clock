@@ -60,6 +60,12 @@
       -webkit-perspective: 1100px;
       perspective: calc(var(--ch) * 2.2);
       -webkit-perspective: calc(var(--ch) * 2.2);
+      /* The drop shadow is painted by this box, so it needs the same rounded
+         shape as the card halves -- otherwise the shadow keeps square corners
+         and pokes out around the rounded card. No overflow:hidden here: the
+         leaves must be free to rotate outside the box while flipping. */
+      border-radius: 4px;
+      border-radius: var(--radius);
       box-shadow: 0 0.45rem 1.1rem rgba(0,0,0,0.22);
       font-family: "Segoe UI", system-ui, Arial, Helvetica, sans-serif;
       background: transparent;
