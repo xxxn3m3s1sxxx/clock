@@ -5,190 +5,295 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Uhr</title>
   <style>
-    :root {
-      color-scheme: light;
-      --bg: #ffffff;
-      --card: #ffffff;
-      --card-alt: #f4f4f4;
-      --text: #111111;
-      --edge: #cfcfcf;
-      --shadow: rgba(0,0,0,0.16);
-      --cw: 60px;
-      --ch: 90px;
-      --fs: 88px;
-      --gd: 5px;
-      --gg: 12px;
-      --sfs: 80px;
-      --radius: 10px;
-      --duration: 0.65s;
-    }
-    * { box-sizing: border-box; }
     html, body {
       width: 100%; height: 100%;
       margin: 0; padding: 0;
-      background: var(--bg);
+      background: #ffffff;
       overflow: hidden;
     }
-    body { display: flex; align-items: center; justify-content: center; }
-    .clock {
-      display: flex; align-items: center; justify-content: center;
-      gap: var(--gg);
-      width: max-content;
+    body {
+      display: table;
+      width: 100%; height: 100%;
+      table-layout: fixed;
       margin: 0; padding: 0;
+      background: #ffffff;
+      overflow: hidden;
     }
-    .group { display: flex; gap: var(--gd); }
+    #wrap {
+      display: table-cell;
+      vertical-align: middle;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .clock {
+      display: inline-block;
+      line-height: 0;
+      white-space: nowrap;
+      font-size: 0;
+    }
+    .group { display: inline-block; vertical-align: middle; }
+
     .separator {
-      font-size: var(--sfs);
+      display: inline-block; vertical-align: middle;
       line-height: 1;
-      color: var(--text);
-      font-family: "Segoe UI", Arial, Helvetica, sans-serif;
-      font-weight: 700;
-      padding-bottom: 0.12em;
-      user-select: none;
+      color: #0f0f0f;
+      font-family: "Segoe UI", system-ui, Arial, Helvetica, sans-serif;
+      font-weight: 800;
+      margin: 0 6px;
+      font-size: 82px; /* fallback */
+      font-size: var(--sfs);
+      padding-bottom: 0.10em;
     }
+
     .flip {
       position: relative;
-      width: var(--cw);
-      height: var(--ch);
-      perspective: 1400px;
-      border-radius: var(--radius);
-      box-shadow: 0 0.3rem 0.8rem var(--shadow);
-      font-variant-numeric: tabular-nums lining-nums;
-      font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+      display: inline-block; vertical-align: middle;
+      width: 60px; height: 90px;
+      width: var(--cw); height: var(--ch);
+      margin-right: 5px;
+      margin-right: var(--gd);
+      perspective: 1600px;
+      -webkit-perspective: 1600px;
+      box-shadow: 0 0.45rem 1.1rem rgba(0,0,0,0.22);
+      font-family: "Segoe UI", system-ui, Arial, Helvetica, sans-serif;
       background: transparent;
     }
+    .group .flip:last-child { margin-right: 0; }
+
+    /* Hinge pins at the seam */
+    .flip:before, .flip:after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      width: 7%; height: 8%;
+      margin-top: -4%;
+      background: #1a1a1a;
+      z-index: 6;
+    }
+    .flip:before { left: 2%; }
+    .flip:after { right: 2%; }
+
     .card, .top-flip, .bottom-flip {
-      position: absolute; left: 0; width: 100%; height: 50%;
-      overflow: hidden; color: var(--text);
-      font-size: var(--fs); font-weight: 700; line-height: 1;
-      display: flex; justify-content: center;
-      border: 1px solid var(--edge);
+      position: absolute; left: 0;
+      width: 100%; height: 50%;
+      overflow: hidden;
+      color: #0f0f0f;
+      font-size: 90px;                          /* fallback */
+      font-size: var(--fs);
+      font-weight: 800; line-height: 1;
+      text-align: center;
+      border-left: 1px solid #d3d3d3;
+      border-right: 1px solid #d3d3d3;
+      -webkit-backface-visibility: hidden;
       backface-visibility: hidden;
+      border-radius: 4px;
+      border-radius: var(--radius);
     }
     .card span, .top-flip span, .bottom-flip span {
-      position: absolute; width: 100%; text-align: center;
+      position: absolute; left: 0; width: 100%; text-align: center; display: block;
     }
+
     .top, .top-flip {
-      top: 0; background: var(--card);
+      top: 0;
+      background: #f7f7f7;
+      background: -webkit-linear-gradient(top, #fdfdfd 0%, #e9e9e9 100%);
+      background: linear-gradient(to bottom, #fdfdfd 0%, #e9e9e9 100%);
+      border-top: 1px solid #d3d3d3;
+      border-bottom: 2px solid #101010;
+      border-radius: 4px 4px 0 0;
       border-radius: var(--radius) var(--radius) 0 0;
-      border-bottom: 1px solid #bdbdbd;
-      align-items: flex-end;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -10px 12px -10px rgba(0,0,0,0.45);
     }
-    .top span, .top-flip span { bottom: 0; transform: translateY(50%); }
+    .top span, .top-flip span { bottom: 0; -webkit-transform: translateY(50%); transform: translateY(50%); }
+
     .bottom, .bottom-flip {
-      bottom: 0; background: var(--card-alt);
+      bottom: 0;
+      background: #efefef;
+      background: -webkit-linear-gradient(top, #e2e2e2 0%, #fcfcfc 100%);
+      background: linear-gradient(to bottom, #e2e2e2 0%, #fcfcfc 100%);
+      border-bottom: 1px solid #d3d3d3;
+      border-radius: 0 0 4px 4px;
       border-radius: 0 0 var(--radius) var(--radius);
-      border-top: 0; align-items: flex-start;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), inset 0 12px 12px -12px rgba(0,0,0,0.55);
     }
-    .bottom span, .bottom-flip span { top: 0; transform: translateY(-50%); }
-    .top-flip { transform-origin: bottom; z-index: 3; }
-    .bottom-flip { transform-origin: top; transform: rotateX(90deg); z-index: 2; }
-    .flip.play .top-flip { animation: flip-top var(--duration) ease-in forwards; }
-    .flip.play .bottom-flip { animation: flip-bottom var(--duration) ease-out calc(var(--duration) * 0.55) forwards; }
-    @keyframes flip-top { 0% { transform: rotateX(0deg); } 100% { transform: rotateX(-90deg); } }
-    @keyframes flip-bottom { 0% { transform: rotateX(90deg); } 100% { transform: rotateX(0deg); } }
-    @media (prefers-reduced-motion: reduce) {
-      .flip.play .top-flip, .flip.play .bottom-flip { animation: none; }
+    .bottom span, .bottom-flip span { top: 0; -webkit-transform: translateY(-50%); transform: translateY(-50%); }
+
+    .top-flip { -webkit-transform-origin: bottom center; transform-origin: bottom center; z-index: 4; }
+    .bottom-flip {
+      -webkit-transform-origin: top center; transform-origin: top center;
+      -webkit-transform: rotateX(90deg); transform: rotateX(90deg);
+      z-index: 3;
+    }
+
+    .flip.play .top-flip {
+      -webkit-animation: flipTop 0.5s ease-in forwards;
+      animation: flipTop 0.5s ease-in forwards;
+    }
+    .flip.play .bottom-flip {
+      -webkit-animation: flipBottom 0.5s ease-out 0.25s forwards;
+      animation: flipBottom 0.5s ease-out 0.25s forwards;
+    }
+    @-webkit-keyframes flipTop { 0% { -webkit-transform: rotateX(0deg); } 100% { -webkit-transform: rotateX(-90deg); } }
+    @keyframes flipTop { 0% { transform: rotateX(0deg); } 100% { transform: rotateX(-90deg); } }
+    @-webkit-keyframes flipBottom { 0% { -webkit-transform: rotateX(90deg); } 100% { -webkit-transform: rotateX(0deg); } }
+    @keyframes flipBottom { 0% { transform: rotateX(90deg); } 100% { transform: rotateX(0deg); } }
+
+    #dbg {
+      display: none;
+      position: fixed; left: 4px; bottom: 4px; z-index: 99;
+      font: 12px/1.35 monospace; color: #000; background: rgba(255,255,255,0.92);
+      border: 1px solid #000; padding: 4px 6px; text-align: left; white-space: pre;
     }
   </style>
 </head>
 <body>
-  <div class="clock" id="clock" role="timer" aria-live="polite" aria-label="Uhr">
-    <div class="group" id="hh"></div>
-    <div class="separator">:</div>
-    <div class="group" id="mm"></div>
-    <div class="separator">:</div>
-    <div class="group" id="ss"></div>
+  <div id="wrap">
+    <div class="clock" id="clock" role="timer" aria-live="polite" aria-label="Uhr">
+      <div class="group" id="hh"></div><div class="separator">:</div><div class="group" id="mm"></div><div class="separator">:</div><div class="group" id="ss"></div>
+    </div>
   </div>
+  <div id="dbg"></div>
   <script>
-    const root = document.documentElement;
-    const clockEl = document.getElementById('clock');
+  (function () {
+    "use strict";
+
+    var debug = /[?&]debug=1/.test(window.location.search);
+    var scaleParam = /[?&]scale=([0-9.]+)/.exec(window.location.search);
+    var userScale = scaleParam ? parseFloat(scaleParam[1]) : 1;
+    if (!isFinite(userScale) || userScale <= 0) userScale = 1;
+    if (userScale > 1.5) userScale = 1.5;
+    if (userScale < 0.1) userScale = 0.1;
+
+    var FILL_W = 0.85;
+    var FILL_H = 0.80;
+    var root = document.documentElement;
+    var clockEl = document.getElementById('clock');
+    var dbg = document.getElementById('dbg');
+    var ticks = 0;
+    var lastErr = '';
+
+    function px(name, value) {
+      try { root.style.setProperty(name, value); } catch (e) {}
+    }
 
     function applyScale(k) {
-      const vh = window.innerHeight;
-      const ch = Math.max(40, vh * 0.86) * k;
-      const cw = ch * 0.66;
-      root.style.setProperty('--ch', ch.toFixed(2) + 'px');
-      root.style.setProperty('--cw', cw.toFixed(2) + 'px');
-      root.style.setProperty('--fs', (ch * 1.02).toFixed(2) + 'px');
-      root.style.setProperty('--sfs', (ch * 0.92).toFixed(2) + 'px');
-      root.style.setProperty('--gd', (cw * 0.08).toFixed(2) + 'px');
-      root.style.setProperty('--gg', (cw * 0.22).toFixed(2) + 'px');
-      root.style.setProperty('--radius', (cw * 0.12).toFixed(2) + 'px');
+      var vh = window.innerHeight || 600;
+      var ch = Math.max(40, vh * FILL_H) * k;
+      var cw = ch * 0.68;
+      px('--ch', ch.toFixed(2) + 'px');
+      px('--cw', cw.toFixed(2) + 'px');
+      px('--fs', (ch * 1.0).toFixed(2) + 'px');
+      px('--sfs', (ch * 0.9).toFixed(2) + 'px');
+      px('--gd', (cw * 0.075).toFixed(2) + 'px');
+      px('--radius', (cw * 0.10).toFixed(2) + 'px');
     }
 
-    // Native layout sized to the viewport (no CSS transform => crisp text)
+    function widthOf(el) {
+      var r = el.getBoundingClientRect();
+      return (r && r.width) ? r.width : (el.offsetWidth || 1);
+    }
+
     function fit() {
-      const vw = window.innerWidth;
-      applyScale(1);
-      const w = clockEl.getBoundingClientRect().width || 1;
-      const k = Math.min(1, (vw * 0.98) / w);
+      var vw = window.innerWidth || 800;
+      applyScale(userScale);
+      var w = widthOf(clockEl);
+      var k = (vw * FILL_W) / (w || 1);
+      if (k > 1) k = 1;
+      k = k * userScale;
       applyScale(k);
-      const w2 = clockEl.getBoundingClientRect().width || 1;
-      if (w2 > vw * 0.99) applyScale(k * (vw * 0.97) / w2);
+      var w2 = widthOf(clockEl);
+      if (w2 > vw * FILL_W) applyScale(k * (vw * FILL_W * 0.97) / w2);
     }
 
-    function makeFlip(initial) {
-      const el = document.createElement('div');
-      el.className = 'flip';
-      el.innerHTML =
-        '<div class="card top"><span>' + initial + '</span></div>' +
-        '<div class="card bottom"><span>' + initial + '</span></div>' +
-        '<div class="top-flip"><span>' + initial + '</span></div>' +
-        '<div class="bottom-flip"><span>' + initial + '</span></div>';
-      el._value = initial;
-      return el;
+    function el(tag, cls) {
+      var d = document.createElement(tag);
+      if (cls) d.className = cls;
+      return d;
     }
 
-    function setFlip(flip, next) {
-      if (flip._value === next) return;
-      const [top, bottom, topFlip, bottomFlip] =
-        flip.querySelectorAll('.top, .bottom, .top-flip, .bottom-flip');
-      topFlip.querySelector('span').textContent = flip._value;
-      bottomFlip.querySelector('span').textContent = next;
-      flip.classList.remove('play');
-      void flip.offsetWidth;
-      flip.classList.add('play');
-      const finish = () => {
-        top.querySelector('span').textContent = next;
-        bottom.querySelector('span').textContent = next;
-        topFlip.querySelector('span').textContent = next;
-        bottomFlip.querySelector('span').textContent = next;
-        flip.classList.remove('play');
-        flip._value = next;
-      };
-      topFlip.addEventListener('animationend', () => {
-        top.querySelector('span').textContent = next;
-      }, { once: true });
-      bottomFlip.addEventListener('animationend', finish, { once: true });
-      setTimeout(() => { if (flip._value !== next) finish(); }, 1400);
+    function makeFlip(v) {
+      var f = el('div', 'flip');
+      var names = ['card top', 'card bottom', 'top-flip', 'bottom-flip'];
+      var i, part, span;
+      for (i = 0; i < names.length; i++) {
+        part = el('div', names[i]);
+        span = el('span');
+        span.appendChild(document.createTextNode(v));
+        part.appendChild(span);
+        f.appendChild(part);
+      }
+      f._v = v;
+      return f;
+    }
+
+    function q(flip, sel) { return flip.querySelector(sel); }
+    function setText(node, v) { node.firstChild.nodeValue = v; }
+
+    function setFlip(f, next) {
+      if (f._v === next) return;
+      var old = f._v;
+      setText(q(f, '.top span'), next);
+      setText(q(f, '.top-flip span'), old);
+      setText(q(f, '.bottom span'), old);
+      setText(q(f, '.bottom-flip span'), next);
+      f.className = 'flip play';
+      setTimeout(function () {
+        setText(q(f, '.bottom span'), next);
+        f.className = 'flip';
+        f._v = next;
+      }, 800);
     }
 
     function makeGroup(id) {
-      const g = document.getElementById(id);
-      const a = makeFlip('0'), b = makeFlip('0');
-      g.append(a, b);
+      var g = document.getElementById(id);
+      var a = makeFlip('0'), b = makeFlip('0');
+      g.appendChild(a);
+      g.appendChild(b);
       return [a, b];
     }
 
-    const hh = makeGroup('hh'), mm = makeGroup('mm'), ss = makeGroup('ss');
-    const pad = n => String(n).padStart(2, '0');
+    function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+    var hh, mm, ss;
 
     function tick() {
-      const d = new Date();
-      const [h, m, s] = [pad(d.getHours()), pad(d.getMinutes()), pad(d.getSeconds())];
-      setFlip(hh[0], h[0]); setFlip(hh[1], h[1]);
-      setFlip(mm[0], m[0]); setFlip(mm[1], m[1]);
-      setFlip(ss[0], s[0]); setFlip(ss[1], s[1]);
+      try {
+        var d = new Date();
+        var h = pad2(d.getHours()), m = pad2(d.getMinutes()), s = pad2(d.getSeconds());
+        setFlip(hh[0], h.charAt(0)); setFlip(hh[1], h.charAt(1));
+        setFlip(mm[0], m.charAt(0)); setFlip(mm[1], m.charAt(1));
+        setFlip(ss[0], s.charAt(0)); setFlip(ss[1], s.charAt(1));
+        ticks++;
+      } catch (e) {
+        lastErr = String(e && e.message ? e.message : e);
+      }
+      if (debug && dbg) {
+        dbg.style.display = 'block';
+        dbg.innerHTML = 'tick=' + ticks +
+          '\njs=OK' +
+          '\nw=' + window.innerWidth + ' h=' + window.innerHeight +
+          '\nscale=' + userScale +
+          '\nua=' + navigator.userAgent +
+          (lastErr ? '\nerr=' + lastErr : '');
+      }
     }
 
-    fit();
-    tick();
-    setInterval(tick, 200);
-    addEventListener('resize', fit);
-    addEventListener('orientationchange', () => setTimeout(fit, 100));
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
-    document.fonts && document.fonts.ready && document.fonts.ready.then(fit);
+    try {
+      hh = makeGroup('hh');
+      mm = makeGroup('mm');
+      ss = makeGroup('ss');
+      fit();
+      tick();
+      setInterval(tick, 250);
+      window.onresize = fit;
+      window.onorientationchange = function () { setTimeout(fit, 150); };
+    } catch (e) {
+      if (dbg) {
+        dbg.style.display = 'block';
+        dbg.innerHTML = 'js=ERROR\n' + (e && e.message ? e.message : e);
+      }
+    }
+  })();
   </script>
 </body>
 </html>
