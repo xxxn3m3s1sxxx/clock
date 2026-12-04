@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Digitale Uhr</title>
+  <style>
+    :root { color-scheme: light; }
+    html, body { height: 100%; margin: 0; background: #ffffff; overflow: hidden; }
+    body { display: grid; place-items: center; }
+    #clock {
+      width: 100%;
+      text-align: center;
+      color: #111111;
+      font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums lining-nums;
+      line-height: 1;
+      letter-spacing: 0.02em;
+      font-size: min(18vw, 34vh);
+      padding: 0 2vw;
+      box-sizing: border-box;
+      white-space: nowrap;
+      user-select: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="clock" aria-live="polite">00:00:00</div>
+  <script>
+    const clock = document.getElementById('clock');
+    const pad = (n) => String(n).padStart(2, '0');
+    function tick() {
+      const d = new Date();
+      clock.textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+    tick();
+    setInterval(tick, 250);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+  </script>
+</body>
+</html>
