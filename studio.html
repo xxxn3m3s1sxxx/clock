@@ -289,7 +289,7 @@
     try {
       var d = serverNow();
       clock.innerHTML = p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds());
-      dateEl.textContent = d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+      dateEl.textContent = p2(d.getDate()) + '.' + p2(d.getMonth() + 1) + '.' + d.getFullYear();   // TT.MM.JJJJ
       paintRing(d.getSeconds());
       ticks++;
     } catch (e) { err = String(e && e.message ? e.message : e); }
