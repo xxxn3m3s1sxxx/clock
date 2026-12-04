@@ -96,6 +96,47 @@
   var setup = flag('setup');
   var debug = flag('debug');
 
+  // --- time source -------------------------------------------------------
+  // Default: server time of the hosting page (github.io sends an HTTP `Date`
+  // header). ?src=local forces the device clock.
+  var useLocalOnly = /src=local/.test(qs);
+  var offsetMs = 0;
+  var timeSrc = useLocalOnly ? 'local' : 'github?';
+  var rttMs = -1;
+  var shownMs = 0;
+
+  function serverNow() {
+    var t = (new Date()).getTime() + offsetMs;
+    if (t > shownMs) shownMs = t; // monotonic: never jump backwards
+    return new Date(shownMs);
+  }
+
+  function syncTime() {
+    if (useLocalOnly) return;
+    try {
+      var t0 = (new Date()).getTime();
+      var xhr = new XMLHttpRequest();
+      xhr.open('HEAD', location.pathname + '?_ts=' + t0, true);
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 2) return; // HEADERS_RECEIVED
+        var t1 = (new Date()).getTime();
+        var hdr = null;
+        try { hdr = xhr.getResponseHeader('Date'); } catch (e) {}
+        try { xhr.abort(); } catch (e) {}
+        if (!hdr) { timeSrc = 'local (kein Date-Header)'; return; }
+        var srv = Date.parse(hdr);
+        if (isNaN(srv)) { timeSrc = 'local (Date unlesbar)'; return; }
+        rttMs = t1 - t0;
+        // the Date header is truncated to whole seconds => use the middle
+        offsetMs = srv + Math.round(rttMs / 2) + 500 - t1;
+        timeSrc = 'github';
+      };
+      xhr.send(null);
+    } catch (e) {
+      timeSrc = 'local (XHR-Fehler)';
+    }
+  }
+
   function vw() { return window.innerWidth || document.documentElement.clientWidth || 800; }
   function vh() { return window.innerHeight || document.documentElement.clientHeight || 600; }
   function p2(n) { return (n < 10 ? '0' : '') + n; }
@@ -171,7 +212,7 @@
 
   function tick() {
     try {
-      var d = new Date();
+      var d = serverNow();
       clock.innerHTML = p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds());
       ticks++;
     } catch (e) {
@@ -181,6 +222,7 @@
       dbg.style.display = 'block';
       dbg.innerHTML = 'tick=' + ticks + '\nw=' + vw() + ' h=' + vh() +
         '\nfs=' + clock.style.fontSize + '\nleft=' + clock.style.left +
+        '\nsrc=' + timeSrc + ' offset=' + offsetMs + 'ms rtt=' + rttMs +
         '\nua=' + navigator.userAgent + (err ? '\nerr=' + err : '');
     }
   }
@@ -203,8 +245,10 @@
   function boot() {
     tick();
     fit();
+    syncTime();
     setInterval(tick, 250);
     setInterval(fit, 5000);
+    setInterval(syncTime, 300000); // resync every 5 minutes
     setTimeout(fit, 400);
     window.onresize = fit;
     window.onorientationchange = function () { setTimeout(fit, 150); };

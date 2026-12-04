@@ -118,25 +118,29 @@
     }
     .bottom span, .bottom-flip span { top: 0; -webkit-transform: translateY(-50%); transform: translateY(-50%); }
 
-    .top-flip { -webkit-transform-origin: bottom center; transform-origin: bottom center; z-index: 4; }
-    .bottom-flip {
-      -webkit-transform-origin: top center; transform-origin: top center;
-      -webkit-transform: rotateX(90deg); transform: rotateX(90deg);
-      z-index: 3;
+    .top-flip, .bottom-flip {
+      display: none;            /* only shown while flipping */
+      z-index: 5;
     }
+    .top-flip { -webkit-transform-origin: bottom center; transform-origin: bottom center; }
+    .bottom-flip { -webkit-transform-origin: top center; transform-origin: top center; }
 
+    /* Both flaps carry the OLD digit and fall away, revealing the NEW digit
+       underneath. The card is therefore never half-new / half-old. */
     .flip.play .top-flip {
-      -webkit-animation: flipTop 0.5s ease-in forwards;
-      animation: flipTop 0.5s ease-in forwards;
+      display: flex;
+      -webkit-animation: flipTop 0.42s ease-in forwards;
+      animation: flipTop 0.42s ease-in forwards;
     }
     .flip.play .bottom-flip {
-      -webkit-animation: flipBottom 0.5s ease-out 0.25s forwards;
-      animation: flipBottom 0.5s ease-out 0.25s forwards;
+      display: flex;
+      -webkit-animation: flipBottom 0.42s ease-in forwards;
+      animation: flipBottom 0.42s ease-in forwards;
     }
     @-webkit-keyframes flipTop { 0% { -webkit-transform: rotateX(0deg); } 100% { -webkit-transform: rotateX(-90deg); } }
     @keyframes flipTop { 0% { transform: rotateX(0deg); } 100% { transform: rotateX(-90deg); } }
-    @-webkit-keyframes flipBottom { 0% { -webkit-transform: rotateX(90deg); } 100% { -webkit-transform: rotateX(0deg); } }
-    @keyframes flipBottom { 0% { transform: rotateX(90deg); } 100% { transform: rotateX(0deg); } }
+    @-webkit-keyframes flipBottom { 0% { -webkit-transform: rotateX(0deg); } 100% { -webkit-transform: rotateX(90deg); } }
+    @keyframes flipBottom { 0% { transform: rotateX(0deg); } 100% { transform: rotateX(90deg); } }
 
     #dbg {
       display: none;
@@ -171,6 +175,56 @@
     var dbg = document.getElementById('dbg');
     var ticks = 0;
     var lastErr = '';
+
+    // CSS flip animation available? (kiosk browsers / reduced motion may not)
+    var canAnimate = (function () {
+      try {
+        var s = document.documentElement.style;
+        var ok = ('animation' in s) || ('WebkitAnimation' in s) || ('webkitAnimation' in s);
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ok = false;
+        return ok;
+      } catch (e) { return false; }
+    })();
+
+    // --- time source: server time of the hosting page (HTTP Date header) ---
+    // ?src=local forces the device clock
+    var useLocalOnly = /src=local/.test(window.location.search);
+    var offsetMs = 0;
+    var timeSrc = useLocalOnly ? 'local' : 'github?';
+    var rttMs = -1;
+    var shownMs = 0;
+
+    function serverNow() {
+      var t = (new Date()).getTime() + offsetMs;
+      if (t > shownMs) shownMs = t; // monotonic: never jump backwards
+      return new Date(shownMs);
+    }
+
+    function syncTime() {
+      if (useLocalOnly) return;
+      try {
+        var t0 = (new Date()).getTime();
+        var xhr = new XMLHttpRequest();
+        xhr.open('HEAD', window.location.pathname + '?_ts=' + t0, true);
+        xhr.onreadystatechange = function () {
+          if (xhr.readyState !== 2) return;
+          var t1 = (new Date()).getTime();
+          var hdr = null;
+          try { hdr = xhr.getResponseHeader('Date'); } catch (e) {}
+          try { xhr.abort(); } catch (e) {}
+          if (!hdr) { timeSrc = 'local (kein Date-Header)'; return; }
+          var srv = Date.parse(hdr);
+          if (isNaN(srv)) { timeSrc = 'local (Date unlesbar)'; return; }
+          rttMs = t1 - t0;
+          // the Date header is truncated to whole seconds => use the middle
+          offsetMs = srv + Math.round(rttMs / 2) + 500 - t1;
+          timeSrc = 'github';
+        };
+        xhr.send(null);
+      } catch (e) {
+        timeSrc = 'local (XHR-Fehler)';
+      }
+    }
 
     function px(name, value) {
       try { root.style.setProperty(name, value); } catch (e) {}
@@ -232,16 +286,16 @@
     function setFlip(f, next) {
       if (f._v === next) return;
       var old = f._v;
+      // both static halves always carry the current value => never mismatched
       setText(q(f, '.top span'), next);
+      setText(q(f, '.bottom span'), next);
+      f._v = next;
+      if (!canAnimate) return;               // no CSS animation: just swap
+      if (f._t) { clearTimeout(f._t); f.className = 'flip'; }
       setText(q(f, '.top-flip span'), old);
-      setText(q(f, '.bottom span'), old);
-      setText(q(f, '.bottom-flip span'), next);
+      setText(q(f, '.bottom-flip span'), old);
       f.className = 'flip play';
-      setTimeout(function () {
-        setText(q(f, '.bottom span'), next);
-        f.className = 'flip';
-        f._v = next;
-      }, 800);
+      f._t = setTimeout(function () { f.className = 'flip'; f._t = 0; }, 460);
     }
 
     function makeGroup(id) {
@@ -258,7 +312,7 @@
 
     function tick() {
       try {
-        var d = new Date();
+        var d = serverNow();
         var h = pad2(d.getHours()), m = pad2(d.getMinutes()), s = pad2(d.getSeconds());
         setFlip(hh[0], h.charAt(0)); setFlip(hh[1], h.charAt(1));
         setFlip(mm[0], m.charAt(0)); setFlip(mm[1], m.charAt(1));
@@ -273,6 +327,7 @@
           '\njs=OK' +
           '\nw=' + window.innerWidth + ' h=' + window.innerHeight +
           '\nscale=' + userScale +
+          '\nsrc=' + timeSrc + ' offset=' + offsetMs + 'ms rtt=' + rttMs +
           '\nua=' + navigator.userAgent +
           (lastErr ? '\nerr=' + lastErr : '');
       }
@@ -284,7 +339,9 @@
       ss = makeGroup('ss');
       fit();
       tick();
+      syncTime();
       setInterval(tick, 250);
+      setInterval(syncTime, 300000);
       window.onresize = fit;
       window.onorientationchange = function () { setTimeout(fit, 150); };
     } catch (e) {
