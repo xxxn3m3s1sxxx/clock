@@ -73,12 +73,15 @@
     .group .flip:last-child { margin-right: 0; }
 
     /* Static seam line: lives above the flaps, so it can never travel with
-       a falling leaf (that used to show up as a moving black line). */
+       a falling leaf (that used to show up as a moving black line).
+       Mid-grey instead of near-black: still a clear hinge line, but not a
+       hard black stripe across the digits on a bright kiosk display. */
     .seam {
       position: absolute;
       left: 0; right: 0; top: 50%;
       height: 2px; margin-top: -1px;
-      background: #101010;
+      height: var(--seam, 2px); margin-top: calc(var(--seam, 2px) * -0.5);
+      background: #b0b0b0;
       z-index: 7;
       pointer-events: none;
     }
@@ -344,6 +347,9 @@
       px('--sfs', (ch * 0.9).toFixed(2) + 'px');
       px('--gd', (cw * 0.075).toFixed(2) + 'px');
       px('--radius', (cw * 0.10).toFixed(2) + 'px');
+      // seam scales with the card (~0.9% of its height), but never thinner
+      // than one device pixel -- a 2px fixed line looks chunky on a small card
+      px('--seam', Math.max(1, ch * 0.009).toFixed(2) + 'px');
     }
 
     function widthOf(el) {
