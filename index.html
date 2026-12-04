@@ -2,52 +2,72 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Uhr</title>
   <style>
     :root {
       color-scheme: light;
       --bg: #ffffff;
       --card: #ffffff;
-      --card-alt: #f2f2f2;
+      --card-alt: #f4f4f4;
       --text: #111111;
       --edge: #cfcfcf;
       --shadow: rgba(0,0,0,0.16);
-      --gap: clamp(0.4rem, 1.2vw, 1.4rem);
-      --radius: clamp(0.4rem, 0.9vw, 1rem);
+      --cw: 60px;
+      --ch: 90px;
+      --fs: 88px;
+      --gd: 5px;
+      --gg: 12px;
+      --sfs: 80px;
+      --radius: 10px;
       --duration: 0.65s;
     }
     * { box-sizing: border-box; }
-    html, body { width: 100%; height: 100%; margin: 0; background: var(--bg); overflow: hidden; }
+    html, body {
+      width: 100%; height: 100%;
+      margin: 0; padding: 0;
+      background: var(--bg);
+      overflow: hidden;
+    }
     body { display: flex; align-items: center; justify-content: center; }
     .clock {
       display: flex; align-items: center; justify-content: center;
-      gap: var(--gap); width: 100%; height: 100%; padding: 1vh 1vw;
+      gap: var(--gg);
+      width: max-content;
+      margin: 0; padding: 0;
     }
-    .group { display: flex; gap: clamp(0.2rem, 0.6vw, 0.8rem); }
+    .group { display: flex; gap: var(--gd); }
     .separator {
-      font-size: min(13vw, 24vh); line-height: 1; color: #111;
-      font-weight: 700; padding-bottom: 0.12em; user-select: none;
+      font-size: var(--sfs);
+      line-height: 1;
+      color: var(--text);
+      font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+      font-weight: 700;
+      padding-bottom: 0.12em;
+      user-select: none;
     }
     .flip {
       position: relative;
-      width: min(14vw, 25vh);
-      height: min(19vw, 34vh);
+      width: var(--cw);
+      height: var(--ch);
       perspective: 1400px;
       border-radius: var(--radius);
       box-shadow: 0 0.3rem 0.8rem var(--shadow);
       font-variant-numeric: tabular-nums lining-nums;
+      font-family: "Segoe UI", Arial, Helvetica, sans-serif;
       background: transparent;
     }
     .card, .top-flip, .bottom-flip {
       position: absolute; left: 0; width: 100%; height: 50%;
       overflow: hidden; color: var(--text);
-      font-size: min(12vw, 22vh); font-weight: 700; line-height: 1;
+      font-size: var(--fs); font-weight: 700; line-height: 1;
       display: flex; justify-content: center;
       border: 1px solid var(--edge);
       backface-visibility: hidden;
     }
-    .card span, .top-flip span, .bottom-flip span { position: absolute; width: 100%; text-align: center; }
+    .card span, .top-flip span, .bottom-flip span {
+      position: absolute; width: 100%; text-align: center;
+    }
     .top, .top-flip {
       top: 0; background: var(--card);
       border-radius: var(--radius) var(--radius) 0 0;
@@ -65,21 +85,15 @@
     .bottom-flip { transform-origin: top; transform: rotateX(90deg); z-index: 2; }
     .flip.play .top-flip { animation: flip-top var(--duration) ease-in forwards; }
     .flip.play .bottom-flip { animation: flip-bottom var(--duration) ease-out calc(var(--duration) * 0.55) forwards; }
-    @keyframes flip-top {
-      0% { transform: rotateX(0deg); }
-      100% { transform: rotateX(-90deg); }
-    }
-    @keyframes flip-bottom {
-      0% { transform: rotateX(90deg); }
-      100% { transform: rotateX(0deg); }
-    }
+    @keyframes flip-top { 0% { transform: rotateX(0deg); } 100% { transform: rotateX(-90deg); } }
+    @keyframes flip-bottom { 0% { transform: rotateX(90deg); } 100% { transform: rotateX(0deg); } }
     @media (prefers-reduced-motion: reduce) {
       .flip.play .top-flip, .flip.play .bottom-flip { animation: none; }
     }
   </style>
 </head>
 <body>
-  <div class="clock" role="timer" aria-live="polite" aria-label="Uhr">
+  <div class="clock" id="clock" role="timer" aria-live="polite" aria-label="Uhr">
     <div class="group" id="hh"></div>
     <div class="separator">:</div>
     <div class="group" id="mm"></div>
@@ -87,20 +101,49 @@
     <div class="group" id="ss"></div>
   </div>
   <script>
+    const root = document.documentElement;
+    const clockEl = document.getElementById('clock');
+
+    function applyScale(k) {
+      const vh = window.innerHeight;
+      const ch = Math.max(40, vh * 0.86) * k;
+      const cw = ch * 0.66;
+      root.style.setProperty('--ch', ch.toFixed(2) + 'px');
+      root.style.setProperty('--cw', cw.toFixed(2) + 'px');
+      root.style.setProperty('--fs', (ch * 1.02).toFixed(2) + 'px');
+      root.style.setProperty('--sfs', (ch * 0.92).toFixed(2) + 'px');
+      root.style.setProperty('--gd', (cw * 0.08).toFixed(2) + 'px');
+      root.style.setProperty('--gg', (cw * 0.22).toFixed(2) + 'px');
+      root.style.setProperty('--radius', (cw * 0.12).toFixed(2) + 'px');
+    }
+
+    // Native layout sized to the viewport (no CSS transform => crisp text)
+    function fit() {
+      const vw = window.innerWidth;
+      applyScale(1);
+      const w = clockEl.getBoundingClientRect().width || 1;
+      const k = Math.min(1, (vw * 0.98) / w);
+      applyScale(k);
+      const w2 = clockEl.getBoundingClientRect().width || 1;
+      if (w2 > vw * 0.99) applyScale(k * (vw * 0.97) / w2);
+    }
+
     function makeFlip(initial) {
       const el = document.createElement('div');
       el.className = 'flip';
-      el.innerHTML = `
-        <div class="card top"><span>${initial}</span></div>
-        <div class="card bottom"><span>${initial}</span></div>
-        <div class="top-flip"><span>${initial}</span></div>
-        <div class="bottom-flip"><span>${initial}</span></div>`;
+      el.innerHTML =
+        '<div class="card top"><span>' + initial + '</span></div>' +
+        '<div class="card bottom"><span>' + initial + '</span></div>' +
+        '<div class="top-flip"><span>' + initial + '</span></div>' +
+        '<div class="bottom-flip"><span>' + initial + '</span></div>';
       el._value = initial;
       return el;
     }
+
     function setFlip(flip, next) {
       if (flip._value === next) return;
-      const [top, bottom, topFlip, bottomFlip] = flip.querySelectorAll('.top, .bottom, .top-flip, .bottom-flip');
+      const [top, bottom, topFlip, bottomFlip] =
+        flip.querySelectorAll('.top, .bottom, .top-flip, .bottom-flip');
       topFlip.querySelector('span').textContent = flip._value;
       bottomFlip.querySelector('span').textContent = next;
       flip.classList.remove('play');
@@ -114,27 +157,38 @@
         flip.classList.remove('play');
         flip._value = next;
       };
-      topFlip.addEventListener('animationend', () => { top.querySelector('span').textContent = next; }, { once: true });
+      topFlip.addEventListener('animationend', () => {
+        top.querySelector('span').textContent = next;
+      }, { once: true });
       bottomFlip.addEventListener('animationend', finish, { once: true });
       setTimeout(() => { if (flip._value !== next) finish(); }, 1400);
     }
+
     function makeGroup(id) {
       const g = document.getElementById(id);
       const a = makeFlip('0'), b = makeFlip('0');
-      g.append(a,b); return [a,b];
+      g.append(a, b);
+      return [a, b];
     }
+
     const hh = makeGroup('hh'), mm = makeGroup('mm'), ss = makeGroup('ss');
-    const pad = n => String(n).padStart(2,'0');
+    const pad = n => String(n).padStart(2, '0');
+
     function tick() {
       const d = new Date();
-      const [h,m,s] = [pad(d.getHours()), pad(d.getMinutes()), pad(d.getSeconds())];
-      setFlip(hh[0],h[0]); setFlip(hh[1],h[1]);
-      setFlip(mm[0],m[0]); setFlip(mm[1],m[1]);
-      setFlip(ss[0],s[0]); setFlip(ss[1],s[1]);
+      const [h, m, s] = [pad(d.getHours()), pad(d.getMinutes()), pad(d.getSeconds())];
+      setFlip(hh[0], h[0]); setFlip(hh[1], h[1]);
+      setFlip(mm[0], m[0]); setFlip(mm[1], m[1]);
+      setFlip(ss[0], s[0]); setFlip(ss[1], s[1]);
     }
+
+    fit();
     tick();
-    setInterval(tick, 250);
+    setInterval(tick, 200);
+    addEventListener('resize', fit);
+    addEventListener('orientationchange', () => setTimeout(fit, 100));
     document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+    document.fonts && document.fonts.ready && document.fonts.ready.then(fit);
   </script>
 </body>
 </html>

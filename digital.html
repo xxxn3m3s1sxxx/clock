@@ -2,26 +2,29 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Digitale Uhr</title>
   <style>
     :root { color-scheme: light; }
-    html, body { width: 100%; height: 100%; margin: 0; background: #ffffff; overflow: hidden; }
+    html, body {
+      width: 100%; height: 100%;
+      margin: 0; padding: 0;
+      background: #ffffff;
+      overflow: hidden;
+    }
     body { display: flex; align-items: center; justify-content: center; }
     #clock {
-      width: 100%;
+      margin: 0; padding: 0;
       text-align: center;
       color: #111111;
       font-family: "Segoe UI", Arial, Helvetica, sans-serif;
       font-weight: 700;
       font-variant-numeric: tabular-nums lining-nums;
-      line-height: 0.95;
+      line-height: 1;
       letter-spacing: 0.01em;
-      font-size: min(25vw, 46vh);
       white-space: nowrap;
       user-select: none;
-      margin: 0;
-      padding: 0;
+      font-size: 100px; /* replaced by fit() */
     }
   </style>
 </head>
@@ -30,12 +33,27 @@
   <script>
     const clock = document.getElementById('clock');
     const pad = (n) => String(n).padStart(2, '0');
+
+    function fit() {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      clock.style.fontSize = '100px';
+      const w = clock.getBoundingClientRect().width || 1;
+      const h = clock.getBoundingClientRect().height || 1;
+      const scale = Math.min((vw * 0.98) / w, (vh * 0.98) / h);
+      clock.style.fontSize = (100 * scale).toFixed(2) + 'px';
+    }
+
     function tick() {
       const d = new Date();
       clock.textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+      fit();
     }
+
     tick();
-    setInterval(tick, 250);
+    setInterval(tick, 200);
+    addEventListener('resize', fit);
+    addEventListener('orientationchange', () => setTimeout(fit, 100));
     document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
   </script>
 </body>
