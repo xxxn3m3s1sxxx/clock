@@ -35,7 +35,7 @@ Alle Parameter funktionieren auf allen Seiten:
 |---|---|
 | `?setup=1` | Overlay mit Pfeiltasten (verschieben), `+`/`-` (Größe), `0` (Reset). Zeigt die fertige URL zum Kopieren. |
 | `?debug=1` | Status Overlay: `src`, `offset`, `rtt`, `tick`, Fenstergröße. |
-| `?scale=0.8` | Größe multiplizieren (0.1 … 6). |
+| `?scale=0.8` | Größe multiplizieren (0.1 … 6). Werte > 1 vergrößern bewusst und können über den Viewport hinausgehen. |
 | `?anchor=left\|center\|right` | Horizontale Ausrichtung. |
 | `?vanchor=top\|middle\|bottom` | Vertikale Ausrichtung. |
 | `?ox=2.5`, `?oy=-1` | Feinverschiebung in Prozent der Fensterbreite/-höhe. |
@@ -47,27 +47,11 @@ Beispiel: `https://xxxn3m3s1sxxx.github.io/clock/studio.html?scale=1.1&oy=-2&set
 
 ## Lokal entwickeln und prüfen
 
+Im Repo-Verzeichnis:
+
 ```powershell
-cd C:\Users\skap\AppData\Local\Temp\opencode\clock-page
 python -m http.server 8899 --bind 127.0.0.1
 # http://127.0.0.1:8899/digital.html  usw.
 ```
 
-Statische Gates (außerhalb des Repos, nur für den Orchestrator):
-
-```powershell
-python C:\Users\skap\AppData\Local\Temp\opencode\clock_verify.py
-```
-
-Visuelle Prüfung auf 320×240, 800×300, 400×800 und 1920×1080; Sync über `?debug=1` (`src=github`); Resync über eine Testkopie mit `setInterval(syncTime,3000)`.
-
-## Arbeitsteilung (2026-12-04, Basis `2ed1730`)
-
-| Aufgabe | Node | Board-Task |
-|---|---|---|
-| `odometer.html`, `segment.html` | `dev` | #2943 |
-| `matrix.html`, `progress.html` | `suckz` | #2944 |
-| `analog.html` | `skap-sound-system` | #2945 |
-| Review, Verifikation, README, Commit/Push | `atlas_core` | #2946 |
-
-Review durch den Orchestrator vor jedem Push; bestehende Seiten bleiben byte-identisch.
+Danach: `node --check` auf dem extrahierten `<script>` jeder Seite, visuelle Prüfung auf 320×240, 800×300, 400×800 und 1920×1080, Sync über `?debug=1` (`src=github`), Resync über eine Testkopie mit `setInterval(syncTime,3000)`. Die bestehenden Seiten `index.html`, `digital.html` und `studio.html` bleiben byte-identisch.

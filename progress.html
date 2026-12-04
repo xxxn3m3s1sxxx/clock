@@ -17,7 +17,7 @@
   .bar-row { margin:1.2vmin 0; }
   .bar-label { font-size:1.8vmin; line-height:1.2; color:#666; margin-bottom:0.5vmin; }
   .track { width:100%; height:1.1vmin; background:#e5e5e5; border-radius:1vmin; overflow:hidden; }
-  .fill { height:100%; width:0%; background:#0f0f0f; }
+  .fill { height:100%; width:100%; background:#0f0f0f; transform-origin:left center; transform:scaleX(0); will-change:transform; }
   #bar { background:#0f0f0f; }
   #bar-day { background:#7a7a7a; }
   #setup { display:none; position:fixed; left:0; bottom:0; right:0; z-index:20; background:#fff; border-top:2px solid #000; font:14px/1.5 monospace; color:#000; padding:8px; text-align:left; white-space:pre-wrap; word-break:break-all; }
@@ -139,8 +139,8 @@
       dateEl.innerHTML=p2(d.getDate())+'.'+p2(d.getMonth()+1)+'.'+d.getFullYear();
       var minPct=clampPct((ss/60)*100);
       var dayPct=clampPct((((hh*3600)+(mm*60)+ss)/86400)*100);
-      bar.style.width=minPct+'%'; bar.setAttribute('aria-valuenow', String(minPct));
-      barDay.style.width=dayPct+'%'; barDay.setAttribute('aria-valuenow', String(dayPct));
+      bar.style.transform='scaleX('+(minPct/100)+')'; bar.setAttribute('aria-valuenow', String(minPct));
+      barDay.style.transform='scaleX('+(dayPct/100)+')'; barDay.setAttribute('aria-valuenow', String(dayPct));
       ticks++;
     }catch(e){ err=String(e&&e.message?e.message:e); }
     if(debug){ dbg.style.display='block'; dbg.innerHTML='tick='+ticks+'\nsrc='+timeSrc+' offset='+offsetMs+'ms rtt='+rttMs+'\nscale='+userScale.toFixed(2)+' ox='+ox+' oy='+oy+(err?'\nerr='+err:''); }
