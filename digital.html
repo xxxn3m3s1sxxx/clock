@@ -5,56 +5,139 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Digitale Uhr</title>
   <style>
-    :root { color-scheme: light; }
     html, body {
       width: 100%; height: 100%;
       margin: 0; padding: 0;
       background: #ffffff;
       overflow: hidden;
     }
-    body { display: flex; align-items: center; justify-content: center; }
-    #clock {
+    body {
+      display: table;
+      width: 100%; height: 100%;
+      table-layout: fixed;
       margin: 0; padding: 0;
+      background: #ffffff;
+      overflow: hidden;
+    }
+    #wrap {
+      display: table-cell;
+      vertical-align: middle;
       text-align: center;
-      color: #111111;
-      font-family: "Segoe UI", Arial, Helvetica, sans-serif;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums lining-nums;
-      line-height: 1;
-      letter-spacing: 0.01em;
       white-space: nowrap;
-      user-select: none;
-      font-size: 100px; /* replaced by fit() */
+    }
+
+    #ref, #clock {
+      font-family: "Cascadia Mono", "Consolas", "SF Mono", "DejaVu Sans Mono", "Liberation Mono", "Courier New", monospace;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: 0;
+      color: #0f0f0f;
+      -webkit-font-variant-ligatures: none;
+      font-variant-ligatures: none;
+      -webkit-user-select: none; user-select: none;
+    }
+    /* hidden measuring reference: always the same 8 characters => stable width */
+    #ref {
+      position: absolute;
+      left: -10000px;
+      top: 0;
+      visibility: hidden;
+      font-size: 100px;
+      padding: 0;
+      margin: 0;
+    }
+    #clock {
+      display: inline-block;
+      vertical-align: middle;
+      margin: 0; padding: 0;
+      font-size: 120px; /* fallback before JS fit */
+    }
+    #spacer { display: none; }
+
+    #dbg {
+      display: none;
+      position: fixed; left: 4px; bottom: 4px; z-index: 99;
+      font: 12px/1.35 monospace; color: #000; background: rgba(255,255,255,0.92);
+      border: 1px solid #000; padding: 4px 6px; text-align: left; white-space: pre;
     }
   </style>
 </head>
 <body>
-  <div id="clock" aria-live="polite">00:00:00</div>
+  <div id="wrap"><div id="clock">00:00:00</div></div><span id="ref">00:00:00</span>
+  <div id="dbg"></div>
   <script>
-    const clock = document.getElementById('clock');
-    const pad = (n) => String(n).padStart(2, '0');
+  (function () {
+    "use strict";
 
+    var debug = /[?&]debug=1/.test(window.location.search);
+    var scaleParam = /[?&]scale=([0-9.]+)/.exec(window.location.search);
+    var userScale = scaleParam ? parseFloat(scaleParam[1]) : 1;
+    if (!isFinite(userScale) || userScale <= 0) userScale = 1;
+    if (userScale > 1.5) userScale = 1.5;
+    if (userScale < 0.1) userScale = 0.1;
+
+    var FILL_W = 0.85;
+    var FILL_H = 0.80;
+    var clock = document.getElementById('clock');
+    var ref = document.getElementById('ref');
+    var dbg = document.getElementById('dbg');
+    var ticks = 0;
+    var lastErr = '';
+
+    function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+    function box(el) {
+      var r = el.getBoundingClientRect();
+      return {
+        w: (r && r.width) ? r.width : (el.offsetWidth || 1),
+        h: (r && r.height) ? r.height : (el.offsetHeight || 1)
+      };
+    }
+
+    // Measured once against the fixed reference string: the width can never
+    // change while the digits change, so the clock does not "jump".
     function fit() {
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      clock.style.fontSize = '100px';
-      const w = clock.getBoundingClientRect().width || 1;
-      const h = clock.getBoundingClientRect().height || 1;
-      const scale = Math.min((vw * 0.98) / w, (vh * 0.98) / h);
-      clock.style.fontSize = (100 * scale).toFixed(2) + 'px';
+      var vw = window.innerWidth || 800;
+      var vh = window.innerHeight || 600;
+      var d = box(ref);
+      var k = Math.min((vw * FILL_W) / (d.w || 1), (vh * FILL_H) / (d.h || 1)) * userScale;
+      clock.style.fontSize = (100 * k).toFixed(2) + 'px';
     }
 
     function tick() {
-      const d = new Date();
-      clock.textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-      fit();
+      try {
+        var d = new Date();
+        clock.innerHTML = pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+        ticks++;
+      } catch (e) {
+        lastErr = String(e && e.message ? e.message : e);
+      }
+      if (debug && dbg) {
+        dbg.style.display = 'block';
+        dbg.innerHTML = 'tick=' + ticks +
+          '\njs=OK' +
+          '\nw=' + window.innerWidth + ' h=' + window.innerHeight +
+          '\nscale=' + userScale +
+          '\nfs=' + clock.style.fontSize +
+          '\nua=' + navigator.userAgent +
+          (lastErr ? '\nerr=' + lastErr : '');
+      }
     }
 
-    tick();
-    setInterval(tick, 200);
-    addEventListener('resize', fit);
-    addEventListener('orientationchange', () => setTimeout(fit, 100));
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+    try {
+      tick();
+      fit();
+      setInterval(tick, 250);
+      window.onresize = fit;
+      window.onorientationchange = function () { setTimeout(fit, 150); };
+      setTimeout(fit, 300); // after webfont/layout settle
+    } catch (e) {
+      if (dbg) {
+        dbg.style.display = 'block';
+        dbg.innerHTML = 'js=ERROR\n' + (e && e.message ? e.message : e);
+      }
+    }
+  })();
   </script>
 </body>
 </html>
