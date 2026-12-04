@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Analoge Uhr</title>
+<style>
+  @font-face {
+    font-family: "ClockMono";
+    src: url("fonts/roboto-mono-700.woff2") format("woff2");
+    font-weight: 700;
+    font-style: normal;
+    font-display: block;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: #fff;
+    overflow: hidden;
+  }
+  body { text-align: center; line-height: 100vh; }
+  #wrap {
+    display: inline-block;
+    vertical-align: middle;
+    line-height: 0;
+    position: relative;
+    color: #0f0f0f;
+    text-align: center;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  #face {
+    display: block;
+    width: 72vmin;
+    height: 72vmin;
+    max-width: 100%;
+    margin: 0 auto;
+  }
+  #digital {
+    margin-top: 1.8vmin;
+    font-family: "ClockMono", "Liberation Mono", "Lucida Console", "Courier New", monospace;
+    font-weight: 700;
+    font-feature-settings: "zero" 0;
+    -webkit-font-feature-settings: "zero" 0;
+    font-size: 7vmin;
+    line-height: 1.1;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  #setup {
+    display: none;
+    position: fixed; left: 0; bottom: 0; right: 0; z-index: 20;
+    background: #fff; border-top: 2px solid #000;
+    font: 14px/1.5 monospace; color: #000; padding: 8px; text-align: left;
+    white-space: pre-wrap; word-break: break-all;
+    line-height: 1.5;
+  }
+  #dbg {
+    display: none;
+    position: fixed; left: 0; top: 0; z-index: 30;
+    background: #fff; border: 1px solid #000;
+    font: 12px/1.35 monospace; color: #000; padding: 4px; text-align: left; white-space: pre;
+    line-height: 1.35;
+  }
+</style>
+</head>
+<body>
+<div id="wrap" data-clock="analog">
+  <svg id="face" viewBox="0 0 100 100" aria-label="Analoge Uhr" role="img">
+    <defs>
+      <style>
+        .hand { transform-box: fill-box; transform-origin: 50px 50px; }
+      </style>
+    </defs>
+    <circle cx="50" cy="50" r="47.5" fill="#fff" stroke="#111" stroke-width="1.5"/>
+    <g id="ticks" stroke="#111" stroke-linecap="butt"></g>
+    <g id="nums" fill="#111" font-family="'ClockMono','Liberation Mono','Lucida Console','Courier New',monospace" font-size="8" font-weight="700" text-anchor="middle"></g>
+    <g id="hands">
+      <line id="hour" class="hand" x1="50" y1="54" x2="50" y2="28" stroke="#111" stroke-width="2.8" stroke-linecap="round"/>
+      <line id="minute" class="hand" x1="50" y1="56" x2="50" y2="16" stroke="#111" stroke-width="1.8" stroke-linecap="round"/>
+      <line id="sweep" class="hand" x1="50" y1="58" x2="50" y2="12" stroke="#c22" stroke-width="0.9" stroke-linecap="round"/>
+      <circle cx="50" cy="50" r="1.8" fill="#c22"/>
+      <circle cx="50" cy="50" r="0.7" fill="#fff"/>
+    </g>
+  </svg>
+  <div id="digital">00:00:00</div>
+</div>
+<div id="setup"></div>
+<div id="dbg"></div>
+<noscript><div style="position:fixed;left:0;top:0;background:#c00;color:#fff;font:16px monospace;padding:6px;line-height:1.2">JS AUS</div></noscript>
+<script>
+(function () {
+  "use strict";
+
+  var wrap = document.getElementById('wrap');
+  var face = document.getElementById('face');
+  var digital = document.getElementById('digital');
+  var setupBox = document.getElementById('setup');
+  var dbg = document.getElementById('dbg');
+  var hourHand = document.getElementById('hour');
+  var minuteHand = document.getElementById('minute');
+  var sweepHand = document.getElementById('sweep');
+  var ticksG = document.getElementById('ticks');
+  var numsG = document.getElementById('nums');
+  var qs = window.location.search || '';
+  var ticks = 0;
+  var err = '';
+  var lastSweepFrame = 0;
+
+  function num(name, def) {
+    var m = new RegExp('[?&]' + name + '=(-?[0-9.]+)').exec(qs);
+    if (!m) return def;
+    var v = parseFloat(m[1]);
+    return isFinite(v) ? v : def;
+  }
+  function flag(name) { return qs.indexOf(name + '=') > -1 || qs.indexOf(name + '&') > -1 || qs.indexOf('?' + name) === 0 || qs === '?' + name; }
+
+  // ?scale=0.1..6   size factor (default 1)
+  // ?anchor=left|center|right   horizontal anchoring (default center)
+  // ?vanchor=top|middle|bottom  vertical anchoring (default middle)
+  // ?ox=-50..50     extra horizontal shift in % of viewport width
+  // ?oy=-50..50     extra vertical shift in % of viewport height
+  // ?setup=1        on-screen tuning overlay
+  var FILL_W = 0.86;
+  var FILL_H = 0.88;
+  var userScale = Math.min(6, Math.max(0.1, num('scale', 1)));
+  var ox = Math.max(-50, Math.min(50, num('ox', 0)));
+  var oy = Math.max(-50, Math.min(50, num('oy', 0)));
+  var anchor = /[?&]anchor=left/.test(qs) ? 'left' : (/[?&]anchor=right/.test(qs) ? 'right' : 'center');
+  var vanchor = /[?&]vanchor=top/.test(qs) ? 'top' : (/[?&]vanchor=bottom/.test(qs) ? 'bottom' : 'middle');
+  var setup = /[?&]setup=1/.test(qs) || /[?&]setup(&|$)/.test(qs);
+  var debug = /[?&]debug=1/.test(qs) || /[?&]debug(&|$)/.test(qs);
+  var useLocalOnly = /[?&]src=local/.test(qs);
+
+  // --- time source -------------------------------------------------------
+  var offsetMs = 0;
+  var timeSrc = useLocalOnly ? 'local' : 'github?';
+  var rttMs = -1;
+  var shownMs = 0;
+
+  function serverNowMs() {
+    var t = (new Date()).getTime() + offsetMs;
+    if (t > shownMs) shownMs = t; // monotonic: never jump backwards
+    return shownMs;
+  }
+  function serverNow() { return new Date(serverNowMs()); }
+
+  function syncTime() {
+    if (useLocalOnly) return;
+    try {
+      var t0 = (new Date()).getTime();
+      var xhr = new XMLHttpRequest();
+      xhr.open('HEAD', location.pathname + '?_ts=' + t0, true);
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 2) return; // HEADERS_RECEIVED
+        var t1 = (new Date()).getTime();
+        var hdr = null;
+        try { hdr = xhr.getResponseHeader('Date'); } catch (e) {}
+        try { xhr.abort(); } catch (e) {}
+        if (!hdr) { timeSrc = 'local (kein Date-Header)'; return; }
+        var srv = Date.parse(hdr);
+        if (isNaN(srv)) { timeSrc = 'local (Date unlesbar)'; return; }
+        rttMs = t1 - t0;
+        // Date header is second-granular => use middle of RTT + half second
+        offsetMs = srv + Math.round(rttMs / 2) + 500 - t1;
+        timeSrc = 'github';
+      };
+      xhr.send(null);
+    } catch (e) {
+      timeSrc = 'local (XHR-Fehler)';
+    }
+  }
+
+  function vw() { return window.innerWidth || document.documentElement.clientWidth || 800; }
+  function vh() { return window.innerHeight || document.documentElement.clientHeight || 600; }
+  function p2(n) { return (n < 10 ? '0' : '') + n; }
+
+  function buildFace() {
+    var i, a, r1, r2, x1, y1, x2, y2, line, t, tx, ty, num;
+    for (i = 0; i < 60; i++) {
+      a = (i * 6) * Math.PI / 180;
+      r1 = 44.5;
+      r2 = (i % 5 === 0) ? 39.5 : 42.5;
+      x1 = 50 + Math.sin(a) * r1;
+      y1 = 50 - Math.cos(a) * r1;
+      x2 = 50 + Math.sin(a) * r2;
+      y2 = 50 - Math.cos(a) * r2;
+      line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', x1.toFixed(3));
+      line.setAttribute('y1', y1.toFixed(3));
+      line.setAttribute('x2', x2.toFixed(3));
+      line.setAttribute('y2', y2.toFixed(3));
+      line.setAttribute('stroke-width', (i % 5 === 0) ? '1.2' : '0.5');
+      ticksG.appendChild(line);
+    }
+    for (i = 1; i <= 12; i++) {
+      a = (i * 30) * Math.PI / 180;
+      tx = 50 + Math.sin(a) * 33.5;
+      ty = 50 - Math.cos(a) * 33.5 + 2.8;
+      t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      t.setAttribute('x', tx.toFixed(2));
+      t.setAttribute('y', ty.toFixed(2));
+      t.appendChild(document.createTextNode(String(i)));
+      numsG.appendChild(t);
+    }
+  }
+
+  function dim(el) {
+    var r = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+    if (r && r.width > 0) return { w: r.width, h: r.height };
+    return { w: el.offsetWidth || 0, h: el.offsetHeight || 0 };
+  }
+
+  function fit() {
+    var W = vw(), H = vh();
+    var unitW, unitH, fpx;
+
+    // measure at base size
+    wrap.style.fontSize = '';
+    face.style.width = '60vmin';
+    face.style.height = '60vmin';
+    digital.style.fontSize = '6vmin';
+    digital.style.marginTop = '1.5vmin';
+    var d = dim(wrap);
+    if (!d.w || !d.h) {
+      // viewport not measurable yet: static fallback
+      face.style.width = '72vmin';
+      face.style.height = '72vmin';
+      digital.style.fontSize = '7vmin';
+      digital.style.marginTop = '1.8vmin';
+      unitW = 1; unitH = 1; fpx = 0;
+    } else {
+      unitW = d.w; unitH = d.h;
+      var k = Math.min((W * FILL_W) / unitW, (H * FILL_H) / unitH) * userScale;
+      var facePx = 60 * Math.min(W, H) / 100 * k;
+      var digPx = 6 * Math.min(W, H) / 100 * k;
+      var mtPx = 1.5 * Math.min(W, H) / 100 * k;
+      face.style.width = facePx.toFixed(2) + 'px';
+      face.style.height = facePx.toFixed(2) + 'px';
+      digital.style.fontSize = digPx.toFixed(2) + 'px';
+      digital.style.marginTop = mtPx.toFixed(2) + 'px';
+      fpx = k;
+    }
+
+    var scaleNow = fpx > 0 ? fpx : 0;
+    var cw = unitW * scaleNow;
+    var chh = unitH * scaleNow;
+
+    // horizontal placement
+    var shift = 0;
+    if (anchor === 'left') shift = -(W - cw) / 2 + (W * 0.025);
+    else if (anchor === 'right') shift = (W - cw) / 2 - (W * 0.025);
+    shift += (W * ox) / 100;
+
+    // vertical placement (line-height 100vh on body already centers the line box)
+    var vshift = 0;
+    if (vanchor === 'top') vshift = -(H - chh) / 2 + (H * 0.02);
+    else if (vanchor === 'bottom') vshift = (H - chh) / 2 - (H * 0.02);
+    vshift += (H * oy) / 100;
+
+    wrap.style.left = shift.toFixed(1) + 'px';
+    wrap.style.top = vshift.toFixed(1) + 'px';
+    wrap.style.position = 'relative';
+
+    if (setup) renderSetup();
+  }
+
+  function currentUrl() {
+    var base = location.protocol + '//' + location.host + location.pathname;
+    var parts = [];
+    if (Math.abs(userScale - 1) > 0.001) parts.push('scale=' + userScale.toFixed(2));
+    if (anchor !== 'center') parts.push('anchor=' + anchor);
+    if (vanchor !== 'middle') parts.push('vanchor=' + vanchor);
+    if (Math.abs(ox) > 0.001) parts.push('ox=' + ox.toFixed(1));
+    if (Math.abs(oy) > 0.001) parts.push('oy=' + oy.toFixed(1));
+    return base + (parts.length ? '?' + parts.join('&') : '');
+  }
+
+  function renderSetup() {
+    setupBox.style.display = 'block';
+    setupBox.innerHTML =
+      'FEINJUSTIERUNG  -  Pfeiltasten: verschieben | + / -: Gr\u00f6\u00dfe | 0: Reset\n' +
+      'scale=' + userScale.toFixed(2) + '  anchor=' + anchor + '  vanchor=' + vanchor +
+      '  ox=' + ox.toFixed(1) + '  oy=' + oy.toFixed(1) + '  |  Fenster ' + vw() + 'x' + vh() + '\n' +
+      'URL f\u00fcr den Anzeige:  ' + currentUrl();
+  }
+
+  function applyStaticHands(ms) {
+    var d = new Date(ms);
+    var h = d.getHours() % 12;
+    var m = d.getMinutes();
+    var s = d.getSeconds();
+    var msPart = d.getMilliseconds();
+    var hourDeg = (h + m / 60 + s / 3600) * 30;
+    var minDeg = (m + s / 60 + msPart / 60000) * 6;
+    hourHand.style.transform = 'rotate(' + hourDeg.toFixed(3) + 'deg)';
+    minuteHand.style.transform = 'rotate(' + minDeg.toFixed(3) + 'deg)';
+  }
+
+  function sweepAngleDeg(ms) {
+    // phase-corrected smooth sweep: position within current minute
+    return ((ms % 60000) / 60000) * 360;
+  }
+
+  function renderSweep() {
+    sweepHand.style.transform = 'rotate(' + sweepAngleDeg(serverNowMs()).toFixed(3) + 'deg)';
+  }
+
+  function tick() {
+    try {
+      var ms = serverNowMs();
+      var d = new Date(ms);
+      digital.innerHTML = p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds());
+      applyStaticHands(ms);
+      // keep sweep in sync even when rAF is throttled/hidden
+      renderSweep();
+      ticks++;
+    } catch (e) {
+      err = String(e && e.message ? e.message : e);
+    }
+    if (debug) {
+      dbg.style.display = 'block';
+      dbg.innerHTML = 'tick=' + ticks + '\nw=' + vw() + ' h=' + vh() +
+        '\nwrap=' + (wrap.style.width || 'auto') +
+        '\nsrc=' + timeSrc + ' offset=' + offsetMs + 'ms rtt=' + rttMs +
+        '\nua=' + navigator.userAgent + (err ? '\nerr=' + err : '');
+    }
+  }
+
+  function rafLoop(ts) {
+    // rAF only for cheap sweep animation; guarded + throttled (~30fps)
+    if (!document.hidden) {
+      if (!lastSweepFrame || (ts - lastSweepFrame) >= 33) {
+        lastSweepFrame = ts;
+        renderSweep();
+      }
+    } else {
+      lastSweepFrame = 0;
+    }
+    if (window.requestAnimationFrame) window.requestAnimationFrame(rafLoop);
+  }
+
+  function key(e) {
+    var k = e.keyCode || e.which;
+    if (!setup) return;
+    if (k === 37) ox -= 0.5;
+    else if (k === 39) ox += 0.5;
+    else if (k === 38) oy -= 0.5;
+    else if (k === 40) oy += 0.5;
+    else if (k === 107 || k === 187) userScale = Math.min(6, userScale + 0.05);
+    else if (k === 109 || k === 189) userScale = Math.max(0.1, userScale - 0.05);
+    else if (k === 48) { userScale = 1; ox = 0; oy = 0; anchor = 'center'; vanchor = 'middle'; }
+    else return;
+    if (e.preventDefault) e.preventDefault();
+    fit();
+  }
+
+  function boot() {
+    buildFace();
+    tick();
+    fit();
+    syncTime();
+    setInterval(tick, 250);
+    setInterval(fit, 5000);
+    setInterval(syncTime, 300000);
+    setTimeout(fit, 400);
+    window.onresize = fit;
+    window.onorientationchange = function () { setTimeout(fit, 150); };
+    if (document.fonts && document.fonts.load) {
+      document.fonts.load('700 100px ClockMono').then(function () { fit(); }, function () {});
+    }
+    if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
+      document.fonts.ready.then(function () { fit(); }, function () {});
+    }
+    if (window.requestAnimationFrame) {
+      window.requestAnimationFrame(rafLoop);
+    }
+    if (setup) {
+      document.onkeydown = key;
+      if (document.addEventListener) document.addEventListener('keydown', key, false);
+    }
+  }
+
+  try {
+    boot();
+  } catch (e) {
+    dbg.style.display = 'block';
+    dbg.innerHTML = 'js=ERROR\n' + (e && e.message ? e.message : e);
+  }
+})();
+</script>
+</body>
+</html>

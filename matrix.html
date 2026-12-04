@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Matrix-Uhr</title>
+<style>
+  html, body { margin:0; padding:0; width:100%; height:100%; background:#fff; overflow:hidden; }
+  body { text-align:center; line-height:100vh; }
+  #wrap { display:inline-block; vertical-align:middle; line-height:0; }
+  #clock { display:inline-block; white-space:nowrap; }
+  .glyph { display:inline-block; vertical-align:top; margin:0 var(--gm,4px); }
+  .row { display:block; height:var(--step,22px); line-height:0; }
+  .cell { display:inline-block; width:var(--cell,18px); height:var(--cell,18px); margin:var(--gap,2px); background:#d8d8d8; border-radius:50%; vertical-align:top; }
+  .cell.on { background:#0f0f0f; }
+  .colon .cell { visibility:hidden; }
+  .colon .cell.on { visibility:visible; }
+  #setup { display:none; position:fixed; left:0; bottom:0; right:0; z-index:20; background:#fff; border-top:2px solid #000; font:14px/1.5 monospace; color:#000; padding:8px; text-align:left; white-space:pre-wrap; word-break:break-all; }
+  #dbg { display:none; position:fixed; left:0; top:0; z-index:30; background:#fff; border:1px solid #000; font:12px/1.35 monospace; color:#000; padding:4px; text-align:left; white-space:pre; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="clock" data-clock="matrix" aria-label="Uhrzeit"></div>
+</div>
+<div id="setup"></div>
+<div id="dbg"></div>
+<noscript><div style="position:fixed;left:0;top:0;background:#c00;color:#fff;font:16px monospace;padding:6px">JS AUS</div></noscript>
+<script>
+(function(){
+  "use strict";
+  var clock = document.getElementById('clock');
+  var setupBox = document.getElementById('setup');
+  var dbg = document.getElementById('dbg');
+  var qs = window.location.search || '';
+  var ticks = 0, err = '';
+  function num(name, def){ var m=new RegExp('[?&]'+name+'=(-?[0-9.]+)').exec(qs); if(!m) return def; var v=parseFloat(m[1]); return isFinite(v)?v:def; }
+  function flag(name){ return qs.indexOf(name + '=1')>-1 || qs.indexOf(name + '=true')>-1 || /[?&]debug(=1|&|$)/.test(qs) && name==='debug' || /[?&]setup(=1|&|$)/.test(qs) && name==='setup'; }
+  var userScale = Math.min(6, Math.max(0.1, num('scale', 1)));
+  var ox = Math.max(-50, Math.min(50, num('ox', 0)));
+  var oy = Math.max(-50, Math.min(50, num('oy', 0)));
+  var anchor = /anchor=left/.test(qs) ? 'left' : (/anchor=right/.test(qs) ? 'right' : 'center');
+  var vanchor = /vanchor=top/.test(qs) ? 'top' : (/vanchor=bottom/.test(qs) ? 'bottom' : 'middle');
+  var setup = /[?&]setup=1(&|$)/.test(qs);
+  var debug = /[?&]debug=1(&|$)/.test(qs);
+  var wrap = document.getElementById('wrap');
+
+  var useLocalOnly = /src=local/.test(qs);
+  var offsetMs = 0, timeSrc = useLocalOnly ? 'local' : 'github?', rttMs = -1, shownMs = 0;
+  function serverNow(){ var t=(new Date()).getTime()+offsetMs; if(t>shownMs) shownMs=t; return new Date(shownMs); }
+  function syncTime(){
+    if(useLocalOnly) return;
+    try {
+      var t0=(new Date()).getTime();
+      var xhr=new XMLHttpRequest();
+      xhr.open('HEAD', location.pathname + '?_ts=' + t0, true);
+      xhr.onreadystatechange=function(){
+        if(xhr.readyState!==2) return;
+        var t1=(new Date()).getTime();
+        var hdr=null; try{hdr=xhr.getResponseHeader('Date');}catch(e){}
+        try{xhr.abort();}catch(e){}
+        if(!hdr){ timeSrc='local (kein Date-Header)'; return; }
+        var srv=Date.parse(hdr);
+        if(isNaN(srv)){ timeSrc='local (Date unlesbar)'; return; }
+        rttMs=t1-t0; offsetMs=srv+Math.round(rttMs/2)+500-t1; timeSrc='github';
+      };
+      xhr.send(null);
+    } catch(e){ timeSrc='local (XHR-Fehler)'; }
+  }
+
+  var DIGITS = {
+    '0':['01110','10001','10011','10101','11001','10001','01110'],
+    '1':['00100','01100','00100','00100','00100','00100','01110'],
+    '2':['01110','10001','00001','00010','00100','01000','11111'],
+    '3':['11110','00001','00001','01110','00001','00001','11110'],
+    '4':['00010','00110','01010','10010','11111','00010','00010'],
+    '5':['11111','10000','11110','00001','00001','10001','01110'],
+    '6':['01110','10000','10000','11110','10001','10001','01110'],
+    '7':['11111','00001','00010','00100','01000','01000','01000'],
+    '8':['01110','10001','10001','01110','10001','10001','01110'],
+    '9':['01110','10001','10001','01111','00001','00001','01110'],
+    ':':['00000','00100','00100','00000','00100','00100','00000']
+  };
+
+  var glyphs = [];
+  function makeGlyph(ch, isColon){
+    var g=document.createElement('div');
+    g.className='glyph' + (isColon?' colon':'');
+    g.setAttribute('data-char', ch);
+    var pat=DIGITS[ch];
+    for(var r=0;r<7;r++){
+      var row=document.createElement('div'); row.className='row';
+      for(var c=0;c<5;c++){
+        var cell=document.createElement('span'); cell.className='cell' + (pat[r].charAt(c)==='1'?' on':'');
+        cell.setAttribute('data-cell','1');
+        row.appendChild(cell);
+      }
+      g.appendChild(row);
+    }
+    clock.appendChild(g);
+    glyphs.push({ch:ch, el:g, cells:g.querySelectorAll('[data-cell]')});
+  }
+  var layout=['H','H',':','M','M',':','S','S'];
+  for(var i=0;i<layout.length;i++) makeGlyph(layout[i]===':'?':':'0', layout[i]===':');
+
+  function setGlyph(idx, ch){
+    var g=glyphs[idx]; if(!g || g.ch===ch) return;
+    var pat=DIGITS[ch]; g.ch=ch; g.el.setAttribute('data-char', ch);
+    for(var r=0;r<7;r++) for(var c=0;c<5;c++){
+      var on=pat[r].charAt(c)==='1';
+      var cell=g.cells[r*5+c];
+      if(on) { if(cell.className.indexOf(' on')<0) cell.className='cell on'; }
+      else { cell.className='cell'; }
+    }
+  }
+  function p2(n){ return (n<10?'0':'')+n; }
+  function vw(){ return window.innerWidth||document.documentElement.clientWidth||800; }
+  function vh(){ return window.innerHeight||document.documentElement.clientHeight||600; }
+
+  function fit(){
+    var W=vw(), H=vh();
+    var baseCell=18, baseGap=2, baseGm=4;
+    var glyphW0=5*(baseCell+baseGap*2);
+    var totalW0=6*(glyphW0+baseGm*2)+2*(glyphW0+baseGm*2);
+    var totalH0=7*(baseCell+baseGap*2);
+    var k=Math.min((W*0.9)/totalW0,(H*0.75)/totalH0)*userScale;
+    if(!isFinite(k) || k<=0) k=0.2;
+    var cell=Math.max(2, baseCell*k);
+    var gap=Math.max(0, baseGap*k);
+    var gm=Math.max(0, baseGm*k);
+    var step=cell+gap*2;
+    wrap.style.setProperty('--cell', cell.toFixed(2)+'px');
+    wrap.style.setProperty('--gap', gap.toFixed(2)+'px');
+    wrap.style.setProperty('--gm', gm.toFixed(2)+'px');
+    wrap.style.setProperty('--step', step.toFixed(2)+'px');
+    var glyphW=5*step;
+    var cw=6*(glyphW+gm*2)+2*(glyphW+gm*2);
+    var chh=7*step;
+    wrap.style.transform='none';
+    var baseRect=wrap.getBoundingClientRect();
+    var baseLeft=baseRect.left;
+    var baseTop=baseRect.top;
+    var desiredLeft=(W-cw)/2;
+    var desiredTop=(H-chh)/2;
+    var shift=desiredLeft-baseLeft;
+    var vshift=desiredTop-baseTop;
+    if(anchor==='left') shift=-(W-cw)/2 + (W*0.025) - baseLeft + (W-cw)/2;
+    else if(anchor==='right') shift=(W-cw)/2 - (W*0.025) - baseLeft + (W-cw)/2;
+    if(anchor==='left') shift = (W*0.025) - baseLeft;
+    else if(anchor==='right') shift = (W - cw - W*0.025) - baseLeft;
+    else shift = desiredLeft - baseLeft;
+    if(vanchor==='top') vshift = (H*0.02) - baseTop;
+    else if(vanchor==='bottom') vshift = (H - chh - H*0.02) - baseTop;
+    else vshift = desiredTop - baseTop;
+    shift += (W*ox)/100;
+    vshift += (H*oy)/100;
+    wrap.style.transform='translate(' + shift.toFixed(1) + 'px,' + vshift.toFixed(1) + 'px)';
+    wrap.style.transformOrigin='center center';
+    if(setup) renderSetup();
+  }
+
+  function currentUrl(){
+    var base=location.protocol+'//'+location.host+location.pathname;
+    var parts=[];
+    if(Math.abs(userScale-1)>0.001) parts.push('scale='+userScale.toFixed(2));
+    if(anchor!=='center') parts.push('anchor='+anchor);
+    if(vanchor!=='middle') parts.push('vanchor='+vanchor);
+    if(Math.abs(ox)>0.001) parts.push('ox='+ox.toFixed(1));
+    if(Math.abs(oy)>0.001) parts.push('oy='+oy.toFixed(1));
+    return base + (parts.length?'?'+parts.join('&'):'');
+  }
+  function renderSetup(){
+    setupBox.style.display='block';
+    setupBox.innerHTML='FEINJUSTIERUNG - Pfeiltasten: verschieben | + / -: Gr\u00f6\u00dfe | 0: Reset\nscale='+userScale.toFixed(2)+' ox='+ox.toFixed(1)+' oy='+oy.toFixed(1)+' | Fenster '+vw()+'x'+vh()+'\nURL: '+currentUrl();
+  }
+
+  function tick(){
+    try{
+      var d=serverNow();
+      var s=p2(d.getHours())+p2(d.getMinutes())+p2(d.getSeconds());
+      setGlyph(0,s.charAt(0)); setGlyph(1,s.charAt(1));
+      setGlyph(3,s.charAt(2)); setGlyph(4,s.charAt(3));
+      setGlyph(6,s.charAt(4)); setGlyph(7,s.charAt(5));
+      ticks++;
+    }catch(e){ err=String(e&&e.message?e.message:e); }
+    if(debug){ dbg.style.display='block'; dbg.innerHTML='tick='+ticks+'\nsrc='+timeSrc+' offset='+offsetMs+'ms rtt='+rttMs+'\nscale='+userScale.toFixed(2)+' ox='+ox+' oy='+oy+(err?'\nerr='+err:''); }
+  }
+
+  function key(e){
+    if(!setup) return;
+    var k=e.keyCode||e.which;
+    if(k===37) ox-=0.5; else if(k===39) ox+=0.5; else if(k===38) oy-=0.5; else if(k===40) oy+=0.5;
+    else if(k===107||k===187) userScale=Math.min(6,userScale+0.05); else if(k===109||k===189) userScale=Math.max(0.1,userScale-0.05);
+    else if(k===48){ userScale=1; ox=0; oy=0; anchor='center'; vanchor='middle'; } else return;
+    if(e.preventDefault) e.preventDefault(); fit();
+  }
+
+  function boot(){
+    tick(); fit(); syncTime();
+    setInterval(tick,250); setInterval(fit,5000); setInterval(syncTime,300000);
+    setTimeout(fit,400); window.onresize=fit; window.onorientationchange=function(){setTimeout(fit,150);};
+    if(setup){ document.onkeydown=key; if(document.addEventListener) document.addEventListener('keydown',key,false); }
+  }
+  try{ boot(); }catch(e){ dbg.style.display='block'; dbg.innerHTML='js=ERROR\n'+(e&&e.message?e.message:e); }
+})();
+</script>
+</body>
+</html>
