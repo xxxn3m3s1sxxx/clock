@@ -8,66 +8,72 @@
     :root {
       color-scheme: light;
       --bg: #ffffff;
-      --card: #1f1f1f;
-      --text: #f7f7f7;
-      --gap: clamp(0.4rem, 1.2vw, 1.4rem);
-      --radius: clamp(0.4rem, 1vw, 1rem);
-      --duration: 0.55s;
+      --card: #ffffff;
+      --card-alt: #f2f2f2;
+      --text: #111111;
+      --edge: #d7d7d7;
+      --shadow: rgba(0,0,0,0.18);
+      --gap: clamp(0.5rem, 1.4vw, 1.6rem);
+      --radius: clamp(0.45rem, 1vw, 1rem);
+      --duration: 0.65s;
     }
     * { box-sizing: border-box; }
     html, body { height: 100%; margin: 0; background: var(--bg); overflow: hidden; }
     body { display: grid; place-items: center; font-family: Arial, Helvetica, sans-serif; }
     .clock {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: var(--gap);
-      width: 100%;
-      padding: 2vh 2vw;
+      display: flex; align-items: center; justify-content: center;
+      gap: var(--gap); width: 100%; padding: 2vh 2vw;
     }
-    .group { display: flex; gap: clamp(0.2rem, 0.6vw, 0.7rem); }
+    .group { display: flex; gap: clamp(0.25rem, 0.7vw, 0.8rem); }
     .separator {
-      font-size: min(10vw, 18vh);
-      line-height: 1;
-      color: #222;
-      font-weight: 700;
-      padding-bottom: 0.2em;
-      user-select: none;
+      font-size: min(10vw, 18vh); line-height: 1; color: #111;
+      font-weight: 700; padding-bottom: 0.15em; user-select: none;
     }
     .flip {
       position: relative;
       width: min(11vw, 20vh);
       height: min(15vw, 27vh);
-      perspective: 1000px;
+      perspective: 1200px;
       border-radius: var(--radius);
-      box-shadow: 0 0.2em 0.5em rgba(0,0,0,0.15);
+      box-shadow: 0 0.25rem 0.7rem var(--shadow);
       font-variant-numeric: tabular-nums lining-nums;
+      background: transparent;
     }
-    .card {
+    .card, .top-flip, .bottom-flip {
       position: absolute; left: 0; width: 100%; height: 50%;
-      overflow: hidden; background: var(--card); color: var(--text);
+      overflow: hidden; color: var(--text);
       font-size: min(9.5vw, 17vh); font-weight: 700; line-height: 1;
       display: flex; justify-content: center;
+      border: 1px solid var(--edge);
+      backface-visibility: hidden;
     }
-    .card span { position: absolute; width: 100%; text-align: center; }
-    .top { top: 0; border-radius: var(--radius) var(--radius) 0 0; border-bottom: 1px solid rgba(255,255,255,0.08); align-items: flex-end; }
-    .top span { bottom: 0; transform: translateY(50%); }
-    .bottom { bottom: 0; border-radius: 0 0 var(--radius) var(--radius); align-items: flex-start; }
-    .bottom span { top: 0; transform: translateY(-50%); }
-    .flip .top-flip, .flip .bottom-flip {
-      position: absolute; left: 0; width: 100%; height: 50%; overflow: hidden;
-      background: var(--card); color: var(--text);
-      font-size: min(9.5vw, 17vh); font-weight: 700; line-height: 1;
-      display: flex; justify-content: center; backface-visibility: hidden;
+    .card span, .top-flip span, .bottom-flip span { position: absolute; width: 100%; text-align: center; }
+    .top, .top-flip {
+      top: 0; background: var(--card);
+      border-radius: var(--radius) var(--radius) 0 0;
+      border-bottom: 1px solid #bbb;
+      align-items: flex-end;
     }
-    .flip .top-flip { top: 0; border-radius: var(--radius) var(--radius) 0 0; align-items: flex-end; transform-origin: bottom; }
-    .flip .top-flip span { position:absolute; width:100%; text-align:center; bottom:0; transform: translateY(50%); }
-    .flip .bottom-flip { bottom: 0; border-radius: 0 0 var(--radius) var(--radius); align-items: flex-start; transform-origin: top; transform: rotateX(90deg); }
-    .flip .bottom-flip span { position:absolute; width:100%; text-align:center; top:0; transform: translateY(-50%); }
-    .flip.play .top-flip { animation: flip-top var(--duration) ease-in both; }
-    .flip.play .bottom-flip { animation: flip-bottom var(--duration) ease-out var(--duration) both; }
-    @keyframes flip-top { 100% { transform: rotateX(-90deg); } }
-    @keyframes flip-bottom { 0% { transform: rotateX(90deg); } 100% { transform: rotateX(0deg); } }
+    .top span, .top-flip span { bottom: 0; transform: translateY(50%); }
+    .bottom, .bottom-flip {
+      bottom: 0; background: var(--card-alt);
+      border-radius: 0 0 var(--radius) var(--radius);
+      border-top: 0;
+      align-items: flex-start;
+    }
+    .bottom span, .bottom-flip span { top: 0; transform: translateY(-50%); }
+    .top-flip { transform-origin: bottom; z-index: 3; }
+    .bottom-flip { transform-origin: top; transform: rotateX(90deg); z-index: 2; }
+    .flip.play .top-flip { animation: flip-top var(--duration) ease-in forwards; }
+    .flip.play .bottom-flip { animation: flip-bottom var(--duration) ease-out calc(var(--duration) * 0.55) forwards; }
+    @keyframes flip-top {
+      0% { transform: rotateX(0deg); box-shadow: inset 0 0 0 rgba(0,0,0,0); }
+      100% { transform: rotateX(-90deg); box-shadow: inset 0 -1rem 1rem rgba(0,0,0,0.12); }
+    }
+    @keyframes flip-bottom {
+      0% { transform: rotateX(90deg); box-shadow: inset 0 1rem 1rem rgba(0,0,0,0.12); }
+      100% { transform: rotateX(0deg); box-shadow: inset 0 0 0 rgba(0,0,0,0); }
+    }
     @media (prefers-reduced-motion: reduce) {
       .flip.play .top-flip, .flip.play .bottom-flip { animation: none; }
     }
@@ -109,16 +115,13 @@
         flip.classList.remove('play');
         flip._value = next;
       };
-      topFlip.addEventListener('animationend', () => {
-        top.querySelector('span').textContent = next;
-      }, { once: true });
+      topFlip.addEventListener('animationend', () => { top.querySelector('span').textContent = next; }, { once: true });
       bottomFlip.addEventListener('animationend', finish, { once: true });
-      // fallback
-      setTimeout(() => { if (flip._value !== next) finish(); }, 1200);
+      setTimeout(() => { if (flip._value !== next) finish(); }, 1400);
     }
     function makeGroup(id) {
       const g = document.getElementById(id);
-      const a = makeFlip('0'); const b = makeFlip('0');
+      const a = makeFlip('0'), b = makeFlip('0');
       g.append(a,b); return [a,b];
     }
     const hh = makeGroup('hh'), mm = makeGroup('mm'), ss = makeGroup('ss');
