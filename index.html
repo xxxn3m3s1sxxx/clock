@@ -27,6 +27,8 @@
     }
     .clock {
       display: inline-block;
+      position: relative;
+      left: 0; top: 0;
       line-height: 0;
       white-space: nowrap;
       font-size: 0;
@@ -62,15 +64,27 @@
     }
     .group .flip:last-child { margin-right: 0; }
 
-    /* Hinge pins at the seam */
+    /* Static seam line: lives above the flaps, so it can never travel with
+       a falling leaf (that used to show up as a moving black line). */
+    .seam {
+      position: absolute;
+      left: 0; right: 0; top: 50%;
+      height: 2px; margin-top: -1px;
+      background: #101010;
+      z-index: 7;
+      pointer-events: none;
+    }
+
+    /* Hinge pins at the seam (subtle, light grey) */
     .flip:before, .flip:after {
       content: "";
       position: absolute;
       top: 50%;
-      width: 7%; height: 8%;
-      margin-top: -4%;
-      background: #1a1a1a;
-      z-index: 6;
+      width: 5%; height: 6%;
+      margin-top: -3%;
+      background: #cdcdcd;
+      border-radius: 1px;
+      z-index: 8;
     }
     .flip:before { left: 2%; }
     .flip:after { right: 2%; }
@@ -101,7 +115,6 @@
       background: -webkit-linear-gradient(top, #fdfdfd 0%, #e9e9e9 100%);
       background: linear-gradient(to bottom, #fdfdfd 0%, #e9e9e9 100%);
       border-top: 1px solid #d3d3d3;
-      border-bottom: 2px solid #101010;
       border-radius: 4px 4px 0 0;
       border-radius: var(--radius) var(--radius) 0 0;
       box-shadow: inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -10px 12px -10px rgba(0,0,0,0.45);
@@ -165,6 +178,13 @@
       100% { transform: rotateX(0deg);   box-shadow: inset 0 0 0 rgba(0,0,0,0); }
     }
 
+    #setup {
+      display: none;
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+      background: #fff; border-top: 2px solid #000;
+      font: 14px/1.5 monospace; color: #000; padding: 8px; text-align: left;
+      white-space: pre-wrap; word-break: break-all;
+    }
     #dbg {
       display: none;
       position: fixed; left: 4px; bottom: 4px; z-index: 99;
@@ -178,24 +198,45 @@
     <div class="clock" id="clock" role="timer" aria-live="polite" aria-label="Uhr">
       <div class="group" id="hh"></div><div class="separator">:</div><div class="group" id="mm"></div><div class="separator">:</div><div class="group" id="ss"></div>
     </div>
+    <!-- overlays live inside #wrap: body is display:table, and a second
+         in-flow/fixed sibling would split the table into two columns -->
+    <div id="setup"></div>
+    <div id="dbg"></div>
   </div>
-  <div id="dbg"></div>
   <script>
   (function () {
     "use strict";
 
-    var debug = /[?&]debug=1/.test(window.location.search);
-    var scaleParam = /[?&]scale=([0-9.]+)/.exec(window.location.search);
-    var userScale = scaleParam ? parseFloat(scaleParam[1]) : 1;
-    if (!isFinite(userScale) || userScale <= 0) userScale = 1;
-    if (userScale > 1.5) userScale = 1.5;
-    if (userScale < 0.1) userScale = 0.1;
+    var qs = window.location.search || '';
+    var debug = /[?&]debug=1/.test(qs);
 
+    function num(name, def) {
+      var m = new RegExp('[?&]' + name + '=(-?[0-9.]+)').exec(qs);
+      if (!m) return def;
+      var v = parseFloat(m[1]);
+      return isFinite(v) ? v : def;
+    }
+    function clampNum(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+
+    // ?scale=0.1..6    size factor (default 1 = fill viewport)
+    // ?anchor=left|center|right      horizontal anchoring
+    // ?vanchor=top|middle|bottom     vertical anchoring
+    // ?ox= / ?oy=      extra shift in % of the viewport
+    // ?setup=1         on-screen tuning overlay (shows the final URL)
+    // ?debug=1         diagnostics box
     var FILL_W = 0.85;
     var FILL_H = 0.80;
+    var userScale = clampNum(num('scale', 1), 0.1, 6);
+    var ox = clampNum(num('ox', 0), -50, 50);
+    var oy = clampNum(num('oy', 0), -50, 50);
+    var anchor = /anchor=left/.test(qs) ? 'left' : (/anchor=right/.test(qs) ? 'right' : 'center');
+    var vanchor = /vanchor=top/.test(qs) ? 'top' : (/vanchor=bottom/.test(qs) ? 'bottom' : 'middle');
+    var setup = /[?&]setup=1/.test(qs);
+
     var root = document.documentElement;
     var clockEl = document.getElementById('clock');
     var dbg = document.getElementById('dbg');
+    var setupBox = document.getElementById('setup');
     var ticks = 0;
     var lastErr = '';
 
@@ -272,14 +313,80 @@
 
     function fit() {
       var vw = window.innerWidth || 800;
-      applyScale(userScale);
-      var w = widthOf(clockEl);
-      var k = (vw * FILL_W) / (w || 1);
-      if (k > 1) k = 1;
-      k = k * userScale;
+      var vh = window.innerHeight || 600;
+
+      clockEl.style.left = '0px';
+      clockEl.style.top = '0px';
+
+      applyScale(1);                        // measure the clock at base size
+      var w1 = widthOf(clockEl) || 1;
+      var r1 = clockEl.getBoundingClientRect();
+      var h1 = (r1 && r1.height) ? r1.height : (clockEl.offsetHeight || 1);
+
+      // fill the viewport (width AND height), then apply the user factor
+      var k = Math.min((vw * FILL_W) / w1, (vh * FILL_H) / h1) * userScale;
       applyScale(k);
-      var w2 = widthOf(clockEl);
-      if (w2 > vw * FILL_W) applyScale(k * (vw * FILL_W * 0.97) / w2);
+
+      // whatever the user typed: never larger than the viewport
+      var r2 = clockEl.getBoundingClientRect();
+      var over = Math.max((r2.width || 1) / (vw * FILL_W), (r2.height || 1) / (vh * FILL_H));
+      if (over > 1) { k = k / over; applyScale(k); }
+
+      // the table cell centres the clock, so shift relative to the centre
+      var rr = clockEl.getBoundingClientRect();
+      var ww = rr.width, hh = rr.height;
+      var dx = 0, dy = 0;
+      if (anchor === 'left') dx = -(vw - ww) / 2 + (vw * 0.025);
+      else if (anchor === 'right') dx = (vw - ww) / 2 - (vw * 0.025);
+      dx += (vw * ox) / 100;
+
+      if (vanchor === 'top') dy = -(vh - hh) / 2 + (vh * 0.02);
+      else if (vanchor === 'bottom') dy = (vh - hh) / 2 - (vh * 0.02);
+      dy += (vh * oy) / 100;
+
+      clockEl.style.left = dx.toFixed(1) + 'px';
+      clockEl.style.top = dy.toFixed(1) + 'px';
+
+      if (setup) renderSetup();
+    }
+
+    function currentUrl() {
+      var base = location.protocol + '//' + location.host + location.pathname;
+      var parts = [];
+      if (Math.abs(userScale - 1) > 0.001) parts.push('scale=' + userScale.toFixed(2));
+      if (anchor !== 'center') parts.push('anchor=' + anchor);
+      if (vanchor !== 'middle') parts.push('vanchor=' + vanchor);
+      if (Math.abs(ox) > 0.001) parts.push('ox=' + ox.toFixed(1));
+      if (Math.abs(oy) > 0.001) parts.push('oy=' + oy.toFixed(1));
+      return base + (parts.length ? '?' + parts.join('&') : '');
+    }
+
+    function renderSetup() {
+      if (!setupBox) return;
+      setupBox.style.display = 'block';
+      setupBox.innerHTML =
+        'FEINJUSTIERUNG  \u2014  Pfeiltasten: verschieben | + / -: Groesse | 0: Reset\n' +
+        'scale=' + userScale.toFixed(2) + '  anchor=' + anchor + '  vanchor=' + vanchor +
+        '  ox=' + ox.toFixed(1) + '  oy=' + oy.toFixed(1) +
+        '  |  Fenster ' + (window.innerWidth || 0) + 'x' + (window.innerHeight || 0) + '\n' +
+        'URL fuer den Easescreen:  ' + currentUrl();
+    }
+
+    function key(e) {
+      var k = e.keyCode || e.which;
+      if (!setup) return;
+      if (k === 37) ox -= 0.5;
+      else if (k === 39) ox += 0.5;
+      else if (k === 38) oy -= 0.5;
+      else if (k === 40) oy += 0.5;
+      else if (k === 107 || k === 187) userScale = clampNum(userScale + 0.05, 0.1, 6);
+      else if (k === 109 || k === 189) userScale = clampNum(userScale - 0.05, 0.1, 6);
+      else if (k === 48) { userScale = 1; ox = 0; oy = 0; anchor = 'center'; vanchor = 'middle'; }
+      else return;
+      if (e.preventDefault) e.preventDefault();
+      ox = clampNum(ox, -50, 50);
+      oy = clampNum(oy, -50, 50);
+      fit();
     }
 
     function el(tag, cls) {
@@ -299,6 +406,7 @@
         part.appendChild(span);
         f.appendChild(part);
       }
+      f.appendChild(el('div', 'seam'));
       f._v = v;
       return f;
     }
@@ -362,7 +470,8 @@
         dbg.innerHTML = 'tick=' + ticks +
           '\njs=OK' +
           '\nw=' + window.innerWidth + ' h=' + window.innerHeight +
-          '\nscale=' + userScale +
+          '\nscale=' + userScale + ' anchor=' + anchor + ' ox=' + ox + ' oy=' + oy +
+          '\nleft=' + clockEl.style.left + ' top=' + clockEl.style.top +
           '\nsrc=' + timeSrc + ' offset=' + offsetMs + 'ms rtt=' + rttMs +
           '\nua=' + navigator.userAgent +
           (lastErr ? '\nerr=' + lastErr : '');
@@ -380,6 +489,14 @@
       setInterval(syncTime, 300000);
       window.onresize = fit;
       window.onorientationchange = function () { setTimeout(fit, 150); };
+      setTimeout(fit, 400);
+      if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
+        document.fonts.ready.then(function () { fit(); });
+      }
+      if (setup) {
+        document.onkeydown = key;
+        if (document.addEventListener) document.addEventListener('keydown', key, false);
+      }
     } catch (e) {
       if (dbg) {
         dbg.style.display = 'block';
