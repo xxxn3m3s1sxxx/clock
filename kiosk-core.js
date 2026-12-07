@@ -155,7 +155,8 @@
     var t0 = Date.now();
     return fetch(window.location.href, { method: 'HEAD', cache: 'no-store' }).then(function (r) {
       var t1 = Date.now();
-      var header = r.headers.get('Date');
+      var header = null;
+      try { header = r.headers.get('Date'); } catch(eh) { header = null; }
       var serverMs = parseHeaderDate(header);
       rttMs = t1 - t0;
       if (serverMs === null) throw new Error('no Date header');
