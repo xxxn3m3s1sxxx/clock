@@ -22,7 +22,10 @@
   }
   body { text-align: center; line-height: 100vh; }
   #wrap {
-    display: inline-block;
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
     vertical-align: middle;
     line-height: 0;
     position: relative;
@@ -41,7 +44,7 @@
   #digital {
     display: inline-block;
     vertical-align: middle;
-    margin-left: 3vmin;
+    margin: 1.5vmin 2vmin;
     font-family: "ClockMono", "Liberation Mono", "Lucida Console", "Courier New", monospace;
     font-weight: 700;
     font-feature-settings: "zero" 0;
@@ -50,7 +53,7 @@
     line-height: 1.05;
     letter-spacing: 0.02em;
     white-space: nowrap;
-    text-align: left;
+    text-align: center;
   }
   #setup {
     display: none;
