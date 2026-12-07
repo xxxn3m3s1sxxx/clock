@@ -196,7 +196,7 @@
       // glyphs: 0 H,1 H,2 :,3 M,4 M,5 S,6 S
       setGlyph(0,s.charAt(0)); setGlyph(1,s.charAt(1));
       setGlyph(3,s.charAt(2)); setGlyph(4,s.charAt(3));
-      setGlyph(5,s.charAt(4)); setGlyph(6,s.charAt(5));
+      setGlyph(6,s.charAt(4)); setGlyph(7,s.charAt(5));
       ticks++;
     }catch(e){ err=String(e&&e.message?e.message:e); }
     if(debug){ dbg.style.display='block'; dbg.innerHTML='tick='+ticks+'\nsrc='+timeSrc+' offset='+offsetMs+'ms rtt='+rttMs+'\nscale='+userScale.toFixed(2)+' ox='+ox+' oy='+oy+(err?'\nerr='+err:''); }
