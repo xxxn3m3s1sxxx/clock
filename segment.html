@@ -281,7 +281,7 @@
     window.onorientationchange = function () { setTimeout(fit, 150); };
     if (document.fonts && document.fonts.load) { document.fonts.load('700 100px ClockMono').then(function(){fit();},function(){}); }
     if (document.fonts && document.fonts.ready && document.fonts.ready.then) { document.fonts.ready.then(function(){fit();},function(){}); }
-    if (setup) { document.onkeydown = key; if (document.addEventListener) document.addEventListener('keydown', key, false); }
+    if (setup) { if (document.addEventListener) document.addEventListener('keydown', key, false); else document.onkeydown = key; }
   }
   try { boot(); } catch (e) { dbg.style.display='block'; dbg.innerHTML='js=ERROR\n'+(e&&e.message?e.message:e); }
 })();

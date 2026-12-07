@@ -541,8 +541,8 @@
         document.fonts.ready.then(function () { fit(); });
       }
       if (setup) {
-        document.onkeydown = key;
         if (document.addEventListener) document.addEventListener('keydown', key, false);
+        else document.onkeydown = key;
       }
     } catch (e) {
       if (dbg) {

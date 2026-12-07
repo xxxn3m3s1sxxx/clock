@@ -200,7 +200,7 @@
     tick(); fit(); syncTime();
     setInterval(tick,250); setInterval(fit,5000); setInterval(syncTime,300000);
     setTimeout(fit,400); window.onresize=fit; window.onorientationchange=function(){setTimeout(fit,150);};
-    if(setup){ document.onkeydown=key; if(document.addEventListener) document.addEventListener('keydown',key,false); }
+    if (setup) { if (document.addEventListener) document.addEventListener('keydown', key, false); else document.onkeydown = key; }
   }
   try{ boot(); }catch(e){ dbg.style.display='block'; dbg.innerHTML='js=ERROR\n'+(e&&e.message?e.message:e); }
 })();

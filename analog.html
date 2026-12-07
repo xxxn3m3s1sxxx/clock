@@ -378,8 +378,8 @@
       window.requestAnimationFrame(rafLoop);
     }
     if (setup) {
-      document.onkeydown = key;
       if (document.addEventListener) document.addEventListener('keydown', key, false);
+      else document.onkeydown = key;
     }
   }
 

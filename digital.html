@@ -259,8 +259,8 @@
       document.fonts.ready.then(function () { fit(); }, function () {});
     }
     if (setup) {
-      document.onkeydown = key;
       if (document.addEventListener) document.addEventListener('keydown', key, false);
+      else document.onkeydown = key;
     }
   }
 

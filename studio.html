@@ -310,7 +310,7 @@
     else if (k === 38) oy -= 0.5;
     else if (k === 40) oy += 0.5;
     else if (k === 107 || k === 187) userScale = Math.min(6, userScale + 0.05);
-    else if (k === 109 || k === 189) userScale = Math.min(6, userScale - 0.05);
+    else if (k === 109 || k === 189) userScale = Math.max(0.1, userScale - 0.05);
     else if (k === 48) { userScale = 1; ox = 0; oy = 0; anchor = 'center'; vanchor = 'middle'; }
     else return;
     if (e.preventDefault) e.preventDefault();
@@ -329,8 +329,8 @@
     document.fonts.ready.then(function () { fit(); });
   }
   if (setup) {
-    document.onkeydown = key;
     if (document.addEventListener) document.addEventListener('keydown', key, false);
+    else document.onkeydown = key;
   }
 })();
 </script>
