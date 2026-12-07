@@ -41,13 +41,13 @@ Alle Parameter funktionieren auf allen Seiten:
 |---|---|
 | `?setup=1` | Overlay mit Pfeiltasten (verschieben), `+`/`-` (Größe), `0` (Reset). Zeigt die fertige URL zum Kopieren. |
 | `?debug=1` | Status Overlay: `src`, `offset`, `rtt`, `tick`, Fenstergröße. |
-| `?scale=0.8` | Größe multiplizieren (0.1 … 6). Werte > 1 vergrößern bewusst und können über den Viewport hinausgehen. |
+| `?scale=0.8` | Größe multiplizieren (0.1 … 1.0). Werte über 1.0 werden auf 1.0 gedeckelt, damit die Anzeige nie angeschnitten wird. |
 | `?anchor=left\|center\|right` | Horizontale Ausrichtung. |
 | `?vanchor=top\|middle\|bottom` | Vertikale Ausrichtung. |
 | `?ox=2.5`, `?oy=-1` | Feinverschiebung in Prozent der Fensterbreite/-höhe. |
 | `?src=local` | Gerätezeit statt GitHub-Zeit (nur Diagnose). |
 
-Beispiel: `https://xxxn3m3s1sxxx.github.io/clock/studio.html?scale=1.1&oy=-2&setup=1`
+Beispiel: `https://xxxn3m3s1sxxx.github.io/clock/studio.html?scale=0.9&oy=-2&setup=1`
 
 **Nach dem Deploy:** GitHub Pages liefert HTML mit `Cache-Control: max-age=600`. Wenn der Kiosk alte Inhalte zeigt, die URL einmal mit `?v=2`, `?v=3`, … aufrufen. Für den Dauerbetrieb danach die bereinigte URL ohne `setup`/`debug` eintragen.
 
