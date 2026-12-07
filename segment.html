@@ -24,7 +24,9 @@
     white-space:nowrap;
     -webkit-user-select:none;
     user-select:none;
+    perspective: 1200px;
   }
+  #row { display:inline-block; transform: rotateX(6deg); transform-origin: 50% 65%; }
   .digit, .sep {
     display:inline-block;
     vertical-align:top;
@@ -81,6 +83,7 @@
 </head>
 <body>
 <div id="wrap" data-clock="segment">
+  <div id="row">
   <div class="digit" data-digit="0"><div class="seg a" data-seg="a"></div><div class="seg b" data-seg="b"></div><div class="seg c" data-seg="c"></div><div class="seg d" data-seg="d"></div><div class="seg e" data-seg="e"></div><div class="seg f" data-seg="f"></div><div class="seg g" data-seg="g"></div></div>
   <div class="digit" data-digit="1"><div class="seg a" data-seg="a"></div><div class="seg b" data-seg="b"></div><div class="seg c" data-seg="c"></div><div class="seg d" data-seg="d"></div><div class="seg e" data-seg="e"></div><div class="seg f" data-seg="f"></div><div class="seg g" data-seg="g"></div></div>
   <div class="sep"><div class="dot top on"></div><div class="dot bot on"></div></div>
@@ -89,6 +92,7 @@
   <div class="sep"><div class="dot top on"></div><div class="dot bot on"></div></div>
   <div class="digit" data-digit="4"><div class="seg a" data-seg="a"></div><div class="seg b" data-seg="b"></div><div class="seg c" data-seg="c"></div><div class="seg d" data-seg="d"></div><div class="seg e" data-seg="e"></div><div class="seg f" data-seg="f"></div><div class="seg g" data-seg="g"></div></div>
   <div class="digit" data-digit="5"><div class="seg a" data-seg="a"></div><div class="seg b" data-seg="b"></div><div class="seg c" data-seg="c"></div><div class="seg d" data-seg="d"></div><div class="seg e" data-seg="e"></div><div class="seg f" data-seg="f"></div><div class="seg g" data-seg="g"></div></div>
+  </div>
   <div id="caption">&nbsp;</div>
 </div>
 <div id="setup"></div>
