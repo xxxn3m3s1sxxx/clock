@@ -29,7 +29,7 @@
     vertical-align: middle;
     line-height: 0;
     position: relative;
-    color: #0f0f0f;
+    color: #111;
     text-align: center;
     -webkit-user-select: none;
     user-select: none;
@@ -51,7 +51,20 @@
     -webkit-font-feature-settings: "zero" 0;
     font-size: 14vmin;
     line-height: 1.05;
-    letter-spacing: 0.02em;
+    letter-spacing: -0.022em;
+    white-space: nowrap;
+    text-align: center;
+  }
+  #caption {
+    display: block;
+    margin-top: 0.28em;
+    font-family: "ClockMono", "Liberation Mono", "Lucida Console", "Courier New", monospace;
+    font-weight: 700;
+    font-size: 14px;
+    line-height: 1.2;
+    letter-spacing: 0.22em;
+    color: #8f8f8f;
+    text-transform: uppercase;
     white-space: nowrap;
     text-align: center;
   }
@@ -74,6 +87,7 @@
 </head>
 <body>
 <div id="wrap" data-clock="analog">
+  <div id="row">
   <svg id="face" viewBox="0 0 100 100" aria-label="Analoge Uhr" role="img">
     <defs>
       <style>
@@ -91,6 +105,7 @@
       <circle cx="50" cy="50" r="0.7" fill="#fff"/>
     </g>
   </svg><div id="digital">00:00:00</div>
+  <div id="caption">&nbsp;</div>
 </div>
 <div id="setup"></div>
 <div id="dbg"></div>
@@ -102,6 +117,9 @@
   var wrap = document.getElementById('wrap');
   var face = document.getElementById('face');
   var digital = document.getElementById('digital');
+  var captionEl = document.getElementById('caption');
+  var WD = ['SONNTAG','MONTAG','DIENSTAG','MITTWOCH','DONNERSTAG','FREITAG','SAMSTAG'];
+  var MO = ['JANUAR','FEBRUAR','MÄRZ','APRIL','MAI','JUNI','JULI','AUGUST','SEPTEMBER','OKTOBER','NOVEMBER','DEZEMBER'];
   var setupBox = document.getElementById('setup');
   var dbg = document.getElementById('dbg');
   var hourHand = document.getElementById('hour');
@@ -128,8 +146,8 @@
   // ?ox=-50..50     extra horizontal shift in % of viewport width
   // ?oy=-50..50     extra vertical shift in % of viewport height
   // ?setup=1        on-screen tuning overlay
-  var FILL_W = 0.86;
-  var FILL_H = 0.88;
+  var FILL_W = 0.82;
+  var FILL_H = 0.66;
   var userScale = Math.min(6, Math.max(0.1, num('scale', 1)));
   var ox = Math.max(-50, Math.min(50, num('ox', 0)));
   var oy = Math.max(-50, Math.min(50, num('oy', 0)));
@@ -232,7 +250,7 @@
     var base = wrap.getBoundingClientRect();
     var baseLeft = base.left, baseTop = base.top;
     var desiredLeft = (W - cw) / 2;
-    var desiredTop = (H - chh) / 2;
+    var desiredTop = (H - chh) / 2 - (H * 0.01);
     var shift = desiredLeft - baseLeft;
     var vshift = desiredTop - baseTop;
     if (anchor === 'left') shift = (W * 0.025) - baseLeft;
@@ -291,6 +309,7 @@
       var ms = serverNowMs();
       var d = new Date(ms);
       digital.innerHTML = p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds());
+      if (captionEl) captionEl.innerHTML = WD[d.getDay()] + ', ' + d.getDate() + '. ' + MO[d.getMonth()] + ' ' + d.getFullYear();
       applyStaticHands(ms);
       // keep sweep in sync even when rAF is throttled/hidden
       renderSweep();
