@@ -224,6 +224,7 @@
     return base + '?scale=' + userScale.toFixed(2) + '&anchor=' + encodeURIComponent(anchor) + '&vanchor=' + encodeURIComponent(vanchor) + '&ox=' + ox.toFixed(1) + '&oy=' + oy.toFixed(1);
   }
   function renderSetup() {
+    if (window.KioskCore) return; // core handles setup overlay
     if (!showSetup) return;
     setupBox.style.display = 'block';
     setupBox.innerHTML = 'FEINJUSTIERUNG - Pfeiltasten: verschieben | + / -: Groesse | 0: Reset\nscale=' + userScale.toFixed(2) + '  anchor=' + anchor + '  vanchor=' + vanchor + '  ox=' + ox.toFixed(1) + '  oy=' + oy.toFixed(1) + '  |  Fenster ' + vw() + 'x' + vh() + '\nURL: ' + currentUrl();
@@ -235,7 +236,7 @@
     var d = new Date(ms);
     clockEl.innerHTML = formatClock(d);
     capEl.innerHTML = (dateMode === '0') ? '' : ((window.KioskCore && window.KioskCore.partsFor) ? formatDateFromParts(window.KioskCore.partsFor(ms)) : formatDate(d));
-    if (debug) {
+    if (debug && !window.KioskCore) {
       dbg.style.display = 'block';
       var ss = (window.KioskCore && window.KioskCore.getSourceStatus) ? window.KioskCore.getSourceStatus() : timeSrc;
       var off = (window.KioskCore && window.KioskCore.getOffsetMs) ? window.KioskCore.getOffsetMs() : offsetMs;
@@ -302,7 +303,7 @@
         var txt = p2(h) + ':' + p2(d.minutes) + (showSec ? (':' + p2(d.seconds)) : '');
         clockEl.innerHTML = txt;
         capEl.innerHTML = (dateMode === '0') ? '' : (d.formattedDate || d.dateText || '');
-        if (debug) {
+        if (debug && !window.KioskCore) {
           dbg.style.display = 'block';
           dbg.innerHTML = 'tick=' + ticks + '\nsrc=' + (d.srcStatus||'') + ' offset=' + (d.offsetMs||0) + 'ms rtt=' + (d.rttMs||-1) + 'ms' + '\ntz=' + ((d.config&&d.config.tz)||'') + '\nscale=' + userScale.toFixed(2) + ' ox=' + ox + ' oy=' + oy + '\nfont=' + (fontReady ? 'ready' : 'fallback') + (err ? ('\nerr=' + err) : '');
         }

@@ -314,8 +314,8 @@
     lastStr=s;
     applySecVisibility();
     tick(); fit();
-    if(!(CORE && CORE.getNowMs)) { syncTime(); setInterval(syncTime,300000); }
-    setInterval(tick,250); setInterval(fit,5000);
+    if(!(CORE && CORE.getNowMs)) { syncTime(); setInterval(syncTime,300000); setInterval(tick,250); }
+    setInterval(fit,5000);
     window.addEventListener('kiosk:tick', function(ev){ try{ var dd=ev&&ev.detail; if(!dd) return; cfg=(CORE&&CORE.config)?CORE.config:cfg; renderNow(new Date(dd.nowMs), dd); timeSrc=dd.srcStatus||timeSrc; offsetMs=(typeof dd.offsetMs==='number')?dd.offsetMs:offsetMs; ticks++; }catch(e){} }, false);
     setTimeout(fit,400); window.onresize=fit; window.onorientationchange=function(){setTimeout(fit,150);};
     if(document.fonts && document.fonts.load){ document.fonts.load('700 100px ClockMono').then(function(){fit();},function(){}); }

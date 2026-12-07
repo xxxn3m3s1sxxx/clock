@@ -304,10 +304,10 @@
 
   function boot() {
     initDigits();
-    tick(); fit(); syncTime();
-    setInterval(tick, 250);
+    tick(); fit();
+    if (useCore()) { document.addEventListener('kiosk:tick', function(){ tick(); }); }
+    else { syncTime(); setInterval(tick, 250); setInterval(syncTime, 300000); }
     setInterval(fit, 5000);
-    setInterval(syncTime, 300000);
     setTimeout(fit, 400);
     window.onresize = fit;
     window.onorientationchange = function () { setTimeout(fit, 150); };

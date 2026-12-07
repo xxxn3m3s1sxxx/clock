@@ -5,24 +5,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fortschritts-Uhr</title>
+<link rel="stylesheet" href="kiosk-core.css">
 <style>
   @font-face { font-family:"ClockMono"; src:url("fonts/roboto-mono-700.woff2") format("woff2"); font-weight:700; font-style:normal; font-display:block; }
-  html, body { margin:0; padding:0; width:100%; height:100%; background:#fff; overflow:hidden; }
-  body { text-align:center; line-height:100vh; }
-  #wrap { display:inline-block; vertical-align:middle; line-height:0; font-family:"ClockMono","Liberation Mono","Lucida Console","Courier New",monospace; color:#111; position:relative; }
+  html, body { margin:0; padding:0; width:100%; height:100%; background:var(--bg); overflow:hidden; }
+  body { text-align:center; line-height:100vh; color:var(--fg); }
+
+  #wrap { display:inline-block; vertical-align:middle; line-height:0; font-family:var(--font-display,"ClockMono","Liberation Mono","Lucida Console","Courier New",monospace); color:var(--fg); position:relative; }
   #panel { display:inline-block; text-align:center; }
-  #time { font-size:15.5vmin; line-height:1; font-weight:700; letter-spacing:-0.022em; white-space:nowrap; }
-  #date { margin-top:2.4vmin; font-size:3.6vmin; line-height:1.2; color:#8f8f8f; font-weight:700; letter-spacing:0.22em; text-transform:uppercase; white-space:nowrap; }
+  #time { font-size:15.5vmin; line-height:1; font-weight:700; letter-spacing:-0.022em; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  #date { margin-top:2.4vmin; font-size:3.6vmin; line-height:1.2; color:var(--fg-muted); font-weight:700; letter-spacing:0.22em; text-transform:uppercase; white-space:nowrap; }
   .bars { margin-top:3.2vmin; width:76vmin; max-width:88vw; display:inline-block; text-align:left; }
   .bar-row { margin:1.4vmin 0; }
-  .bar-label { font-size:2.0vmin; line-height:1.2; color:#8f8f8f; margin-bottom:0.6vmin; display:flex; justify-content:space-between; gap:1em; }
-  .bar-pct { color:#1a1a1a; font-variant-numeric:tabular-nums; display:inline-block; transition:transform 160ms ease, opacity 160ms ease; }
-  .track { width:100%; height:1.2vmin; background:linear-gradient(180deg,#ececec 0%, #e2e2e2 100%); border-radius:1vmin; overflow:hidden; box-shadow:inset 0 0.10em 0.22em rgba(0,0,0,0.12); }
-  .fill { height:100%; width:100%; background:linear-gradient(180deg,#5a5a5a 0%, #2a2a2a 18%, #111 52%, #050505 100%); transform-origin:left center; transform:scaleX(0); will-change:transform; }
-  #bar { background:#111; }
-  #bar-day { background:#8f8f8f; }
-  #setup { display:none; position:fixed; left:0; bottom:0; right:0; z-index:20; background:#fff; border-top:2px solid #000; font:14px/1.5 monospace; color:#000; padding:8px; text-align:left; white-space:pre-wrap; word-break:break-all; }
-  #dbg { display:none; position:fixed; left:0; top:0; z-index:30; background:#fff; border:1px solid #000; font:12px/1.35 monospace; color:#000; padding:4px; text-align:left; white-space:pre; }
+  .bar-label { font-size:2.0vmin; line-height:1.2; color:var(--fg-muted); margin-bottom:0.6vmin; display:flex; justify-content:space-between; gap:1em; }
+  .bar-pct { color:var(--fg); font-variant-numeric:tabular-nums; display:inline-block; transition:transform 160ms ease, opacity 160ms ease; }
+  .track { width:100%; height:1.2vmin; background:linear-gradient(180deg,var(--surface-alt) 0%, color-mix(in srgb,var(--fg-subtle) 35%, var(--surface)) 100%); border-radius:1vmin; overflow:hidden; box-shadow:inset 0 0.10em 0.22em rgba(0,0,0,0.12); }
+  .fill { height:100%; width:100%; background:linear-gradient(180deg,color-mix(in srgb,var(--fg) 35%, #777) 0%, color-mix(in srgb,var(--fg) 85%, #222) 18%, var(--fg) 52%, color-mix(in srgb,var(--fg) 90%, #000) 100%); transform-origin:left center; transform:scaleX(0); will-change:transform; }
+  #bar-day { opacity:0.72; }
+  #setup { display:none; position:fixed; left:0; bottom:0; right:0; z-index:10020; background:color-mix(in srgb,var(--surface) 96%, transparent); border-top:1px solid var(--border); font:14px/1.5 monospace; color:var(--fg); padding:8px; text-align:left; white-space:pre-wrap; word-break:break-all; }
+  #dbg { display:none; position:fixed; left:0; top:0; z-index:10030; background:color-mix(in srgb,var(--surface) 94%, transparent); border:1px solid var(--border); font:12px/1.35 monospace; color:var(--fg); padding:4px; text-align:left; white-space:pre; }
+  [data-theme="eink"] .track,[data-theme="eink"] .fill{box-shadow:none;background-image:none}
 </style>
 </head>
 <body>
@@ -45,6 +47,7 @@
 <div id="setup"></div>
 <div id="dbg"></div>
 <noscript><div style="position:fixed;left:0;top:0;background:#c00;color:#fff;font:16px monospace;padding:6px">JS AUS</div></noscript>
+<script src="kiosk-core.js"></script>
 <script>
 (function(){
   "use strict";
@@ -57,36 +60,24 @@
   var dbg=document.getElementById('dbg');
   var qs=window.location.search||'';
   var ticks=0, err='';
-  function num(name,def){ var m=new RegExp('[?&]'+name+'=(-?[0-9.]+)').exec(qs); if(!m) return def; var v=parseFloat(m[1]); return isFinite(v)?v:def; }
-  var userScale=Math.min(1,Math.max(0.1,num('scale',1)));
-  var ox=Math.max(-50,Math.min(50,num('ox',0)));
-  var oy=Math.max(-50,Math.min(50,num('oy',0)));
-  var anchor=/anchor=left/.test(qs)?'left':(/anchor=right/.test(qs)?'right':'center');
-  var vanchor=/vanchor=top/.test(qs)?'top':(/vanchor=bottom/.test(qs)?'bottom':'middle');
-  var setup=/[?&]setup=1(&|$)/.test(qs);
-  var debug=/[?&]debug=1(&|$)/.test(qs);
-  var useLocalOnly=/src=local/.test(qs);
+  function readParam(name,def){var re=new RegExp('[?&]'+name+'=([^&]*)'); var m=re.exec(qs); if(!m) return def; try{return decodeURIComponent(m[1]);}catch(e){return m[1];}}
+  function hasFlag(name){return new RegExp('[?&]'+name+'(=1|=true|&|$)').test(qs);}
+  function num(name,def){ var v=parseFloat(readParam(name,String(def))); return isFinite(v)?v:def; }
+  var cfg=(window.KioskCore&&window.KioskCore.config)||{};
+  var userScale=Math.min(1,Math.max(0.1,num('scale',typeof cfg.scale==='number'?cfg.scale:1)));
+  var ox=Math.max(-50,Math.min(50,num('ox',typeof cfg.ox==='number'?cfg.ox:0)));
+  var oy=Math.max(-50,Math.min(50,num('oy',typeof cfg.oy==='number'?cfg.oy:0)));
+  var anchor=readParam('anchor',cfg.anchor||'center'); if(anchor!=='left'&&anchor!=='right') anchor='center';
+  var vanchor=readParam('vanchor',cfg.vanchor||'middle'); if(vanchor!=='top'&&vanchor!=='bottom') vanchor='middle';
+  var setup=hasFlag('setup')||!!cfg.setup;
+  var debug=hasFlag('debug')||!!cfg.debug;
+  var showSec = !(readParam('sec',(cfg.sec===0?'0':'1'))==='0');
+  var dateMode = readParam('date', cfg.date || '1');
+  var h12 = hasFlag('h12') || !!cfg.h12;
+  var useLocalOnly = readParam('src','')==='local';
   var offsetMs=0, timeSrc=useLocalOnly?'local':'github?', rttMs=-1, shownMs=0;
   function serverNow(){ var t=(new Date()).getTime()+offsetMs; if(t>shownMs) shownMs=t; return new Date(shownMs); }
-  function syncTime(){
-    if(useLocalOnly) return;
-    try{
-      var t0=(new Date()).getTime();
-      var xhr=new XMLHttpRequest();
-      xhr.open('HEAD', location.pathname + '?_ts=' + t0, true);
-      xhr.onreadystatechange=function(){
-        if(xhr.readyState!==2) return;
-        var t1=(new Date()).getTime();
-        var hdr=null; try{hdr=xhr.getResponseHeader('Date');}catch(e){}
-        try{xhr.abort();}catch(e){}
-        if(!hdr){ timeSrc='local (kein Date-Header)'; return; }
-        var srv=Date.parse(hdr);
-        if(isNaN(srv)){ timeSrc='local (Date unlesbar)'; return; }
-        rttMs=t1-t0; offsetMs=srv+Math.round(rttMs/2)+500-t1; timeSrc='github';
-      };
-      xhr.send(null);
-    }catch(e){ timeSrc='local (XHR-Fehler)'; }
-  }
+  function syncTime(){ if(window.KioskCore&&window.KioskCore.syncTime){try{window.KioskCore.syncTime();return;}catch(e){}} if(useLocalOnly) return; try{ var t0=(new Date()).getTime(); var xhr=new XMLHttpRequest(); xhr.open('HEAD', location.pathname + '?_ts=' + t0, true); xhr.onreadystatechange=function(){ if(xhr.readyState!==2) return; var t1=(new Date()).getTime(); var hdr=null; try{hdr=xhr.getResponseHeader('Date');}catch(e){} try{xhr.abort();}catch(e){} if(!hdr){ timeSrc='local (kein Date-Header)'; return; } var srv=Date.parse(hdr); if(isNaN(srv)){ timeSrc='local (Date unlesbar)'; return; } rttMs=t1-t0; offsetMs=srv+Math.round(rttMs/2)+500-t1; timeSrc='github'; }; xhr.send(null);}catch(e){ timeSrc='local (XHR-Fehler)'; } }
   function p2(n){ return (n<10?'0':'')+n; }
   function vw(){ return window.innerWidth||document.documentElement.clientWidth||800; }
   function vh(){ return window.innerHeight||document.documentElement.clientHeight||600; }
@@ -136,21 +127,26 @@
 
   var WD=["SONNTAG","MONTAG","DIENSTAG","MITTWOCH","DONNERSTAG","FREITAG","SAMSTAG"];
   var MO=["JANUAR","FEBRUAR","M\u00c4RZ","APRIL","MAI","JUNI","JULI","AUGUST","SEPTEMBER","OKTOBER","NOVEMBER","DEZEMBER"];
+  function formatDateFromParts(p){ if(dateMode==='0') return ''; if(dateMode==='iso') return p.year+'-'+p2(p.month+1)+'-'+p2(p.date); if(dateMode==='short') return p2(p.date)+'.'+p2(p.month+1)+'.'+p.year; return WD[p.day]+', '+p.date+'. '+MO[p.month]+' '+p.year; }
+  function renderParts(p){
+    var hh=h12?p.hours12:p.hours24, mm=p.minutes, ss=p.seconds;
+    timeEl.textContent=p2(hh)+':'+p2(mm)+(showSec?(':'+p2(ss)):'');
+    dateEl.textContent=formatDateFromParts(p);
+    dateEl.style.display = (dateMode==='0') ? 'none' : '';
+    var minPct=clampPct((ss/60)*100);
+    var dayPct=clampPct((((p.hours24*3600)+(mm*60)+ss)/86400)*100);
+    bar.style.transform='scaleX('+(minPct/100)+')'; bar.setAttribute('aria-valuenow', String(minPct));
+    barDay.style.transform='scaleX('+(dayPct/100)+')'; barDay.setAttribute('aria-valuenow', String(dayPct));
+    var pctMin=document.getElementById('pct-min'); if(pctMin){ var nv=minPct+'%'; if(pctMin.textContent!==nv){ pctMin.textContent=nv; pctMin.className='bar-pct pop'; (function(el){ setTimeout(function(){ el.className='bar-pct'; },170); })(pctMin); } }
+    var pctDay=document.getElementById('pct-day'); if(pctDay){ var nv2=dayPct+'%'; if(pctDay.textContent!==nv2){ pctDay.textContent=nv2; pctDay.className='bar-pct pop'; (function(el){ setTimeout(function(){ el.className='bar-pct'; },170); })(pctDay); } }
+  }
   function tick(){
     try{
       var d=serverNow();
-      var hh=d.getHours(), mm=d.getMinutes(), ss=d.getSeconds();
-      timeEl.innerHTML=p2(hh)+':'+p2(mm)+':'+p2(ss);
-      dateEl.textContent=WD[d.getDay()]+', '+d.getDate()+'. '+MO[d.getMonth()]+' '+d.getFullYear();
-      var minPct=clampPct((ss/60)*100);
-      var dayPct=clampPct((((hh*3600)+(mm*60)+ss)/86400)*100);
-      bar.style.transform='scaleX('+(minPct/100)+')'; bar.setAttribute('aria-valuenow', String(minPct));
-      barDay.style.transform='scaleX('+(dayPct/100)+')'; barDay.setAttribute('aria-valuenow', String(dayPct));
-      var pctMin=document.getElementById('pct-min'); if(pctMin){ var nv=minPct+'%'; if(pctMin.textContent!==nv){ pctMin.textContent=nv; pctMin.className='bar-pct pop'; (function(el){ setTimeout(function(){ el.className='bar-pct'; },170); })(pctMin); } }
-      var pctDay=document.getElementById('pct-day'); if(pctDay){ var nv2=dayPct+'%'; if(pctDay.textContent!==nv2){ pctDay.textContent=nv2; pctDay.className='bar-pct pop'; (function(el){ setTimeout(function(){ el.className='bar-pct'; },170); })(pctDay); } }
+      renderParts({hours24:d.getHours(),hours12:(d.getHours()%12)||12,minutes:d.getMinutes(),seconds:d.getSeconds(),day:d.getDay(),date:d.getDate(),month:d.getMonth(),year:d.getFullYear()});
       ticks++;
     }catch(e){ err=String(e&&e.message?e.message:e); }
-    if(debug){ dbg.style.display='block'; dbg.innerHTML='tick='+ticks+'\nsrc='+timeSrc+' offset='+offsetMs+'ms rtt='+rttMs+'\nscale='+userScale.toFixed(2)+' ox='+ox+' oy='+oy+(err?'\nerr='+err:''); }
+    if(debug){ dbg.style.display='block'; var ss=(window.KioskCore&&window.KioskCore.getSourceStatus)?window.KioskCore.getSourceStatus():timeSrc; var off=(window.KioskCore&&window.KioskCore.getOffsetMs)?window.KioskCore.getOffsetMs():offsetMs; dbg.innerHTML='tick='+ticks+'\nsrc='+ss+' offset='+off+'ms rtt='+rttMs+'\nscale='+userScale.toFixed(2)+' ox='+ox+' oy='+oy+(err?'\nerr='+err:''); }
   }
 
   function key(e){
@@ -163,9 +159,14 @@
   }
 
   function boot(){
-    tick(); fit(); syncTime();
-    setInterval(tick,250); setInterval(fit,5000); setInterval(syncTime,300000);
-    setTimeout(fit,400); window.onresize=fit; window.onorientationchange=function(){setTimeout(fit,150);};
+    fit();
+    if(window.KioskCore){
+      window.addEventListener('kiosk:tick', function(e){ var d=e.detail||{}; ticks++; renderParts(d); if(debug){ dbg.style.display='block'; dbg.innerHTML='tick='+ticks+'\nsrc='+(d.srcStatus||'')+' off='+(d.offsetMs||0)+' rtt='+(d.rttMs||-1)+'\ntz='+((d.config&&d.config.tz)||'')+'\nsec='+(showSec?1:0)+' date='+dateMode+' h12='+(h12?1:0); } });
+      try{ var ms=window.KioskCore.getNowMs(); renderParts(window.KioskCore.partsFor(ms)); }catch(e0){ tick(); }
+    } else {
+      syncTime(); tick(); setInterval(tick,250); setInterval(syncTime,300000);
+    }
+    setInterval(fit,5000); setTimeout(fit,400); window.onresize=fit; window.onorientationchange=function(){setTimeout(fit,150);};
     if(document.fonts && document.fonts.load){ document.fonts.load('700 100px ClockMono').then(function(){fit();},function(){}); }
     if(document.fonts && document.fonts.ready && document.fonts.ready.then){ document.fonts.ready.then(function(){fit();},function(){}); }
     if (setup) { if (document.addEventListener) document.addEventListener('keydown', key, false); else document.onkeydown = key; }

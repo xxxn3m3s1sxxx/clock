@@ -188,8 +188,7 @@
     var p = partsFor(nowMs);
     var secChanged = (p.seconds !== lastSecond) || !!force;
     var minChanged = (p.minutes !== lastMinute) || !!force;
-    var dayChanged = (p.day !== lastDay || p.date !== lastMinute._d) || !!force;
-    if (!secChanged && !force) return;
+    var dayChanged = (p.day !== lastDay) || !!force;
     lastSecond = p.seconds;
     lastMinute = p.minutes;
     lastDay = p.day;
@@ -315,9 +314,17 @@
     if (!el) {
       el = document.createElement('div');
       el.id = 'kiosk-setup';
+      el.setAttribute('data-kiosk-setup','1');
       document.body.appendChild(el);
+      el.style.display = 'block';
+      renderSetup(el);
+      return;
     }
-    el.id = 'kiosk-setup';
+    // Don't hijack page-specific setup overlays (they may have keyboard controls/renderers)
+    if (el.getAttribute('data-kiosk-setup') !== '1') {
+      el.style.display = 'block';
+      return;
+    }
     el.style.display = 'block';
     renderSetup(el);
   }
@@ -370,6 +377,7 @@
     applyTheme();
     ensureSetup();
     ensureDbg();
+    emit('kiosk:config', { config: config });
     showCursor();
     document.addEventListener('pointermove', showCursor, { passive: true });
     document.addEventListener('keydown', showCursor, false);

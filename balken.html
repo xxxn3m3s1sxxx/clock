@@ -200,8 +200,8 @@
       if(cfg.vanchor && vanchor==='middle') vanchor=cfg.vanchor;
     }
     tick(); fit();
-    if(!(CORE && CORE.getNowMs)) { syncTime(); setInterval(syncTime,300000); }
-    setInterval(tick,250); setInterval(fit,5000);
+    if(!(CORE && CORE.getNowMs)) { syncTime(); setInterval(syncTime,300000); setInterval(tick,250); }
+    setInterval(fit,5000);
     window.addEventListener('kiosk:tick', function(ev){ try{ var d=ev&&ev.detail; if(!d) return; cfg=(CORE&&CORE.config)?CORE.config:cfg; renderNow(new Date(d.nowMs), d); timeSrc=d.srcStatus||timeSrc; offsetMs=(typeof d.offsetMs==='number')?d.offsetMs:offsetMs; ticks++; }catch(e){} }, false);
     setTimeout(fit,400); window.onresize=fit; window.onorientationchange=function(){setTimeout(fit,150);};
     if(document.fonts && document.fonts.load){ document.fonts.load('700 100px ClockMono').then(function(){fit();},function(){}); }
