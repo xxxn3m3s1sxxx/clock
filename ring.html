@@ -39,17 +39,17 @@
     font-weight: 700;
     font-feature-settings: "zero" 0;
     -webkit-font-feature-settings: "zero" 0;
-    font-size: 10vmin;
+    font-size: 11vmin;
     line-height: 1.05;
     letter-spacing: 0.02em;
     white-space: nowrap;
   }
   #labels {
-    margin-top: 1.4vmin;
+    margin-top: 1.2vmin;
     font-family: "ClockMono", "Liberation Mono", "Lucida Console", "Courier New", monospace;
-    font-size: 2.2vmin;
+    font-size: 1.8vmin;
     line-height: 1.3;
-    color: #555;
+    color: #777;
     letter-spacing: 0.08em;
     white-space: nowrap;
   }
@@ -86,7 +86,6 @@
     <circle id="arc-hour" class="arc" cx="50" cy="50" r="43" stroke-width="7" />
     <circle id="arc-min"  class="arc" cx="50" cy="50" r="33" stroke-width="5.5" />
     <circle id="arc-sec"  class="arc" cx="50" cy="50" r="23" stroke-width="4" />
-    <text id="center-label" x="50" y="54" text-anchor="middle" font-family="'ClockMono','Liberation Mono','Lucida Console','Courier New',monospace" font-size="17" font-weight="700" fill="#0f0f0f">00:00</text>
   </svg><div id="side"><div id="digital">00:00:00</div><div id="labels"><span><i class="dot dot-h"></i>STUNDE</span><span><i class="dot dot-m"></i>MINUTE</span><span><i class="dot dot-s"></i>SEKUNDE</span></div></div>
 </div>
 <div id="setup"></div>
@@ -99,7 +98,6 @@
   var wrap = document.getElementById('wrap');
   var face = document.getElementById('face');
   var digital = document.getElementById('digital');
-  var centerLabel = document.getElementById('center-label');
   var arcHour = document.getElementById('arc-hour');
   var arcMin = document.getElementById('arc-min');
   var arcSec = document.getElementById('arc-sec');
@@ -241,7 +239,6 @@
       var ss = d.getSeconds();
       var ms = d.getMilliseconds();
       digital.innerHTML = p2(hh) + ':' + p2(mm) + ':' + p2(ss);
-      centerLabel.textContent = p2(hh) + ':' + p2(mm);
       // progress fractions
       var secFrac = (ss + ms / 1000) / 60;
       var minFrac = (mm + ss / 60) / 60;
