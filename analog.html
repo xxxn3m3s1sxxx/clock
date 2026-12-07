@@ -32,22 +32,25 @@
     user-select: none;
   }
   #face {
-    display: block;
-    width: 72vmin;
-    height: 72vmin;
+    display: inline-block;
+    vertical-align: middle;
+    width: 74vmin;
+    height: 74vmin;
     max-width: 100%;
-    margin: 0 auto;
   }
   #digital {
-    margin-top: 1.8vmin;
+    display: inline-block;
+    vertical-align: middle;
+    margin-left: 3vmin;
     font-family: "ClockMono", "Liberation Mono", "Lucida Console", "Courier New", monospace;
     font-weight: 700;
     font-feature-settings: "zero" 0;
     -webkit-font-feature-settings: "zero" 0;
-    font-size: 7vmin;
-    line-height: 1.1;
+    font-size: 11vmin;
+    line-height: 1.05;
     letter-spacing: 0.02em;
     white-space: nowrap;
+    text-align: left;
   }
   #setup {
     display: none;
@@ -84,8 +87,7 @@
       <circle cx="50" cy="50" r="1.8" fill="#c22"/>
       <circle cx="50" cy="50" r="0.7" fill="#fff"/>
     </g>
-  </svg>
-  <div id="digital">00:00:00</div>
+  </svg><div id="digital">00:00:00</div>
 </div>
 <div id="setup"></div>
 <div id="dbg"></div>
@@ -215,55 +217,28 @@
 
   function fit() {
     var W = vw(), H = vh();
-    var unitW, unitH, fpx;
-
-    // measure at base size
-    wrap.style.fontSize = '';
-    face.style.width = '60vmin';
-    face.style.height = '60vmin';
-    digital.style.fontSize = '6vmin';
-    digital.style.marginTop = '1.5vmin';
-    var d = dim(wrap);
-    if (!d.w || !d.h) {
-      // viewport not measurable yet: static fallback
-      face.style.width = '72vmin';
-      face.style.height = '72vmin';
-      digital.style.fontSize = '7vmin';
-      digital.style.marginTop = '1.8vmin';
-      unitW = 1; unitH = 1; fpx = 0;
-    } else {
-      unitW = d.w; unitH = d.h;
-      var k = Math.min((W * FILL_W) / unitW, (H * FILL_H) / unitH) * userScale;
-      var facePx = 60 * Math.min(W, H) / 100 * k;
-      var digPx = 6 * Math.min(W, H) / 100 * k;
-      var mtPx = 1.5 * Math.min(W, H) / 100 * k;
-      face.style.width = facePx.toFixed(2) + 'px';
-      face.style.height = facePx.toFixed(2) + 'px';
-      digital.style.fontSize = digPx.toFixed(2) + 'px';
-      digital.style.marginTop = mtPx.toFixed(2) + 'px';
-      fpx = k;
-    }
-
-    var scaleNow = fpx > 0 ? fpx : 0;
-    var cw = unitW * scaleNow;
-    var chh = unitH * scaleNow;
-
-    // horizontal placement
-    var shift = 0;
-    if (anchor === 'left') shift = -(W - cw) / 2 + (W * 0.025);
-    else if (anchor === 'right') shift = (W - cw) / 2 - (W * 0.025);
+    wrap.style.transform = 'none';
+    wrap.style.transformOrigin = 'center center';
+    var r = wrap.getBoundingClientRect ? wrap.getBoundingClientRect() : null;
+    var cw0 = (r && r.width) ? r.width : (wrap.offsetWidth || 1);
+    var chh0 = (r && r.height) ? r.height : (wrap.offsetHeight || 1);
+    var k = Math.min((W * FILL_W) / cw0, (H * FILL_H) / chh0) * userScale;
+    var s = Math.max(0.2, k);
+    var cw = cw0 * s, chh = chh0 * s;
+    wrap.style.transform = 'scale(' + s.toFixed(4) + ')';
+    var base = wrap.getBoundingClientRect();
+    var baseLeft = base.left, baseTop = base.top;
+    var desiredLeft = (W - cw) / 2;
+    var desiredTop = (H - chh) / 2;
+    var shift = desiredLeft - baseLeft;
+    var vshift = desiredTop - baseTop;
+    if (anchor === 'left') shift = (W * 0.025) - baseLeft;
+    else if (anchor === 'right') shift = (W - cw - W * 0.025) - baseLeft;
+    if (vanchor === 'top') vshift = (H * 0.02) - baseTop;
+    else if (vanchor === 'bottom') vshift = (H - chh - H * 0.02) - baseTop;
     shift += (W * ox) / 100;
-
-    // vertical placement (line-height 100vh on body already centers the line box)
-    var vshift = 0;
-    if (vanchor === 'top') vshift = -(H - chh) / 2 + (H * 0.02);
-    else if (vanchor === 'bottom') vshift = (H - chh) / 2 - (H * 0.02);
     vshift += (H * oy) / 100;
-
-    wrap.style.left = shift.toFixed(1) + 'px';
-    wrap.style.top = vshift.toFixed(1) + 'px';
-    wrap.style.position = 'relative';
-
+    wrap.style.transform = 'translate(' + shift.toFixed(1) + 'px,' + vshift.toFixed(1) + 'px) scale(' + s.toFixed(4) + ')';
     if (setup) renderSetup();
   }
 

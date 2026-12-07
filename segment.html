@@ -29,10 +29,10 @@
     display:inline-block;
     vertical-align:top;
     position:relative;
-    height:180px;
+    height:300px;
   }
-  .digit { width:100px; margin:0 4px; }
-  .sep { width:28px; margin:0 2px; }
+  .digit { width:110px; margin:0 5px; }
+  .sep { width:32px; margin:0 3px; }
   .seg, .dot {
     position:absolute;
     left:0; top:0; width:100%; height:100%;
@@ -195,37 +195,28 @@
 
   function fit() {
     var W = vw(), H = vh();
-    var baseW = 100, baseH = 180, baseSepW = 28, baseGap = 4;
-    var totalW = 6 * (baseW + baseGap * 2) + 2 * (baseSepW + 4);
-    var totalH = baseH;
-    var k = Math.min((W * FILL_W) / totalW, (H * FILL_H) / totalH) * userScale;
-    var dw = baseW * k, dh = baseH * k, sw = baseSepW * k, mg = baseGap * k;
-    for (var i = 0; i < wrap.childNodes.length; i++) {
-      var el = wrap.childNodes[i];
-      if (el.nodeType !== 1) continue;
-      if (el.className.indexOf('digit') > -1) {
-        el.style.width = dw.toFixed(2) + 'px';
-        el.style.height = dh.toFixed(2) + 'px';
-        el.style.margin = '0 ' + mg.toFixed(2) + 'px';
-      } else if (el.className.indexOf('sep') > -1) {
-        el.style.width = sw.toFixed(2) + 'px';
-        el.style.height = dh.toFixed(2) + 'px';
-        el.style.margin = '0 ' + (mg * 0.5).toFixed(2) + 'px';
-      }
-    }
-    var d2 = dim(wrap);
-    var cw = d2.w, chh = d2.h;
-    var shift = 0;
-    if (anchor === 'left') shift = -(W - cw) / 2 + (W * 0.025);
-    else if (anchor === 'right') shift = (W - cw) / 2 - (W * 0.025);
+    wrap.style.transform = 'none';
+    wrap.style.transformOrigin = 'center center';
+    var r = wrap.getBoundingClientRect ? wrap.getBoundingClientRect() : null;
+    var cw0 = (r && r.width) ? r.width : (wrap.offsetWidth || 1);
+    var chh0 = (r && r.height) ? r.height : (wrap.offsetHeight || 1);
+    var k = Math.min((W * FILL_W) / cw0, (H * FILL_H) / chh0) * userScale;
+    var s = Math.max(0.2, k);
+    var cw = cw0 * s, chh = chh0 * s;
+    wrap.style.transform = 'scale(' + s.toFixed(4) + ')';
+    var base = wrap.getBoundingClientRect();
+    var baseLeft = base.left, baseTop = base.top;
+    var desiredLeft = (W - cw) / 2;
+    var desiredTop = (H - chh) / 2;
+    var shift = desiredLeft - baseLeft;
+    var vshift = desiredTop - baseTop;
+    if (anchor === 'left') shift = (W * 0.025) - baseLeft;
+    else if (anchor === 'right') shift = (W - cw - W * 0.025) - baseLeft;
+    if (vanchor === 'top') vshift = (H * 0.02) - baseTop;
+    else if (vanchor === 'bottom') vshift = (H - chh - H * 0.02) - baseTop;
     shift += (W * ox) / 100;
-    var vshift = 0;
-    if (vanchor === 'top') vshift = -(H - chh) / 2 + (H * 0.02);
-    else if (vanchor === 'bottom') vshift = (H - chh) / 2 - (H * 0.02);
     vshift += (H * oy) / 100;
-    wrap.style.position = 'relative';
-    wrap.style.left = shift.toFixed(1) + 'px';
-    wrap.style.top = vshift.toFixed(1) + 'px';
+    wrap.style.transform = 'translate(' + shift.toFixed(1) + 'px,' + vshift.toFixed(1) + 'px) scale(' + s.toFixed(4) + ')';
     if (setup) renderSetup();
   }
 

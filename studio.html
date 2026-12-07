@@ -200,11 +200,11 @@
     if (!unitW || !unitH) { clock.style.fontSize = '22vh'; return; }
 
     // leave room left/right for the ring, and keep it inside the viewport
-    var k = Math.min((W * 0.72) / unitW, (H * 0.55) / unitH) * userScale;
+    var k = Math.min((W * 0.78) / unitW, (H * 0.68) / unitH) * userScale;
     var fs = 100 * k;
     var cw = unitW * k, chh = unitH * k;
-    rx = Math.min(W * 0.46, cw / 2 + Math.max(18, chh * 0.22));
-    ry = Math.min(H * 0.40, Math.max(chh * 0.72, H * 0.30));
+    rx = Math.min(W * 0.47, cw / 2 + Math.max(22, chh * 0.26));
+    ry = Math.min(H * 0.46, Math.max(chh * 0.85, H * 0.36));
 
     stage.style.width = (rx * 2).toFixed(1) + 'px';
     stage.style.height = (ry * 2).toFixed(1) + 'px';

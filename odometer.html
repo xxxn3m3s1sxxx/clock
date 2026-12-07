@@ -39,7 +39,7 @@
     color:#0f0f0f;
   }
   .digit {
-    width:0.62em;
+    width:0.40em;
     overflow:hidden;
     position:relative;
   }
@@ -59,7 +59,7 @@
     text-align:center;
   }
   .sep {
-    width:0.38em;
+    width:0.24em;
     text-align:center;
   }
   #setup {
@@ -115,8 +115,8 @@
   }
   function flag(name) { return new RegExp('[?&]' + name + '(=1|=true|&|$)').test(qs); }
 
-  var FILL_W = 0.85;
-  var FILL_H = 0.80;
+  var FILL_W = 0.90;
+  var FILL_H = 0.82;
   var userScale = Math.min(6, Math.max(0.1, num('scale', 1)));
   var ox = Math.max(-50, Math.min(50, num('ox', 0)));
   var oy = Math.max(-50, Math.min(50, num('oy', 0)));

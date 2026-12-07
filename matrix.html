@@ -10,9 +10,9 @@
   body { text-align:center; line-height:100vh; }
   #wrap { display:inline-block; vertical-align:middle; line-height:0; }
   #clock { display:inline-block; white-space:nowrap; }
-  .glyph { display:inline-block; vertical-align:top; margin:0 var(--gm,4px); }
-  .row { display:block; height:var(--step,22px); line-height:0; }
-  .cell { display:inline-block; width:var(--cell,18px); height:var(--cell,18px); margin:var(--gap,2px); background:#d8d8d8; border-radius:50%; vertical-align:top; }
+  .glyph { display:inline-block; vertical-align:top; margin:0 var(--gm,2px); }
+  .row { display:block; height:var(--stepY,22px); line-height:0; }
+  .cell { display:inline-block; width:var(--cellW,10px); height:var(--cellH,20px); margin:var(--gapY,1px) var(--gapX,1px); background:#d8d8d8; border-radius:40%; vertical-align:top; }
   .cell.on { background:#0f0f0f; }
   .colon .cell { visibility:hidden; }
   .colon .cell.on { visibility:visible; }
@@ -120,23 +120,28 @@
 
   function fit(){
     var W=vw(), H=vh();
-    var baseCell=18, baseGap=2, baseGm=4;
-    var glyphW0=5*(baseCell+baseGap*2);
+    var baseCellW=9, baseCellH=21, baseGapX=1, baseGapY=1, baseGm=2;
+    var glyphW0=5*(baseCellW+baseGapX*2);
     var totalW0=6*(glyphW0+baseGm*2)+2*(glyphW0+baseGm*2);
-    var totalH0=7*(baseCell+baseGap*2);
-    var k=Math.min((W*0.9)/totalW0,(H*0.75)/totalH0)*userScale;
+    var totalH0=7*(baseCellH+baseGapY*2);
+    var k=Math.min((W*0.92)/totalW0,(H*0.86)/totalH0)*userScale;
     if(!isFinite(k) || k<=0) k=0.2;
-    var cell=Math.max(2, baseCell*k);
-    var gap=Math.max(0, baseGap*k);
+    var cellW=Math.max(2, baseCellW*k);
+    var cellH=Math.max(2, baseCellH*k);
+    var gapX=Math.max(0, baseGapX*k);
+    var gapY=Math.max(0, baseGapY*k);
     var gm=Math.max(0, baseGm*k);
-    var step=cell+gap*2;
-    wrap.style.setProperty('--cell', cell.toFixed(2)+'px');
-    wrap.style.setProperty('--gap', gap.toFixed(2)+'px');
+    var stepX=cellW+gapX*2;
+    var stepY=cellH+gapY*2;
+    wrap.style.setProperty('--cellW', cellW.toFixed(2)+'px');
+    wrap.style.setProperty('--cellH', cellH.toFixed(2)+'px');
+    wrap.style.setProperty('--gapX', gapX.toFixed(2)+'px');
+    wrap.style.setProperty('--gapY', gapY.toFixed(2)+'px');
     wrap.style.setProperty('--gm', gm.toFixed(2)+'px');
-    wrap.style.setProperty('--step', step.toFixed(2)+'px');
-    var glyphW=5*step;
+    wrap.style.setProperty('--stepY', stepY.toFixed(2)+'px');
+    var glyphW=5*stepX;
     var cw=6*(glyphW+gm*2)+2*(glyphW+gm*2);
-    var chh=7*step;
+    var chh=7*stepY;
     wrap.style.transform='none';
     var baseRect=wrap.getBoundingClientRect();
     var baseLeft=baseRect.left;

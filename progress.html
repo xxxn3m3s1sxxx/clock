@@ -11,12 +11,12 @@
   body { text-align:center; line-height:100vh; }
   #wrap { display:inline-block; vertical-align:middle; line-height:0; font-family:"ClockMono","Liberation Mono","Lucida Console","Courier New",monospace; color:#0f0f0f; }
   #panel { display:inline-block; text-align:center; }
-  #time { font-size:13vmin; line-height:1; font-weight:700; letter-spacing:0.02em; white-space:nowrap; }
-  #date { margin-top:2.2vmin; font-size:3.2vmin; line-height:1.2; color:#444; font-weight:700; letter-spacing:0.04em; }
-  .bars { margin-top:3vmin; width:72vmin; max-width:86vw; display:inline-block; text-align:left; }
-  .bar-row { margin:1.2vmin 0; }
-  .bar-label { font-size:1.8vmin; line-height:1.2; color:#666; margin-bottom:0.5vmin; }
-  .track { width:100%; height:1.1vmin; background:#e5e5e5; border-radius:1vmin; overflow:hidden; }
+  #time { font-size:15.5vmin; line-height:1; font-weight:700; letter-spacing:0.02em; white-space:nowrap; }
+  #date { margin-top:2.4vmin; font-size:3.6vmin; line-height:1.2; color:#444; font-weight:700; letter-spacing:0.04em; }
+  .bars { margin-top:3.2vmin; width:76vmin; max-width:88vw; display:inline-block; text-align:left; }
+  .bar-row { margin:1.4vmin 0; }
+  .bar-label { font-size:2.0vmin; line-height:1.2; color:#666; margin-bottom:0.6vmin; }
+  .track { width:100%; height:1.5vmin; background:#e5e5e5; border-radius:1vmin; overflow:hidden; }
   .fill { height:100%; width:100%; background:#0f0f0f; transform-origin:left center; transform:scaleX(0); will-change:transform; }
   #bar { background:#0f0f0f; }
   #bar-day { background:#7a7a7a; }
@@ -97,7 +97,7 @@
     wrap.style.transformOrigin='center center';
     var r=wrap.getBoundingClientRect ? wrap.getBoundingClientRect() : {width:wrap.offsetWidth||1,height:wrap.offsetHeight||1};
     var cw0=r.width||1, chh0=r.height||1;
-    var k=Math.min((W*0.9)/cw0,(H*0.85)/chh0)*userScale;
+    var k=Math.min((W*0.92)/cw0,(H*0.90)/chh0)*userScale;
     var s=Math.max(0.2,k);
     var cw=cw0*s, chh=chh0*s;
     // measure base position at target scale
