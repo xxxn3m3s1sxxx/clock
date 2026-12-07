@@ -15,7 +15,7 @@
   }
   html, body { margin:0; padding:0; width:100%; height:100%; background:#fff; overflow:hidden; }
   body { text-align:center; line-height:100vh; }
-  #wrap {
+  #wrap { perspective:1000px;
     display:inline-block;
     vertical-align:middle;
     line-height:0;
@@ -38,7 +38,7 @@
     -webkit-font-feature-settings:"zero" 0;
     color:#111;
   }
-  .digit {
+  .digit { transform-style:preserve-3d;
     width:0.60em;
     overflow:hidden;
     position:relative;
