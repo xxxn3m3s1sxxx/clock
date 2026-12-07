@@ -163,68 +163,89 @@
   var digitEls = [];
   var colonEls = [];
 
-  function mkSeg(x, y, horiz) {
-    var ns = 'http://www.w3.org/2000/svg';
-    var g = document.createElementNS(ns, 'g');
-    g.setAttribute('transform', 'translate(' + x + ',' + y + ')');
-    var p = document.createElementNS(ns, 'polygon');
-    if (horiz) {
-      // symmetric hexagon: 28 (outer) x 8, bevel 4, inner span 20
-      p.setAttribute('points', '2,0 22,0 26,4 22,8 2,8 -2,4');
-    } else {
-      // symmetric hexagon: 8 x 28 (outer), bevel 4, inner span 20
-      p.setAttribute('points', '0,2 4,-2 8,2 8,22 4,26 0,22');
-    }
-    p.setAttribute('class', 'seg');
-    g.appendChild(p);
-    digitsG.appendChild(g);
+  function pts(arr){ return arr.map(function(p){return p[0]+','+p[1];}).join(' '); }
+  function addPoly(parent, points, cls){
+    var ns='http://www.w3.org/2000/svg';
+    var p=document.createElementNS(ns,'polygon');
+    p.setAttribute('points', pts(points));
+    p.setAttribute('class', cls);
+    parent.appendChild(p);
     return p;
   }
 
   function mkColon(x, y) {
     var ns = 'http://www.w3.org/2000/svg';
     var g = document.createElementNS(ns, 'g');
-    var c1 = document.createElementNS(ns, 'circle');
-    c1.setAttribute('cx', x); c1.setAttribute('cy', y); c1.setAttribute('r', '3.4');
-    c1.setAttribute('class', 'colon on');
-    var c2 = document.createElementNS(ns, 'circle');
-    c2.setAttribute('cx', x); c2.setAttribute('cy', y + 28); c2.setAttribute('r', '3.4');
-    c2.setAttribute('class', 'colon on');
-    g.appendChild(c1); g.appendChild(c2);
+    // diamond dots (match 45deg chamfer style)
+    var d = 3.2;
+    addPoly(g, [[x,y-d],[x+d,y],[x,y+d],[x-d,y]], 'colon on');
+    addPoly(g, [[x,y+20-d],[x+d,y+20],[x,y+20+d],[x-d,y+20]], 'colon on');
     digitsG.appendChild(g);
-    return [c1, c2];
+    return g.querySelectorAll ? [g.children[0], g.children[1]] : [];
   }
 
   function buildDigits() {
-    // layout: 6 digits HH MM SS with colons (symmetric 7-seg geometry)
-    // horiz seg outer 28x8 (bevel 4), vert seg outer 8x28 (bevel 4)
-    var x0 = 8;
-    var y0 = 16;
-    var digitW = 38;
+    // Symmetric 7-seg with global gap. Grid per digit:
+    // t=thickness, g=gap, c=chamfer(=t/2)
+    var x0 = 8, y0 = 14;
+    var t = 6, g = 1.5, c = 3; // chamfer
+    var dw = 28; // inner digit width (horizontal seg length)
+    var vh = 20; // inner vertical seg length
+    var digitW = dw + t + 10;
     var colonW = 16;
-    var positions = [0, 1, null, 2, 3, null, 4, 5]; // null = colon
+    var positions = [0, 1, null, 2, 3, null, 4, 5];
     var dx = x0;
     for (var i = 0; i < positions.length; i++) {
       if (positions[i] === null) {
-        colonEls.push(mkColon(dx + 5, y0 + 16));
+        colonEls.push(mkColon(dx + 6, y0 + t + vh/2 + 2));
         dx += colonW;
       } else {
+        var x = dx, y = y0;
         var segs = [];
-        // a top
-        segs.push(mkSeg(dx + 4, y0, true));
-        // b top-right
-        segs.push(mkSeg(dx + 28, y0 + 4, false));
-        // c bottom-right
-        segs.push(mkSeg(dx + 28, y0 + 32, false));
-        // d bottom
-        segs.push(mkSeg(dx + 4, y0 + 56, true));
-        // e bottom-left
-        segs.push(mkSeg(dx, y0 + 32, false));
-        // f top-left
-        segs.push(mkSeg(dx, y0 + 4, false));
-        // g middle
-        segs.push(mkSeg(dx + 4, y0 + 28, true));
-        digitEls.push(segs);
+        var ns = 'http://www.w3.org/2000/svg';
+        var grp = document.createElementNS(ns,'g');
+        digitsG.appendChild(grp);
+
+        // a: top horizontal
+        segs.push(addPoly(grp, [
+          [x+g+c, y], [x+g+dw-c, y], [x+g+dw, y+c], [x+g+dw-c, y+t], [x+g+c, y+t], [x+g, y+c]
+        ], 'seg'));
+        // d: bottom horizontal
+        var yb = y + 2*t + 2*vh + 2*g + 2*g; // bottom bar top
+        segs.push(addPoly(grp, [
+          [x+g+c, yb], [x+g+dw-c, yb], [x+g+dw, yb+c], [x+g+dw-c, yb+t], [x+g+c, yb+t], [x+g, yb+c]
+        ], 'seg'));
+        // g: middle horizontal (hexagon)
+        var yg = y + t + vh + 2*g;
+        segs.push(addPoly(grp, [
+          [x+g+c, yg], [x+g+dw-c, yg], [x+g+dw, yg+c], [x+g+dw-c, yg+t], [x+g+c, yg+t], [x+g, yg+c]
+        ], 'seg'));
+        // f: top-left vertical (outer corner 45deg, inner meets a and g with gap)
+        var xl = x;
+        var xr = x + g + dw + g; // right vertical x
+        var yt1 = y + t + g;     // top verticals top
+        var yt2 = y + t + g + vh; // top verticals bottom
+        segs.push(addPoly(grp, [
+          [xl+c, yt1], [xl+t, yt1+c], [xl+t, yt2-c], [xl+c, yt2], [xl, yt2-c], [xl, yt1+c]
+        ], 'seg'));
+        // b: top-right vertical
+        segs.push(addPoly(grp, [
+          [xr+c, yt1], [xr+t, yt1+c], [xr+t, yt2-c], [xr+c, yt2], [xr, yt2-c], [xr, yt1+c]
+        ], 'seg'));
+        // e: bottom-left vertical
+        var yv1 = yg + t + g;
+        var yv2 = yv1 + vh;
+        segs.push(addPoly(grp, [
+          [xl+c, yv1], [xl+t, yv1+c], [xl+t, yv2-c], [xl+c, yv2], [xl, yv2-c], [xl, yv1+c]
+        ], 'seg'));
+        // c: bottom-right vertical
+        segs.push(addPoly(grp, [
+          [xr+c, yv1], [xr+t, yv1+c], [xr+t, yv2-c], [xr+c, yv2], [xr, yv2-c], [xr, yv1+c]
+        ], 'seg'));
+
+        // Reorder to a,b,c,d,e,f,g to match SEG_MAP
+        var ordered = [segs[0], segs[4], segs[6], segs[1], segs[5], segs[3], segs[2]];
+        digitEls.push(ordered);
         dx += digitW;
       }
     }
