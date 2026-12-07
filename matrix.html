@@ -110,9 +110,7 @@
     for(var i=0;i<chars.length;i++) makeGlyph(chars[i]===':'?':':'0', chars[i]===':', line);
     return line;
   }
-  makeRow(['H','H',':','M','M']);
-  var secLine=makeRow(['S','S']);
-  secLine.style.marginTop='var(--rowGap,8px)';
+  makeRow(['H','H',':','M','M',':','S','S']);
 
   function setGlyph(idx, ch){
     var g=glyphs[idx]; if(!g || g.ch===ch) return;
@@ -130,21 +128,17 @@
 
   function fit(){
     var W=vw(), H=vh();
-    var baseCellW=12, baseCellH=12, baseGapX=1, baseGapY=1, baseGm=2, baseRowGap=10;
+    var baseCellW=12, baseCellH=12, baseGapX=1, baseGapY=1, baseGm=2;
     var glyphW0=5*(baseCellW+baseGapX*2);
-    var row1W0=5*(glyphW0+baseGm*2);
-    var row2W0=2*(glyphW0+baseGm*2);
-    var totalW0=Math.max(row1W0,row2W0);
-    var rowH0=7*(baseCellH+baseGapY*2);
-    var totalH0=rowH0*2 + baseRowGap;
-    var k=Math.min((W*0.90)/totalW0,(H*0.86)/totalH0)*userScale;
+    var totalW0=8*(glyphW0+baseGm*2);
+    var totalH0=7*(baseCellH+baseGapY*2);
+    var k=Math.min((W*0.92)/totalW0,(H*0.70)/totalH0)*userScale;
     if(!isFinite(k) || k<=0) k=0.2;
     var cellW=Math.max(2, baseCellW*k);
     var cellH=Math.max(2, baseCellH*k);
     var gapX=Math.max(0, baseGapX*k);
     var gapY=Math.max(0, baseGapY*k);
     var gm=Math.max(0, baseGm*k);
-    var rowGap=Math.max(0, baseRowGap*k);
     var stepX=cellW+gapX*2;
     var stepY=cellH+gapY*2;
     wrap.style.setProperty('--cellW', cellW.toFixed(2)+'px');
@@ -153,12 +147,10 @@
     wrap.style.setProperty('--gapY', gapY.toFixed(2)+'px');
     wrap.style.setProperty('--gm', gm.toFixed(2)+'px');
     wrap.style.setProperty('--stepY', stepY.toFixed(2)+'px');
-    wrap.style.setProperty('--rowGap', rowGap.toFixed(2)+'px');
+    wrap.style.setProperty('--rowGap', '0px');
     var glyphW=5*stepX;
-    var row1W=5*(glyphW+gm*2);
-    var row2W=2*(glyphW+gm*2);
-    var cw=Math.max(row1W,row2W);
-    var chh=7*stepY*2 + rowGap;
+    var cw=8*(glyphW+gm*2);
+    var chh=7*stepY;
     wrap.style.transform='none';
     var baseRect=wrap.getBoundingClientRect();
     var baseLeft=baseRect.left;
