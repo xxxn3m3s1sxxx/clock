@@ -218,7 +218,7 @@
     stage.style.width = (rx * 2).toFixed(1) + 'px';
     stage.style.height = (ry * 2).toFixed(1) + 'px';
     clock.style.fontSize = fs.toFixed(2) + 'px';
-    dateEl.style.fontSize = (fs * 0.085).toFixed(1) + 'px'; dateEl.style.letterSpacing = '0.22em'; dateEl.style.color = '#8f8f8f'; dateEl.style.textTransform = 'uppercase'; dateEl.style.whiteSpace='nowrap';
+    dateEl.style.fontSize = Math.max(10,(fs * 0.085)).toFixed(1) + 'px';
 
     var dot = Math.max(2, Math.min(rx, ry) * 0.035);
     for (var i = 0; i < 60; i++) {
