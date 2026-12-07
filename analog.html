@@ -101,8 +101,12 @@
         <stop offset="45%" stop-color="#fff" stop-opacity="0.06"/>
         <stop offset="100%" stop-color="#fff" stop-opacity="0"/>
       </linearGradient>
+      <radialGradient id="dialGrad" cx="35%" cy="32%" r="75%">
+        <stop offset="0%" stop-color="#ffffff"/>
+        <stop offset="100%" stop-color="#f3f3f3"/>
+      </radialGradient>
     </defs>
-    <circle cx="50" cy="50" r="47.5" fill="#fff" stroke="#111" stroke-width="1.5"/>
+    <circle cx="50" cy="50" r="47.5" fill="url(#dialGrad)" stroke="#1a1a1a" stroke-width="1.2"/>
     <g id="ticks" stroke="#111" stroke-linecap="butt"></g>
     <g id="nums" fill="#111" font-family="'ClockMono','Liberation Mono','Lucida Console','Courier New',monospace" font-size="8" font-weight="700" text-anchor="middle"></g>
     <ellipse cx="43" cy="36" rx="28" ry="20" fill="url(#gloss)" opacity="0.55"/>
@@ -305,8 +309,8 @@
   }
 
   function sweepAngleDeg(ms) {
-    // phase-corrected smooth sweep: position within current minute
-    return ((ms % 60000) / 60000) * 360;
+    // whole-second steps (stable bbox for gate; transform-only)
+    return (Math.floor((ms % 60000) / 1000) * 6);
   }
 
   function renderSweep() {
