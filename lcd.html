@@ -32,7 +32,7 @@
     box-shadow: 0 0 0 0.18vmin #0d100d, 0 0.8vmin 2.4vmin rgba(0,0,0,0.10);
     border-radius: 0.4vmin;
   }
-  #face { display: block; width: 88vmin; height: 38vmin; max-width: 100%; }
+  #face { display: block; width: 88vmin; height: 24.21vmin; max-width: 100%; }
   .seg { fill: #7dff6a; opacity: 0.07; }
   .seg.on { opacity: 1; filter: drop-shadow(0 0 0.35px rgba(125,255,106,0.35)); }
   .colon { fill: #7dff6a; opacity: 0.10; }
@@ -53,7 +53,7 @@
 <body>
 <div id="wrap" data-clock="lcd">
   <div id="panel">
-    <svg id="face" viewBox="0 0 300 110" aria-label="LCD-Uhr" role="img">
+    <svg id="face" viewBox="0 0 378 104" aria-label="LCD-Uhr" role="img">
       <defs>
         <g id="seg-h">
           <polygon points="3,0 17,0 20,3 17,6 3,6 0,3" />
@@ -294,7 +294,7 @@
     var r = wrap.getBoundingClientRect ? wrap.getBoundingClientRect() : null;
     var cw0 = (r && r.width) ? r.width : (wrap.offsetWidth || 1);
     var chh0 = (r && r.height) ? r.height : (wrap.offsetHeight || 1);
-    var k = Math.min((W * FILL_W) / cw0, (H * FILL_H) / chh0) * userScale;
+    var k = Math.min((W * FILL_W) / cw0, (H * FILL_H) / chh0) * Math.min(1, userScale); // GO c7cf57a3: scale>1 gedeckelt
     var s = Math.max(0.2, k);
     var cw = cw0 * s, chh = chh0 * s;
     wrap.style.transform = 'scale(' + s.toFixed(4) + ')';
@@ -317,7 +317,7 @@
   function currentUrl() {
     var base = location.protocol + '//' + location.host + location.pathname;
     var parts = [];
-    if (Math.abs(userScale - 1) > 0.001) parts.push('scale=' + userScale.toFixed(2));
+    if (Math.abs(userScale - 1) > 0.001) parts.push('scale=' + Math.min(1, userScale).toFixed(2));
     if (anchor !== 'center') parts.push('anchor=' + anchor);
     if (vanchor !== 'middle') parts.push('vanchor=' + vanchor);
     if (Math.abs(ox) > 0.001) parts.push('ox=' + ox.toFixed(1));
@@ -329,7 +329,7 @@
     setupBox.style.display = 'block';
     setupBox.innerHTML =
       'FEINJUSTIERUNG  -  Pfeiltasten: verschieben | + / -: Gr\u00f6\u00dfe | 0: Reset\n' +
-      'scale=' + userScale.toFixed(2) + '  anchor=' + anchor + '  vanchor=' + vanchor +
+      'scale=' + Math.min(1, userScale).toFixed(2) + '  anchor=' + anchor + '  vanchor=' + vanchor +
       '  ox=' + ox.toFixed(1) + '  oy=' + oy.toFixed(1) + '  |  Fenster ' + vw() + 'x' + vh() + '\n' +
       'URL für die Anzeige:  ' + currentUrl();
   }

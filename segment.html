@@ -200,7 +200,7 @@
     var r = wrap.getBoundingClientRect ? wrap.getBoundingClientRect() : null;
     var cw0 = (r && r.width) ? r.width : (wrap.offsetWidth || 1);
     var chh0 = (r && r.height) ? r.height : (wrap.offsetHeight || 1);
-    var k = Math.min((W * FILL_W) / cw0, (H * FILL_H) / chh0) * userScale;
+    var k = Math.min((W * FILL_W) / cw0, (H * FILL_H) / chh0) * Math.min(1, userScale); // GO c7cf57a3: scale>1 gedeckelt
     var s = Math.max(0.2, k);
     var cw = cw0 * s, chh = chh0 * s;
     wrap.style.transform = 'scale(' + s.toFixed(4) + ')';
@@ -223,7 +223,7 @@
   function currentUrl() {
     var base = location.protocol + '//' + location.host + location.pathname;
     var parts = [];
-    if (Math.abs(userScale - 1) > 0.001) parts.push('scale=' + userScale.toFixed(2));
+    if (Math.abs(userScale - 1) > 0.001) parts.push('scale=' + Math.min(1, userScale).toFixed(2));
     if (anchor !== 'center') parts.push('anchor=' + anchor);
     if (vanchor !== 'middle') parts.push('vanchor=' + vanchor);
     if (Math.abs(ox) > 0.001) parts.push('ox=' + ox.toFixed(1));
@@ -233,7 +233,7 @@
   function renderSetup() {
     setupBox.style.display = 'block';
     setupBox.innerHTML = 'FEINJUSTIERUNG  -  Pfeiltasten: verschieben | + / -: Gr\u00f6\u00dfe | 0: Reset\n' +
-      'scale=' + userScale.toFixed(2) + '  anchor=' + anchor + '  ox=' + ox.toFixed(1) + '  oy=' + oy.toFixed(1) +
+      'scale=' + Math.min(1, userScale).toFixed(2) + '  anchor=' + anchor + '  ox=' + ox.toFixed(1) + '  oy=' + oy.toFixed(1) +
       '  |  Fenster ' + vw() + 'x' + vh() + '\nURL: ' + currentUrl();
   }
 
