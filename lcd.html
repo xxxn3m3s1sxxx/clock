@@ -26,28 +26,17 @@
   }
   #panel {
     display: inline-block;
-    background: #1a1d1a;
-    padding: 3.2vmin 3.6vmin 2.4vmin 3.6vmin;
-    border: 0.7vmin solid #2b2f2b;
-    box-shadow: 0 0 0 0.25vmin #111;
+    background: #141814;
+    padding: 3.4vmin 3.8vmin;
+    border: 0.45vmin solid #2a2f2a;
+    box-shadow: 0 0 0 0.18vmin #0d100d, 0 0.8vmin 2.4vmin rgba(0,0,0,0.10);
+    border-radius: 0.4vmin;
   }
-  #face { display: block; width: 84vmin; height: 36vmin; max-width: 100%; }
-  .seg { fill: #8cff7a; opacity: 0.08; }
-  .seg.on { opacity: 1; }
-  .colon { fill: #8cff7a; opacity: 0.18; }
-  .colon.on { opacity: 1; }
-  #digital {
-    margin-top: 1.8vmin;
-    font-family: "ClockMono", "Liberation Mono", "Lucida Console", "Courier New", monospace;
-    font-weight: 700;
-    font-feature-settings: "zero" 0;
-    -webkit-font-feature-settings: "zero" 0;
-    font-size: 4.8vmin;
-    line-height: 1.2;
-    letter-spacing: 0.08em;
-    white-space: nowrap;
-    color: #555;
-  }
+  #face { display: block; width: 88vmin; height: 38vmin; max-width: 100%; }
+  .seg { fill: #7dff6a; opacity: 0.07; }
+  .seg.on { opacity: 1; filter: drop-shadow(0 0 0.35px rgba(125,255,106,0.35)); }
+  .colon { fill: #7dff6a; opacity: 0.10; }
+  .colon.on { opacity: 1; filter: drop-shadow(0 0 0.35px rgba(125,255,106,0.35)); }
   #setup {
     display: none; position: fixed; left: 0; bottom: 0; right: 0; z-index: 20;
     background: #fff; border-top: 2px solid #000;
@@ -78,7 +67,6 @@
       <g id="digits"></g>
     </svg>
   </div>
-  <div id="digital">00:00:00</div>
 </div>
 <div id="setup"></div>
 <div id="dbg"></div>
@@ -90,7 +78,6 @@
   var wrap = document.getElementById('wrap');
   var panel = document.getElementById('panel');
   var face = document.getElementById('face');
-  var digital = document.getElementById('digital');
   var digitsG = document.getElementById('digits');
   var setupBox = document.getElementById('setup');
   var dbg = document.getElementById('dbg');
@@ -319,7 +306,6 @@
         colonEls[c][0].setAttribute('class', on);
         colonEls[c][1].setAttribute('class', on);
       }
-      digital.innerHTML = hh + ':' + mm + ':' + ss;
       ticks++;
     } catch (e) {
       err = String(e && e.message ? e.message : e);
