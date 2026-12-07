@@ -12,8 +12,8 @@
   #clock { display:inline-block; white-space:nowrap; }
   .glyph { display:inline-block; vertical-align:top; margin:0 var(--gm,2px); }
   .row { display:block; height:var(--stepY,22px); line-height:0; }
-  .cell { display:inline-block; width:var(--cellW,10px); height:var(--cellH,20px); margin:var(--gapY,1px) var(--gapX,1px); background:#d8d8d8; border-radius:40%; vertical-align:top; position:relative; }
-  .cell::after { content:''; position:absolute; left:0; top:0; right:0; bottom:0; border-radius:inherit; background:#111; opacity:0; transition:opacity 150ms linear; }
+  .cell { display:inline-block; width:var(--cellW,10px); height:var(--cellH,20px); margin:var(--gapY,1px) var(--gapX,1px); background:#d9d9d9; border-radius:40%; vertical-align:top; position:relative; }
+  .cell::after { content:''; position:absolute; left:0; top:0; right:0; bottom:0; border-radius:inherit; background:radial-gradient(circle at 35% 35%, #3a3a3a 0%, #111 75%); opacity:0; transition:opacity 150ms linear; }
   .cell.on::after { opacity:1; }
   .colon .cell { visibility:hidden; }
   .colon .cell.on { visibility:visible; }

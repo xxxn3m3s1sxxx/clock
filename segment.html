@@ -38,9 +38,12 @@
   .seg, .dot {
     position:absolute;
     left:0; top:0; width:100%; height:100%;
-    background:#b4b4b4;
+    background:#cfcfcf;
   }
-  .seg.on, .dot.on { background:#111; }
+  .seg.on, .dot.on {
+    background-color:#1a1a1a;
+    background-image: linear-gradient(180deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.0) 45%, rgba(0,0,0,0.06) 100%);
+  }
   .seg.a { clip-path: polygon(12% 2%, 88% 2%, 78% 10%, 22% 10%); }
   .seg.b { clip-path: polygon(88% 3%, 98% 12%, 98% 46%, 88% 50%, 79% 43%, 79% 11%); }
   .seg.c { clip-path: polygon(88% 50%, 98% 54%, 98% 88%, 88% 97%, 79% 89%, 79% 57%); }

@@ -15,10 +15,10 @@
   .rowline + .rowline { margin-top:0.08em; }
   .row-sec { opacity:0.92; }
   .card { display:inline-block; position:relative; width:0.72em; height:1.38em; margin:0 0.03em; vertical-align:top; perspective:500px; }
-  .card-inner { position:absolute; left:0; top:0; right:0; bottom:0; border-radius:0.06em; background:transparent; box-shadow:0 0.05em 0.14em rgba(0,0,0,0.10), 0 0.01em 0.02em rgba(0,0,0,0.06); overflow:hidden; }
+  .card-inner { position:absolute; left:0; top:0; right:0; bottom:0; border-radius:0.08em; background:transparent; box-shadow:0 0.05em 0.14em rgba(0,0,0,0.10), 0 0.01em 0.02em rgba(0,0,0,0.06), 0 0 0 1px rgba(0,0,0,0.05); overflow:hidden; }
   .card-inner::after { content:''; position:absolute; left:0; top:0; right:0; height:50%; background:linear-gradient(to bottom, rgba(255,255,255,0.22), rgba(255,255,255,0)); pointer-events:none; z-index:7; }
   .face { position:absolute; left:0; right:0; height:50%; overflow:hidden; background:transparent; }
-  .face span { position:absolute; left:0; right:0; height:2em; line-height:1.38em; font-size:1em; font-weight:700; text-align:center; color:#111; }
+  .face span { position:absolute; left:0; right:0; height:2em; line-height:1.38em; font-size:1em; font-weight:700; text-align:center; color:#2a2a2a; }
   .top { top:0; border-bottom:none; }
   .top span { top:0; }
   .bottom { bottom:0; top:50%; }
@@ -27,11 +27,11 @@
   .flip-top, .flip-bottom { position:absolute; left:0; right:0; height:50%; overflow:hidden; backface-visibility:hidden; -webkit-backface-visibility:hidden; display:none; z-index:6; background:transparent; }
   .flip-top { top:0; transform-origin:center bottom; border-bottom:none; }
   .flip-bottom { bottom:0; top:50%; transform-origin:center top; transform:rotateX(90deg); }
-  .flip-top span, .flip-bottom span { position:absolute; left:0; right:0; height:2em; line-height:1.38em; font-size:1em; font-weight:700; text-align:center; color:#111; }
+  .flip-top span, .flip-bottom span { position:absolute; left:0; right:0; height:2em; line-height:1.38em; font-size:1em; font-weight:700; text-align:center; color:#2a2a2a; }
   .flip-top span { top:0; }
   .flip-bottom span { bottom:0; }
   .flipping .flip-top, .flipping .flip-bottom { display:block; }
-  .colon { display:inline-block; width:0.20em; height:1.38em; line-height:1.38em; vertical-align:top; font-size:1em; font-weight:700; color:#111; margin:0 0.0em; }
+  .colon { display:inline-block; width:0.20em; height:1.38em; line-height:1.38em; vertical-align:top; font-size:1em; font-weight:700; color:#2a2a2a; margin:0 0.0em; }
   .cap {
     display:block;
     font-family:"ClockMono","Liberation Mono","Lucida Console","Courier New",monospace;
