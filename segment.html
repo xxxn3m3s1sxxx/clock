@@ -13,8 +13,8 @@
     font-style: normal;
     font-display: block;
   }
-  html, body { margin:0; padding:0; width:100%; height:100%; background:#fff; overflow:hidden; }
-  body { text-align:center; line-height:100vh; }
+  html, body { margin:0; padding:0; width:100%; height:100%; background:var(--bg); overflow:hidden; }
+  body { text-align:center; line-height:100vh; color:var(--fg); background:var(--bg); }
   #wrap {
     display:inline-block;
     vertical-align:middle;
@@ -38,11 +38,11 @@
   .seg, .dot {
     position:absolute;
     left:0; top:0; width:100%; height:100%;
-    background:#d6d6d6;
+    background:var(--fg-subtle);
   }
   .seg.on, .dot.on {
-    background-color:#1a1a1a;
-    background-image: linear-gradient(180deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.02) 42%, rgba(0,0,0,0.10) 100%);
+    background-color:var(--fg);
+    background-image: linear-gradient(180deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.03) 40%, rgba(0,0,0,0.12) 100%);
   }
   .seg.a { clip-path: polygon(12% 2%, 88% 2%, 78% 10%, 22% 10%); }
   .seg.b { clip-path: polygon(88% 3%, 98% 12%, 98% 46%, 88% 50%, 79% 43%, 79% 11%); }
@@ -62,7 +62,7 @@
     font-size: 14px;
     line-height: 1.2;
     letter-spacing: 0.22em;
-    color: #8f8f8f;
+    color: var(--fg-muted);
     text-transform: uppercase;
     white-space: nowrap;
     text-align: center;
@@ -70,16 +70,16 @@
   #setup {
     display:none;
     position:fixed; left:0; bottom:0; right:0; z-index:20;
-    background:#fff; border-top:2px solid #000;
-    font:14px/1.5 monospace; color:#000; padding:8px; text-align:left;
+    background:var(--surface); border-top:1px solid var(--border);
+    font:14px/1.5 monospace; color:var(--fg); padding:8px; text-align:left;
     white-space:pre-wrap; word-break:break-all;
     line-height:1.5;
   }
   #dbg {
     display:none;
     position:fixed; left:0; top:0; z-index:30;
-    background:#fff; border:1px solid #000;
-    font:12px/1.35 monospace; color:#000; padding:4px; text-align:left; white-space:pre;
+    background:var(--surface); border:1px solid var(--border);
+    font:12px/1.35 monospace; color:var(--fg); padding:4px; text-align:left; white-space:pre;
     line-height:1.35;
   }
 </style>
@@ -101,6 +101,7 @@
 <div id="setup"></div>
 <div id="dbg"></div>
 <noscript><div style="position:fixed;left:0;top:0;background:#c00;color:#fff;font:16px monospace;padding:6px;line-height:1.2">JS AUS</div></noscript>
+<script src="kiosk-core.js"></script>
 <script>
 (function () {
   "use strict";
@@ -108,6 +109,15 @@
   var captionEl = document.getElementById('caption');
   var WD = ['SONNTAG','MONTAG','DIENSTAG','MITTWOCH','DONNERSTAG','FREITAG','SAMSTAG'];
   var MO = ['JANUAR','FEBRUAR','MÄRZ','APRIL','MAI','JUNI','JULI','AUGUST','SEPTEMBER','OKTOBER','NOVEMBER','DEZEMBER'];
+  var core=window.KioskCore; var coreCfg=(core&&core.config)?core.config:null;
+  function useCore(){ return !!(core&&core.config); }
+  var _qs=(window.location.search||'');
+  var _secP=new RegExp('[?&]sec=0(?!\\d)').test(_qs);
+  var _dateP=new RegExp('[?&]date=0(?!\\d)').test(_qs);
+  var _h12P=new RegExp('[?&]h12=(1|true)').test(_qs);
+  var showSec=_secP?false:((coreCfg&&typeof coreCfg.showSeconds==='boolean')?coreCfg.showSeconds:true);
+  var showDate=_dateP?false:((coreCfg&&typeof coreCfg.showDate==='boolean')?coreCfg.showDate:true);
+  var h12=_h12P?true:((coreCfg&&typeof coreCfg.h12==='boolean')?coreCfg.h12:false);
   var setupBox = document.getElementById('setup');
   var dbg = document.getElementById('dbg');
   var qs = window.location.search || '';
@@ -207,9 +217,15 @@
   }
 
   function showTime(d) {
-    var str = p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds());
+    var hh = h12 ? ((d.getHours()%12)||12) : d.getHours();
+    var str = p2(hh) + p2(d.getMinutes()) + p2(d.getSeconds());
     for (var i = 0; i < digitEls.length && i < 6; i++) setDigit(digitEls[i], str.charAt(i));
-    if (captionEl) captionEl.innerHTML = WD[d.getDay()] + ', ' + d.getDate() + '. ' + MO[d.getMonth()] + ' ' + d.getFullYear();
+    // hide seconds if requested
+    var secEls = [digitEls[4], digitEls[5]];
+    for (var j=0;j<secEls.length;j++){ if(secEls[j]) secEls[j].style.opacity = showSec ? '' : '0'; }
+    var seps = wrap.getElementsByClassName ? wrap.getElementsByClassName('sep') : [];
+    if (seps && seps[1]) seps[1].style.opacity = showSec ? '' : '0';
+    if (captionEl) captionEl.innerHTML = showDate ? (WD[d.getDay()] + ', ' + d.getDate() + '. ' + MO[d.getMonth()] + ' ' + d.getFullYear()) : '';
   }
 
   function dim(el) {
@@ -263,7 +279,7 @@
   }
 
   function tick() {
-    try { showTime(serverNow()); ticks++; } catch (e) { err = String(e && e.message ? e.message : e); }
+    try { var d = (useCore() && core.getNowMs) ? new Date(core.getNowMs()) : serverNow(); showTime(d); ticks++; } catch (e) { err = String(e && e.message ? e.message : e); }
     if (debug) {
       dbg.style.display = 'block';
       dbg.innerHTML = 'tick=' + ticks + '\nsrc=' + timeSrc + ' offset=' + offsetMs + 'ms rtt=' + rttMs +

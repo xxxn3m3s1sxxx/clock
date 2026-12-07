@@ -5,28 +5,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Split-Flap-Uhr</title>
+<link rel="stylesheet" href="kiosk-core.css">
 <style>
   @font-face { font-family:"ClockMono"; src:url("fonts/roboto-mono-700.woff2") format("woff2"); font-weight:700; font-style:normal; font-display:block; }
-  html, body { margin:0; padding:0; width:100%; height:100%; background:#fff; overflow:hidden; }
+  html, body { margin:0; padding:0; width:100%; height:100%; background:var(--bg,#fff); overflow:hidden; }
   body { text-align:center; line-height:100vh; }
-  #wrap { display:inline-block; vertical-align:middle; line-height:0; font-family:"ClockMono","Liberation Mono","Lucida Console","Courier New",monospace; color:#111; }
+  #wrap { display:inline-block; vertical-align:middle; line-height:0; font-family:var(--font-display,"ClockMono","Liberation Mono","Lucida Console","Courier New",monospace); color:var(--fg,#111); }
   #clock { display:inline-block; white-space:nowrap; font-size:100px; line-height:1; perspective:900px; transform:rotateX(7deg); transform-origin:center bottom; }
   .rowline { display:block; white-space:nowrap; line-height:0; }
   .rowline + .rowline { margin-top:0.08em; }
   .row-sec { opacity:0.92; }
   .card { display:inline-block; position:relative; width:0.72em; height:1.38em; margin:0 0.03em; vertical-align:top; perspective:500px; }
   .card-inner { position:absolute; left:0; top:0; right:0; bottom:0; border-radius:0.08em; background:transparent; box-shadow:0 0.06em 0.16em rgba(0,0,0,0.11), 0 0.01em 0.03em rgba(0,0,0,0.07), 0 0 0 1px rgba(0,0,0,0.05); overflow:hidden; }
-  .card-inner::after { content:''; position:absolute; left:0; top:0; right:0; height:50%; background:linear-gradient(to bottom, rgba(255,255,255,0.22), rgba(255,255,255,0)); pointer-events:none; z-index:7; }
+  .card-inner::after { content:''; position:absolute; left:0; top:0; right:0; height:55%; background:linear-gradient(to bottom, rgba(255,255,255,0.30), rgba(255,255,255,0)); pointer-events:none; z-index:7; }
   .face { position:absolute; left:0; right:0; height:50%; overflow:hidden; background:#f7f7f7; }
   .face span { position:absolute; left:0; right:0; height:2em; line-height:1.38em; font-size:1em; font-weight:700; text-align:center; color:#2a2a2a; }
-  .top { top:0; border-bottom:none; background:linear-gradient(to bottom, #fafafa 0%, #f0f0f0 100%); }
+  .top { top:0; border-bottom:none; background:linear-gradient(to bottom, #fcfcfc 0%, #ededed 100%); }
   .top span { top:0; }
-  .bottom { bottom:0; top:50%; background:linear-gradient(to bottom, #ececec 0%, #f6f6f6 100%); }
+  .bottom { bottom:0; top:50%; background:linear-gradient(to bottom, #e7e7e7 0%, #f5f5f5 100%); }
   .bottom span { bottom:0; }
   .hinge { position:absolute; left:0; right:0; top:50%; height:2px; margin-top:-1px; background:rgba(0,0,0,0.16); z-index:5; }
   .flip-top, .flip-bottom { position:absolute; left:0; right:0; height:50%; overflow:hidden; backface-visibility:hidden; -webkit-backface-visibility:hidden; display:none; z-index:6; background:transparent; }
-  .flip-top { top:0; transform-origin:center bottom; border-bottom:none; background:linear-gradient(to bottom, #fafafa 0%, #f0f0f0 100%); }
-  .flip-bottom { bottom:0; top:50%; transform-origin:center top; transform:rotateX(90deg); background:linear-gradient(to bottom, #ececec 0%, #f6f6f6 100%); }
+  .flip-top { top:0; transform-origin:center bottom; border-bottom:none; background:linear-gradient(to bottom, #fcfcfc 0%, #ededed 100%); }
+  .flip-bottom { bottom:0; top:50%; transform-origin:center top; transform:rotateX(90deg); background:linear-gradient(to bottom, #e7e7e7 0%, #f5f5f5 100%); }
   .flip-top span, .flip-bottom span { position:absolute; left:0; right:0; height:2em; line-height:1.38em; font-size:1em; font-weight:700; text-align:center; color:#2a2a2a; }
   .flip-top span { top:0; }
   .flip-bottom span { bottom:0; }
@@ -38,7 +39,7 @@
     font-weight:700;
     font-size:calc(var(--fs, 100px) * 0.085);
     line-height:1.2;
-    color:#8f8f8f;
+    color:var(--fg-muted,#8f8f8f);
     letter-spacing:0.22em;
     padding-left:0.22em;
     margin-top:calc(var(--fs, 100px) * 0.0238);
@@ -70,6 +71,7 @@
 <div id="setup"></div>
 <div id="dbg"></div>
 <noscript><div style="position:fixed;left:0;top:0;background:#c00;color:#fff;font:16px monospace;padding:6px">JS AUS</div></noscript>
+<script src="kiosk-core.js"></script>
 <script>
 (function(){
   "use strict";
@@ -239,17 +241,48 @@
   }
   function renderSetup(){ setupBox.style.display='block'; setupBox.innerHTML='FEINJUSTIERUNG - Pfeiltasten: verschieben | + / -: Größe | 0: Reset\nscale='+userScale.toFixed(2)+' ox='+ox.toFixed(1)+' oy='+oy.toFixed(1)+' | Fenster '+vw()+'x'+vh()+'\nURL: '+currentUrl(); }
 
+  var CORE = window.KioskCore || null;
+  var cfg = (CORE && CORE.config) ? CORE.config : null;
+  function showSec(){ return !(cfg && cfg.sec === 0); }
+  function useDate(){ return !(cfg && cfg.date === '0'); }
+  function useH12(){ return !!(cfg && cfg.h12); }
+  function pad2(n){ return (n<10?'0':'')+n; }
+  function applySecVisibility(){
+    var on = showSec();
+    if(cards[4]&&cards[4].el) cards[4].el.style.display = on ? '' : 'none';
+    if(cards[5]&&cards[5].el) cards[5].el.style.display = on ? '' : 'none';
+    var seps = clock.getElementsByTagName('span');
+    var sepCount=0;
+    for(var i=0;i<seps.length;i++){ if(seps[i].className==='sep'){ sepCount++; if(sepCount===2) seps[i].style.display = on ? '' : 'none'; } }
+  }
+  function renderNow(d, detail){
+    var hh=d.getHours(), mm=d.getMinutes(), ss=d.getSeconds();
+    var hhD = useH12() ? ((hh%12)||12) : hh;
+    var str=pad2(hhD)+pad2(mm)+pad2(ss);
+    applySecVisibility();
+    for(var i=0;i<6;i++){
+      var ch=str.charAt(i);
+      if(lastStr.charAt(i)!==ch){ animateTo(cards[i], ch, i*22); }
+    }
+    lastStr=str;
+    if(capEl){
+      if(!useDate()) capEl.textContent = '\u00A0';
+      else if(detail && detail.formattedDate) capEl.textContent = detail.formattedDate;
+      else capEl.textContent = WD[d.getDay()] + ', ' + d.getDate() + '. ' + MO[d.getMonth()] + ' ' + d.getFullYear();
+    }
+  }
   function tick(){
     try{
-      var d=serverNow();
-      var hh=d.getHours(), mm=d.getMinutes(), ss=d.getSeconds();
-      var str=p2(hh)+p2(mm)+p2(ss);
-      for(var i=0;i<6;i++){
-        var ch=str.charAt(i);
-        if(lastStr.charAt(i)!==ch){ animateTo(cards[i], ch, i*22); }
+      if(CORE && CORE.getNowMs){
+        var ms=CORE.getNowMs();
+        var d=new Date(ms);
+        var detail=(typeof CORE.partsFor==='function') ? CORE.partsFor(ms) : null;
+        renderNow(d, detail);
+        timeSrc = (typeof CORE.getSourceStatus==='function') ? CORE.getSourceStatus() : timeSrc;
+        offsetMs = (typeof CORE.getOffsetMs==='function') ? CORE.getOffsetMs() : offsetMs;
+      } else {
+        renderNow(serverNow(), null);
       }
-      lastStr=str;
-      if(capEl) capEl.textContent = WD[d.getDay()] + ', ' + d.getDate() + '. ' + MO[d.getMonth()] + ' ' + d.getFullYear();
       ticks++;
     }catch(e){ err=String(e&&e.message?e.message:e); }
     if(debug){ dbg.style.display='block'; dbg.innerHTML='tick='+ticks+'\nsrc='+timeSrc+' offset='+offsetMs+'ms rtt='+rttMs+'\nscale='+userScale.toFixed(2)+' ox='+ox+' oy='+oy+(err?'\nerr='+err:''); }
@@ -264,12 +297,26 @@
   }
   function boot(){
     build();
+    if(CORE && CORE.config){
+      cfg = CORE.config;
+      if(typeof cfg.scale==='number' && Math.abs(userScale-1)<0.001 && Math.abs(cfg.scale-1)>0.001) userScale=Math.min(1,Math.max(0.1,cfg.scale));
+      if(cfg.ox && Math.abs(ox)<0.001) ox=cfg.ox;
+      if(cfg.oy && Math.abs(oy)<0.001) oy=cfg.oy;
+      if(cfg.anchor && anchor==='center') anchor=cfg.anchor;
+      if(cfg.vanchor && vanchor==='middle') vanchor=cfg.vanchor;
+    }
     // initial static
-    var d=serverNow(); var s=p2(d.getHours())+p2(d.getMinutes())+p2(d.getSeconds());
+    var d=(CORE && CORE.getNowMs)?new Date(CORE.getNowMs()):serverNow();
+    var hh=d.getHours(), mm=d.getMinutes(), ss=d.getSeconds();
+    var hhD = useH12() ? ((hh%12)||12) : hh;
+    var s=pad2(hhD)+pad2(mm)+pad2(ss);
     for(var i=0;i<6;i++) setStatic(cards[i], s.charAt(i));
     lastStr=s;
-    fit(); syncTime();
-    setInterval(tick,250); setInterval(fit,5000); setInterval(syncTime,300000);
+    applySecVisibility();
+    tick(); fit();
+    if(!(CORE && CORE.getNowMs)) { syncTime(); setInterval(syncTime,300000); }
+    setInterval(tick,250); setInterval(fit,5000);
+    window.addEventListener('kiosk:tick', function(ev){ try{ var dd=ev&&ev.detail; if(!dd) return; cfg=(CORE&&CORE.config)?CORE.config:cfg; renderNow(new Date(dd.nowMs), dd); timeSrc=dd.srcStatus||timeSrc; offsetMs=(typeof dd.offsetMs==='number')?dd.offsetMs:offsetMs; ticks++; }catch(e){} }, false);
     setTimeout(fit,400); window.onresize=fit; window.onorientationchange=function(){setTimeout(fit,150);};
     if(document.fonts && document.fonts.load){ document.fonts.load('700 100px ClockMono').then(function(){fit();},function(){}); }
     if(document.fonts && document.fonts.ready && document.fonts.ready.then){ document.fonts.ready.then(function(){fit();},function(){}); }

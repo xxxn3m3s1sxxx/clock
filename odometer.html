@@ -5,6 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Odometer Uhr</title>
+<link rel="stylesheet" href="kiosk-core.css">
 <style>
   @font-face {
     font-family: "ClockMono";
@@ -13,7 +14,7 @@
     font-style: normal;
     font-display: block;
   }
-  html, body { margin:0; padding:0; width:100%; height:100%; background:#fff; overflow:hidden; }
+  html, body { margin:0; padding:0; width:100%; height:100%; background:var(--bg,#fff); overflow:hidden; }
   body { text-align:center; line-height:100vh; }
   #wrap { perspective:1000px;
     display:inline-block;
@@ -36,19 +37,19 @@
     font-variant-numeric:tabular-nums;
     font-feature-settings:"zero" 0;
     -webkit-font-feature-settings:"zero" 0;
-    color:#1a1a1a;
+    color:var(--fg,#1a1a1a);
   }
   .digit { transform-style:preserve-3d;
     width:0.60em;
     overflow:hidden;
     position:relative;
-    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.05);
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.06), inset 0 0.06em 0.10em rgba(0,0,0,0.06);
   }
   .digit::after {
     content:'';
     position:absolute;
     left:0; top:0; right:0; bottom:0;
-    background:linear-gradient(to bottom, rgba(255,255,255,0.18), rgba(255,255,255,0) 35%, rgba(0,0,0,0) 65%, rgba(0,0,0,0.04));
+    background:linear-gradient(to bottom, rgba(255,255,255,0.22), rgba(255,255,255,0) 30%, rgba(0,0,0,0) 68%, rgba(0,0,0,0.06));
     pointer-events:none;
   }
   .strip {
@@ -73,11 +74,11 @@
   }
   .cap {
     display:block;
-    font-family:"ClockMono","Liberation Mono","Lucida Console","Courier New",monospace;
+    font-family:var(--font-display,"ClockMono","Liberation Mono","Lucida Console","Courier New",monospace);
     font-weight:700;
     font-size:calc(var(--fs, 120px) * 0.085);
     line-height:1.2;
-    color:#8f8f8f;
+    color:var(--fg-muted,#8f8f8f);
     letter-spacing:0.22em;
     padding-left:0.22em;
     margin-top:calc(var(--fs, 120px) * 0.0238);
@@ -118,6 +119,7 @@
 <div id="setup"></div>
 <div id="dbg"></div>
 <noscript><div style="position:fixed;left:0;top:0;background:#c00;color:#fff;font:16px monospace;padding:6px;line-height:1.2">JS AUS</div></noscript>
+<script src="kiosk-core.js"></script>
 <script>
 (function () {
   "use strict";
@@ -235,9 +237,26 @@
     }
   }
 
+  var CORE = window.KioskCore || null;
+  var cfg = (CORE && CORE.config) ? CORE.config : null;
+  function showSec(){ return !(cfg && cfg.sec === 0); }
+  function useDate(){ return !(cfg && cfg.date === '0'); }
+  function useH12(){ return !!(cfg && cfg.h12); }
+  function pad2(n){ return (n<10?'0':'')+n; }
+  function applySecVisibility(){
+    var on = showSec();
+    if(digits[4]) digits[4].style.display = on ? '' : 'none';
+    if(digits[5]) digits[5].style.display = on ? '' : 'none';
+    var seps = wrap.getElementsByTagName('span');
+    var sepCount = 0;
+    for(var i=0;i<seps.length;i++){ if(seps[i].className==='sep'){ sepCount++; if(sepCount===2) seps[i].style.display = on ? '' : 'none'; } }
+  }
   function showTime(d) {
-    var s = p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds());
-    var i, digit, oldVal, newVal;
+    var hh=d.getHours(), mm=d.getMinutes(), ss=d.getSeconds();
+    var hhD = useH12() ? ((hh%12)||12) : hh;
+    var s = pad2(hhD) + pad2(mm) + pad2(ss);
+    applySecVisibility();
+    var i, digit, oldVal;
     for (i = 0; i < 6; i++) {
       digit = s.charCodeAt(i) - 48;
       if (digit < 0 || digit > 9) digit = 0;
@@ -322,11 +341,26 @@
       '  |  Fenster ' + vw() + 'x' + vh() + '\nURL: ' + currentUrl();
   }
 
+  function renderNow(d, detail){
+    showTime(d);
+    if (capEl) {
+      if(!useDate()) capEl.textContent = '\u00A0';
+      else if(detail && detail.formattedDate) capEl.textContent = detail.formattedDate;
+      else capEl.textContent = WD[d.getDay()] + ', ' + d.getDate() + '. ' + MO[d.getMonth()] + ' ' + d.getFullYear();
+    }
+  }
   function tick() {
     try {
-      var d = serverNow();
-      showTime(d);
-      if (capEl) capEl.textContent = WD[d.getDay()] + ', ' + d.getDate() + '. ' + MO[d.getMonth()] + ' ' + d.getFullYear();
+      if(CORE && CORE.getNowMs){
+        var ms=CORE.getNowMs();
+        var d=new Date(ms);
+        var detail=(typeof CORE.partsFor==='function') ? CORE.partsFor(ms) : null;
+        renderNow(d, detail);
+        timeSrc = (typeof CORE.getSourceStatus==='function') ? CORE.getSourceStatus() : timeSrc;
+        offsetMs = (typeof CORE.getOffsetMs==='function') ? CORE.getOffsetMs() : offsetMs;
+      } else {
+        renderNow(serverNow(), null);
+      }
       ticks++;
     } catch (e) {
       err = String(e && e.message ? e.message : e);
@@ -360,12 +394,20 @@
     for (i = 0; i < strips.length; i++) {
       strips[i].addEventListener('transitionend', onTransitionEnd, false);
     }
+    if(CORE && CORE.config){
+      cfg = CORE.config;
+      if(typeof cfg.scale==='number' && Math.abs(userScale-1)<0.001 && Math.abs(cfg.scale-1)>0.001) userScale=Math.min(1,Math.max(0.1,cfg.scale));
+      if(cfg.ox && Math.abs(ox)<0.001) ox=cfg.ox;
+      if(cfg.oy && Math.abs(oy)<0.001) oy=cfg.oy;
+      if(cfg.anchor && anchor==='center') anchor=cfg.anchor;
+      if(cfg.vanchor && vanchor==='middle') vanchor=cfg.vanchor;
+    }
     tick();
     fit();
-    syncTime();
+    if(!(CORE && CORE.getNowMs)) { syncTime(); setInterval(syncTime, 300000); }
     setInterval(tick, 250);
     setInterval(fit, 5000);
-    setInterval(syncTime, 300000);
+    window.addEventListener('kiosk:tick', function(ev){ try{ var d=ev&&ev.detail; if(!d) return; cfg=(CORE&&CORE.config)?CORE.config:cfg; renderNow(new Date(d.nowMs), d); timeSrc=d.srcStatus||timeSrc; offsetMs=(typeof d.offsetMs==='number')?d.offsetMs:offsetMs; ticks++; }catch(e){} }, false);
     setTimeout(fit, 400);
     window.onresize = fit;
     window.onorientationchange = function () { setTimeout(fit, 150); };

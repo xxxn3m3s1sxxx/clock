@@ -5,109 +5,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Studio-Uhr</title>
+<link rel="stylesheet" href="kiosk-core.css">
 <style>
-  @font-face {
-    font-family: "ClockMono";
-    src: url("fonts/roboto-mono-700.woff2") format("woff2");
-    font-weight: 700;
-    font-style: normal;
-    font-display: block;
-  }
-  html, body {
-    width: 100%; height: 100%;
-    margin: 0; padding: 0;
-    background: #ffffff;
-    overflow: hidden;
-  }
-  /* same centering mechanism as digital.html / index.html */
-  body {
-    text-align: center;
-    line-height: 100vh;
-    white-space: nowrap;
-    perspective: 1200px;
-    perspective-origin: 50% 50%;
-  }
-  #wrap {
-    display: inline-block;
-    vertical-align: middle;
-    line-height: 0;
-    white-space: nowrap;
-    transform: rotateX(6deg);
-    transform-origin: center 60%;
-  }
-  #stage {
-    background: radial-gradient(ellipse at center, #ffffff 0%, #f4f4f4 62%, #ececec 100%);
-    border-radius: 50%;
-    position: relative;
-    display: inline-block;
-    width: 100px; height: 100px;   /* set by fit() */
-    line-height: 0;
-  }
-  /* 60 marks around the time; only 2 change per second (old off, new on) */
-  .tick {
-    position: absolute;
-    left: 50%; top: 50%;
-    width: 4px; height: 4px;       /* set in px by fit() */
-    border-radius: 50%;
-    background: #d8d8d8;
-    pointer-events: none;
-  }
-  .tick.five { background: #b4b4b4; }
-  .tick.on, .tick.five.on { background: #c62828; }
-  /* a single highlight for the current second */
-  #now {
-    position: absolute; left: 50%; top: 50%;
-    width: 12px; height: 12px;
-    border: 2px solid #c62828;
-    border-radius: 50%;
-    box-sizing: border-box;
-    pointer-events: none;
-    opacity: 0.85;
-    transition: transform 140ms ease, opacity 140ms ease;
-  }
+  @font-face { font-family: "ClockMono"; src: url("fonts/roboto-mono-700.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: block; }
+  html, body { width: 100%; height: 100%; margin: 0; padding: 0; background: var(--bg); overflow: hidden; }
+  body { text-align: center; line-height: 100vh; white-space: nowrap; perspective: 1200px; perspective-origin: 50% 50%; color:var(--fg); }
+  #wrap { display: inline-block; vertical-align: middle; line-height: 0; white-space: nowrap; transform: rotateX(6deg); transform-origin: center 60%; }
+  #stage { position: relative; display: inline-block; width: 100px; height: 100px; line-height: 0; background: radial-gradient(ellipse at center, var(--surface) 0%, color-mix(in srgb,var(--surface-alt) 70%, var(--surface)) 72%, var(--surface-alt) 100%); border-radius: 50%; }
+  .tick { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; border-radius: 50%; background: color-mix(in srgb,var(--fg-subtle) 80%, var(--surface)); pointer-events: none; }
+  .tick.five { background: color-mix(in srgb,var(--fg-muted) 55%, var(--surface)); }
+  .tick.on, .tick.five.on { background: var(--accent); }
+  #now { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; border: 2px solid var(--accent); border-radius: 50%; box-sizing: border-box; pointer-events: none; opacity: 0.85; transition: transform 140ms ease, opacity 140ms ease; }
   #now.pulse { transform: scale(1.35); opacity:1; }
-  #clock {
-    position: absolute; left: 50%; top: 50%;
-    -webkit-transform: translate(-50%, -50%);
-    transform: translate(-50%, -50%);
-    line-height: 1;
-    color: #1a1a1a;
-    font-family: "ClockMono", "Liberation Mono", "Lucida Console", "Courier New", monospace;
-    font-weight: 700;
-    font-feature-settings: "zero" 0;
-    -webkit-font-feature-settings: "zero" 0;
-    font-size: 100px;              /* set by fit() */
-    letter-spacing:-0.022em;
-    white-space: nowrap;
-    -webkit-user-select: none;
-    user-select: none;
-  }
-  #date {
-    position: absolute; left: 50%; top: 94%;
-    -webkit-transform: translate(-50%, -50%);
-    transform: translate(-50%, -50%);
-    line-height: 1.2;
-    color: #8f8f8f;
-    font-family: "ClockMono", monospace;
-    font-weight: 700;
-    font-size: 20px;               /* set by fit() */
-    letter-spacing:0.22em;
-    text-transform:uppercase;
-    white-space: nowrap;
-  }
-  #setup {
-    display: none;
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-    background: #fff; border-top: 2px solid #000;
-    font: 14px/1.5 monospace; color: #000; padding: 8px; text-align: left;
-    white-space: pre-wrap; word-break: break-all;
-  }
-  #dbg {
-    display: none;
-    position: fixed; left: 4px; top: 4px; z-index: 30;
-    background: rgba(255,255,255,0.94); border: 1px solid #000;
-    font: 12px/1.35 monospace; color: #000; padding: 4px 6px; text-align: left; white-space: pre;
-  }
+  #clock { position: absolute; left: 50%; top: 50%; -webkit-transform: translate(-50%, -50%); transform: translate(-50%, -50%); line-height: 1; color: var(--fg); font-family: var(--font-display,"ClockMono","Liberation Mono","Lucida Console","Courier New",monospace); font-weight: 700; font-variant-numeric: tabular-nums; font-size: 100px; letter-spacing:-0.022em; white-space: nowrap; -webkit-user-select: none; user-select: none; }
+  #date { position: absolute; left: 50%; top: 94%; -webkit-transform: translate(-50%, -50%); transform: translate(-50%, -50%); line-height: 1.2; color: var(--fg-muted); font-family: var(--font-display,"ClockMono",monospace); font-weight: 700; font-size: 20px; letter-spacing:0.22em; text-transform:uppercase; white-space: nowrap; }
+  #setup { display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 10020; background: color-mix(in srgb,var(--surface) 96%, transparent); border-top: 1px solid var(--border); font: 14px/1.5 monospace; color: var(--fg); padding: 8px; text-align: left; white-space: pre-wrap; word-break: break-all; }
+  #dbg { display: none; position: fixed; left: 4px; top: 4px; z-index: 10030; background: color-mix(in srgb,var(--surface) 94%, transparent); border: 1px solid var(--border); font: 12px/1.35 monospace; color: var(--fg); padding: 4px 6px; text-align: left; white-space: pre; }
+  [data-theme="eink"] #stage{background:var(--surface)}
 </style>
 </head>
 <body>
@@ -121,10 +35,10 @@
   <div id="dbg"></div>
 </div>
 <noscript><div style="position:fixed;left:0;top:0;background:#c00;color:#fff;font:16px monospace;padding:6px">JS AUS</div></noscript>
+<script src="kiosk-core.js"></script>
 <script>
 (function () {
   "use strict";
-
   var stage = document.getElementById('stage');
   var clock = document.getElementById('clock');
   var dateEl = document.getElementById('date');
@@ -133,115 +47,53 @@
   var dbg = document.getElementById('dbg');
   var qs = window.location.search || '';
   var ticks = 0, err = '';
-
-  function num(name, def) {
-    var m = new RegExp('[?&]' + name + '=(-?[0-9.]+)').exec(qs);
-    if (!m) return def;
-    var v = parseFloat(m[1]);
-    return isFinite(v) ? v : def;
-  }
-  function flag(name) { return qs.indexOf(name + '=') > -1 || qs.indexOf(name) > -1; }
-
-  // ?scale=0.1..6   size factor (default 1)
-  // ?anchor=left|center|right    ?vanchor=top|middle|bottom
-  // ?ox / ?oy = shift in % of viewport      ?setup=1  tuning overlay
-  // ?debug=1    status overlay     ?src=local  force device time
-  var userScale = Math.min(1, Math.max(0.1, num('scale', 1)));
-  var ox = Math.max(-50, Math.min(50, num('ox', 0)));
-  var oy = Math.max(-50, Math.min(50, num('oy', 0)));
-  var anchor = /anchor=left/.test(qs) ? 'left' : (/anchor=right/.test(qs) ? 'right' : 'center');
-  var vanchor = /vanchor=top/.test(qs) ? 'top' : (/vanchor=bottom/.test(qs) ? 'bottom' : 'middle');
-  var setup = flag('setup'), debug = flag('debug');
-  var useLocalOnly = /src=local/.test(qs);
-
-  // --- time source: HTTP Date header from github.io -----------------------
+  function readParam(name,def){var re=new RegExp('[?&]'+name+'=([^&]*)'); var m=re.exec(qs); if(!m) return def; try{return decodeURIComponent(m[1]);}catch(e){return m[1];}}
+  function hasFlag(name){return new RegExp('[?&]'+name+'(=1|=true|&|$)').test(qs);}
+  function num(name, def) { var v = parseFloat(readParam(name, String(def))); return isFinite(v) ? v : def; }
+  var cfg=(window.KioskCore&&window.KioskCore.config)||{};
+  var userScale = Math.min(1, Math.max(0.1, num('scale', typeof cfg.scale==='number'?cfg.scale:1)));
+  var ox = Math.max(-50, Math.min(50, num('ox', typeof cfg.ox==='number'?cfg.ox:0)));
+  var oy = Math.max(-50, Math.min(50, num('oy', typeof cfg.oy==='number'?cfg.oy:0)));
+  var anchor = readParam('anchor', cfg.anchor||'center'); if(anchor!=='left'&&anchor!=='right') anchor='center';
+  var vanchor = readParam('vanchor', cfg.vanchor||'middle'); if(vanchor!=='top'&&vanchor!=='bottom') vanchor='middle';
+  var setup = hasFlag('setup')||!!cfg.setup, debug = hasFlag('debug')||!!cfg.debug;
+  var showSec = !(readParam('sec',(cfg.sec===0?'0':'1'))==='0');
+  var dateMode = readParam('date', cfg.date || '1');
+  var h12 = hasFlag('h12') || !!cfg.h12;
+  var useLocalOnly = readParam('src','')==='local';
   var offsetMs = 0, timeSrc = useLocalOnly ? 'local' : 'github?', rttMs = -1, shownMs = 0;
-  function serverNow() {
-    var t = (new Date()).getTime() + offsetMs;
-    if (t > shownMs) shownMs = t;          // monotonic: never jump backwards
-    return new Date(shownMs);
-  }
-  function syncTime() {
-    if (useLocalOnly) return;
-    try {
-      var t0 = (new Date()).getTime();
-      var xhr = new XMLHttpRequest();
-      xhr.open('HEAD', location.pathname + '?_ts=' + t0, true);
-      xhr.onreadystatechange = function () {
-        if (xhr.readyState !== 2) return;
-        var t1 = (new Date()).getTime(), hdr = null;
-        try { hdr = xhr.getResponseHeader('Date'); } catch (e) {}
-        try { xhr.abort(); } catch (e) {}
-        if (!hdr) { timeSrc = 'local (kein Date-Header)'; return; }
-        var srv = Date.parse(hdr);
-        if (isNaN(srv)) { timeSrc = 'local (Date unlesbar)'; return; }
-        rttMs = t1 - t0;
-        // Date header is truncated to whole seconds => take its middle
-        offsetMs = srv + Math.round(rttMs / 2) + 500 - t1;
-        timeSrc = 'github';
-      };
-      xhr.send(null);
-    } catch (e) { timeSrc = 'local (XHR-Fehler)'; }
-  }
-
+  function serverNow() { var t = (new Date()).getTime() + offsetMs; if (t > shownMs) shownMs = t; return new Date(shownMs); }
+  function syncTime() { if(window.KioskCore&&window.KioskCore.syncTime){try{window.KioskCore.syncTime();return;}catch(e){}} if (useLocalOnly) return; try { var t0 = (new Date()).getTime(); var xhr = new XMLHttpRequest(); xhr.open('HEAD', location.pathname + '?_ts=' + t0, true); xhr.onreadystatechange = function () { if (xhr.readyState !== 2) return; var t1 = (new Date()).getTime(), hdr = null; try { hdr = xhr.getResponseHeader('Date'); } catch (e) {} try { xhr.abort(); } catch (e) {} if (!hdr) { timeSrc = 'local (kein Date-Header)'; return; } var srv = Date.parse(hdr); if (isNaN(srv)) { timeSrc = 'local (Date unlesbar)'; return; } rttMs = t1 - t0; offsetMs = srv + Math.round(rttMs / 2) + 500 - t1; timeSrc = 'github'; }; xhr.send(null); } catch (e) { timeSrc = 'local (XHR-Fehler)'; } }
   function vw() { return window.innerWidth || document.documentElement.clientWidth || 800; }
   function vh() { return window.innerHeight || document.documentElement.clientHeight || 600; }
   function p2(n) { return (n < 10 ? '0' : '') + n; }
   var WD=['SONNTAG','MONTAG','DIENSTAG','MITTWOCH','DONNERSTAG','FREITAG','SAMSTAG'];
   var MO=['JANUAR','FEBRUAR','M\u00c4RZ','APRIL','MAI','JUNI','JULI','AUGUST','SEPTEMBER','OKTOBER','NOVEMBER','DEZEMBER'];
-  function formatDate(d){ return WD[d.getDay()]+', '+d.getDate()+'. '+MO[d.getMonth()]+' '+d.getFullYear(); }
-  function dim(el) {
-    var r = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
-    if (r && r.width > 0) return { w: r.width, h: r.height };
-    return { w: el.offsetWidth || 0, h: el.offsetHeight || 0 };
-  }
-
-  // 60 ticks, one per second, 0 at the top; every fifth one is larger
+  function formatDateParts(p){ if(dateMode==='0') return ''; if(dateMode==='iso') return p.year+'-'+p2(p.month+1)+'-'+p2(p.date); if(dateMode==='short') return p2(p.date)+'.'+p2(p.month+1)+'.'+p.year; return WD[p.day]+', '+p.date+'. '+MO[p.month]+' '+p.year; }
+  function dim(el) { var r = el.getBoundingClientRect ? el.getBoundingClientRect() : null; if (r && r.width > 0) return { w: r.width, h: r.height }; return { w: el.offsetWidth || 0, h: el.offsetHeight || 0 }; }
   var marks = [];
-  for (var i = 0; i < 60; i++) {
-    var t = document.createElement('div');
-    t.className = 'tick' + (i % 5 === 0 ? ' five' : '');
-    stage.appendChild(t);
-    marks.push(t);
-  }
-  var rx = 200, ry = 100;          // current ellipse radii, set by fit()
-
+  for (var i = 0; i < 60; i++) { var t = document.createElement('div'); t.className = 'tick' + (i % 5 === 0 ? ' five' : ''); stage.appendChild(t); marks.push(t); }
+  var rx = 200, ry = 100;
   function fit() {
     var W = vw(), H = vh();
-    // measure the digits at a known font size
     clock.style.fontSize = '100px';
     var d = dim(clock), unitW = d.w, unitH = d.h;
     if (!unitW || !unitH) { clock.style.fontSize = '22vh'; return; }
-
-    // leave room left/right for the ring, and keep it inside the viewport
     var FILL_W=0.72, FILL_H=0.56, OPT_UP=0.010;
     var k = Math.min((W * FILL_W) / (unitW) , (H * FILL_H) / (unitH * 1.35)) * userScale;
     var fs = 100 * k;
     var cw = unitW * k, chh = unitH * k;
     rx = Math.min(W * 0.40, cw / 2 + Math.max(22, chh * 0.26));
     ry = Math.min(H * 0.36, Math.max(chh * 0.85, H * 0.30));
-
     stage.style.width = (rx * 2).toFixed(1) + 'px';
     stage.style.height = (ry * 2).toFixed(1) + 'px';
     clock.style.fontSize = fs.toFixed(2) + 'px';
     dateEl.style.fontSize = Math.max(10,(fs * 0.085)).toFixed(1) + 'px';
-
     var dot = Math.max(2, Math.min(rx, ry) * 0.035);
-    for (var i = 0; i < 60; i++) {
-      var a = i * (Math.PI * 2 / 60) - Math.PI / 2;
-      var x = rx + rx * Math.cos(a), y = ry + ry * Math.sin(a);
-      var s = marks[i].style;
-      var size = (i % 5 === 0 ? dot * 1.45 : dot).toFixed(1) + 'px';
-      s.left = x.toFixed(1) + 'px'; s.top = y.toFixed(1) + 'px';
-      s.width = size; s.height = size;
-      s.marginLeft = '-' + (parseFloat(size) / 2).toFixed(1) + 'px';
-      s.marginTop = s.marginLeft;
-    }
+    for (var i = 0; i < 60; i++) { var a = i * (Math.PI * 2 / 60) - Math.PI / 2; var x = rx + rx * Math.cos(a), y = ry + ry * Math.sin(a); var s = marks[i].style; var size = (i % 5 === 0 ? dot * 1.45 : dot).toFixed(1) + 'px'; s.left = x.toFixed(1) + 'px'; s.top = y.toFixed(1) + 'px'; s.width = size; s.height = size; s.marginLeft = '-' + (parseFloat(size) / 2).toFixed(1) + 'px'; s.marginTop = s.marginLeft; }
     nowEl.style.width = nowEl.style.height = (dot * 2.8).toFixed(1) + 'px';
     nowEl.style.marginLeft = nowEl.style.marginTop = '-' + (dot * 1.4).toFixed(1) + 'px';
     nowEl.style.borderWidth = Math.max(1, dot * 0.32).toFixed(1) + 'px';
-
-    // placement (body's 100vh line box already centers the wrap vertically)
     var sw = rx * 2;
     var shift = 0;
     if (anchor === 'left') shift = -(W - sw) / 2 + (W * 0.025);
@@ -255,103 +107,19 @@
     stage.style.left = shift.toFixed(1) + 'px';
     stage.style.top = vshift.toFixed(1) + 'px';
     if (setup) renderSetup();
-    if (lastSec >= 0) placeNow(lastSec);   // ring follows a resize
+    if (lastSec >= 0) placeNow(lastSec);
   }
-
-  function currentUrl() {
-    var base = location.protocol + '//' + location.host + location.pathname, parts = [];
-    if (Math.abs(userScale - 1) > 0.001) parts.push('scale=' + userScale.toFixed(2));
-    if (anchor !== 'center') parts.push('anchor=' + anchor);
-    if (vanchor !== 'middle') parts.push('vanchor=' + vanchor);
-    if (Math.abs(ox) > 0.001) parts.push('ox=' + ox.toFixed(1));
-    if (Math.abs(oy) > 0.001) parts.push('oy=' + oy.toFixed(1));
-    return base + (parts.length ? '?' + parts.join('&') : '');
-  }
-  function renderSetup() {
-    setupBox.style.display = 'block';
-    setupBox.innerHTML =
-      'FEINJUSTIERUNG  —  Pfeiltasten: verschieben | + / -: Groesse | 0: Reset\n' +
-      'scale=' + userScale.toFixed(2) + '  anchor=' + anchor + '  ox=' + ox.toFixed(1) +
-      '  oy=' + oy.toFixed(1) + '  |  Fenster ' + vw() + 'x' + vh() + '\n' +
-      'URL fuer die Anzeige:  ' + currentUrl();
-  }
-
+  function currentUrl() { var base = location.protocol + '//' + location.host + location.pathname, parts = []; if (Math.abs(userScale - 1) > 0.001) parts.push('scale=' + userScale.toFixed(2)); if (anchor !== 'center') parts.push('anchor=' + anchor); if (vanchor !== 'middle') parts.push('vanchor=' + vanchor); if (Math.abs(ox) > 0.001) parts.push('ox=' + ox.toFixed(1)); if (Math.abs(oy) > 0.001) parts.push('oy=' + oy.toFixed(1)); if(!showSec) parts.push('sec=0'); if(dateMode!=='1') parts.push('date='+encodeURIComponent(dateMode)); if(h12) parts.push('h12=1'); return base + (parts.length ? '?' + parts.join('&') : ''); }
+  function renderSetup() { setupBox.style.display = 'block'; setupBox.innerHTML = 'FEINJUSTIERUNG  -  Pfeiltasten: verschieben | + / -: Groesse | 0: Reset\nscale=' + userScale.toFixed(2) + '  anchor=' + anchor + '  ox=' + ox.toFixed(1) + '  oy=' + oy.toFixed(1) + ' sec='+(showSec?1:0)+' date='+dateMode+' h12='+(h12?1:0)+'  |  Fenster ' + vw() + 'x' + vh() + '\nURL fuer die Anzeige:  ' + currentUrl(); }
   var lastSec = -1;
-  function placeNow(sec) {
-    var a = sec * (Math.PI * 2 / 60) - Math.PI / 2;
-    nowEl.style.left = (rx + rx * Math.cos(a)).toFixed(1) + 'px';
-    nowEl.style.top = (ry + ry * Math.sin(a)).toFixed(1) + 'px';
-    nowEl.className='pulse';
-    setTimeout(function(){ nowEl.className=''; },150);
-  }
-  // classic studio clock: the ring fills cumulatively through the minute,
-  // so you can read at a glance how far the minute has progressed. Only one
-  // mark changes per second; all 60 are reset once at the minute rollover.
-  function paintRing(sec) {
-    if (sec === lastSec) return;
-    var i;
-    if (sec < lastSec) {                       // minute rollover
-      for (i = 0; i < 60; i++) marks[i].className = marks[i].className.replace(' on', '');
-      i = 0;
-    } else {
-      i = lastSec + 1;
-    }
-    for (; i <= sec; i++) {
-      if (marks[i].className.indexOf(' on') < 0) marks[i].className += ' on';
-    }
-    lastSec = sec;
-    placeNow(sec);
-  }
-
-  function tick() {
-    try {
-      var d = serverNow();
-      clock.innerHTML = p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds());
-      dateEl.textContent = formatDate(d);
-      paintRing(d.getSeconds());
-      ticks++;
-    } catch (e) { err = String(e && e.message ? e.message : e); }
-    if (debug) {
-      dbg.style.display = 'block';
-      dbg.innerHTML = 'tick=' + ticks + '\nw=' + vw() + ' h=' + vh() +
-        '\nring=' + (rx * 2).toFixed(0) + 'x' + (ry * 2).toFixed(0) +
-        '\nsrc=' + timeSrc + ' offset=' + offsetMs + 'ms rtt=' + rttMs +
-        '\nua=' + navigator.userAgent + (err ? '\nerr=' + err : '');
-    }
-  }
-
-  function key(e) {
-    var k = e.keyCode || e.which;
-    if (!setup) return;
-    if (k === 37) ox -= 0.5;
-    else if (k === 39) ox += 0.5;
-    else if (k === 38) oy -= 0.5;
-    else if (k === 40) oy += 0.5;
-    else if (k === 107 || k === 187) userScale = Math.min(1, userScale + 0.05);
-    else if (k === 109 || k === 189) userScale = Math.max(0.1, userScale - 0.05);
-    else if (k === 48) { userScale = 1; ox = 0; oy = 0; anchor = 'center'; vanchor = 'middle'; }
-    else return;
-    if (e.preventDefault) e.preventDefault();
-    fit();
-  }
-
-  fit();
-  tick();
-  syncTime();
-  setInterval(tick, 250);
-  setInterval(syncTime, 300000);      // resync every 5 minutes
-  window.onresize = fit;
-  window.onorientationchange = function () { setTimeout(fit, 150); };
-  setTimeout(fit, 400);
-  if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
-    document.fonts.ready.then(function () { fit(); });
-  }
-  if (setup) {
-    if (document.addEventListener) document.addEventListener('keydown', key, false);
-    else document.onkeydown = key;
-  }
+  function placeNow(sec) { var a = sec * (Math.PI * 2 / 60) - Math.PI / 2; nowEl.style.left = (rx + rx * Math.cos(a)).toFixed(1) + 'px'; nowEl.style.top = (ry + ry * Math.sin(a)).toFixed(1) + 'px'; nowEl.className='pulse'; setTimeout(function(){ nowEl.className=''; },150); }
+  function paintRing(sec) { if(!showSec){ for (var i=0;i<60;i++) marks[i].className = marks[i].className.replace(' on',''); nowEl.style.display='none'; lastSec=-1; return; } nowEl.style.display=''; if (sec === lastSec) return; var i; if (sec < lastSec) { for (i = 0; i < 60; i++) marks[i].className = marks[i].className.replace(' on', ''); i = 0; } else { i = lastSec + 1; } for (; i <= sec; i++) { if (marks[i].className.indexOf(' on') < 0) marks[i].className += ' on'; } lastSec = sec; placeNow(sec); }
+  function renderParts(p){ var hh=h12?p.hours12:p.hours24; clock.innerHTML = p2(hh) + ':' + p2(p.minutes) + (showSec?(':' + p2(p.seconds)):''); dateEl.textContent = formatDateParts(p); dateEl.style.display = (dateMode==='0') ? 'none' : ''; paintRing(p.seconds); }
+  function tick() { try { var d = serverNow(); renderParts({hours24:d.getHours(),hours12:(d.getHours()%12)||12,minutes:d.getMinutes(),seconds:d.getSeconds(),day:d.getDay(),date:d.getDate(),month:d.getMonth(),year:d.getFullYear()}); ticks++; } catch (e) { err = String(e && e.message ? e.message : e); } if (debug) { dbg.style.display = 'block'; var ss=(window.KioskCore&&window.KioskCore.getSourceStatus)?window.KioskCore.getSourceStatus():timeSrc; var off=(window.KioskCore&&window.KioskCore.getOffsetMs)?window.KioskCore.getOffsetMs():offsetMs; dbg.innerHTML = 'tick=' + ticks + '\nw=' + vw() + ' h=' + vh() + '\nring=' + (rx * 2).toFixed(0) + 'x' + (ry * 2).toFixed(0) + '\nsrc=' + ss + ' offset=' + off + 'ms rtt=' + rttMs + (err ? '\nerr=' + err : ''); } }
+  function key(e) { var k = e.keyCode || e.which; if (!setup) return; if (k === 37) ox -= 0.5; else if (k === 39) ox += 0.5; else if (k === 38) oy -= 0.5; else if (k === 40) oy += 0.5; else if (k === 107 || k === 187) userScale = Math.min(1, userScale + 0.05); else if (k === 109 || k === 189) userScale = Math.max(0.1, userScale - 0.05); else if (k === 48) { userScale = 1; ox = 0; oy = 0; anchor = 'center'; vanchor = 'middle'; } else return; if (e.preventDefault) e.preventDefault(); fit(); }
+  function boot(){ fit(); if(window.KioskCore){ window.addEventListener('kiosk:tick', function(e){ var d=e.detail||{}; ticks++; renderParts(d); if(debug){ dbg.style.display='block'; dbg.innerHTML='tick='+ticks+' src='+(d.srcStatus||'')+' off='+(d.offsetMs||0)+' rtt='+(d.rttMs||-1)+' tz='+((d.config&&d.config.tz)||''); } }); try{ var ms=window.KioskCore.getNowMs(); renderParts(window.KioskCore.partsFor(ms)); }catch(e0){ tick(); } } else { syncTime(); tick(); setInterval(tick,250); setInterval(syncTime,300000); } window.onresize = fit; window.onorientationchange = function () { setTimeout(fit, 150); }; setTimeout(fit, 400); if (document.fonts && document.fonts.ready && document.fonts.ready.then) { document.fonts.ready.then(function () { fit(); }); } if (setup) { if (document.addEventListener) document.addEventListener('keydown', key, false); else document.onkeydown = key; } }
+  try{ boot(); }catch(e){ dbg.style.display='block'; dbg.innerHTML='js=ERROR\n'+(e&&e.message?e.message:e); }
 })();
 </script>
 </body>
 </html>
-

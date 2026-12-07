@@ -5,28 +5,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Balken-Uhr</title>
+<link rel="stylesheet" href="kiosk-core.css">
 <style>
   @font-face { font-family:"ClockMono"; src:url("fonts/roboto-mono-700.woff2") format("woff2"); font-weight:700; font-style:normal; font-display:block; }
-  html, body { margin:0; padding:0; width:100%; height:100%; background:#fff; overflow:hidden; }
+  html, body { margin:0; padding:0; width:100%; height:100%; background:var(--bg,#fff); overflow:hidden; }
   body { text-align:center; line-height:100vh; }
-  #wrap { display:inline-block; vertical-align:middle; line-height:0; font-family:"ClockMono","Liberation Mono","Lucida Console","Courier New",monospace; color:#111; }
+  #wrap { display:inline-block; vertical-align:middle; line-height:0; font-family:var(--font-display,"ClockMono","Liberation Mono","Lucida Console","Courier New",monospace); color:var(--fg,#111); }
   #panel { display:inline-block; text-align:center; }
-  #time { font-size:15vmin; line-height:1; font-weight:700; letter-spacing:-0.022em; margin-right:-0.022em; white-space:nowrap; margin-bottom:3.2vmin; color:#111; }
+  #time { font-size:15vmin; line-height:1; font-weight:700; letter-spacing:-0.022em; margin-right:-0.022em; white-space:nowrap; margin-bottom:3.2vmin; color:var(--fg,#111); }
   .bars { display:inline-block; white-space:nowrap; }
   .col { display:inline-block; width:26vmin; margin:0 3.6vmin; vertical-align:bottom; }
-  .track { width:100%; height:42vmin; background:#ececec; border-radius:1.4vmin; overflow:hidden; position:relative; box-shadow:inset 0 0.3vmin 0.8vmin rgba(0,0,0,0.08); }
-  .fill { position:absolute; left:0; right:0; bottom:0; top:0; background:linear-gradient(to top, #111 0%, #2b2b2b 100%); transform-origin:center bottom; transform:scaleY(0); will-change:transform; transition:transform 420ms cubic-bezier(0.22,1,0.36,1); }
+  .track { width:100%; height:42vmin; background:linear-gradient(to bottom, #e3e3e3 0%, #efefef 100%); border-radius:1.4vmin; overflow:hidden; position:relative; box-shadow:inset 0 0.35vmin 0.9vmin rgba(0,0,0,0.10), inset 0 0 0 1px rgba(0,0,0,0.04); }
+  .fill { position:absolute; left:0; right:0; bottom:0; top:0; background:linear-gradient(to top, #101010 0%, #3a3a3a 100%); transform-origin:center bottom; transform:scaleY(0); will-change:transform; transition:transform 420ms cubic-bezier(0.22,1,0.36,1); }
   .col:nth-child(2) .fill { transition-delay:45ms; }
   .col:nth-child(3) .fill { transition-delay:90ms; }
-  .val { margin-top:1.4vmin; font-size:3vmin; line-height:1.1; color:#111; }
-  .lab { margin-top:0.5vmin; font-size:2vmin; line-height:1.1; color:#8f8f8f; letter-spacing:0.22em; }
+  .val { margin-top:1.4vmin; font-size:3vmin; line-height:1.1; color:var(--fg,#111); }
+  .lab { margin-top:0.5vmin; font-size:2vmin; line-height:1.1; color:var(--fg-muted,#8f8f8f); letter-spacing:0.22em; }
   .cap {
     display:block;
-    font-family:"ClockMono","Liberation Mono","Lucida Console","Courier New",monospace;
+    font-family:var(--font-display,"ClockMono","Liberation Mono","Lucida Console","Courier New",monospace);
     font-weight:700;
     font-size:calc(var(--fs, 15vmin) * 0.085);
     line-height:1.2;
-    color:#8f8f8f;
+    color:var(--fg-muted,#8f8f8f);
     letter-spacing:0.22em;
     padding-left:0.22em;
     margin-top:calc(var(--fs, 15vmin) * 0.0238);
@@ -54,6 +55,7 @@
 <div id="setup"></div>
 <div id="dbg"></div>
 <noscript><div style="position:fixed;left:0;top:0;background:#c00;color:#fff;font:16px monospace;padding:6px">JS AUS</div></noscript>
+<script src="kiosk-core.js"></script>
 <script>
 (function(){
   "use strict";
@@ -141,17 +143,41 @@
     return base + (parts.length?'?'+parts.join('&'):'');
   }
   function renderSetup(){ setupBox.style.display='block'; setupBox.innerHTML='FEINJUSTIERUNG - Pfeiltasten: verschieben | + / -: Gr\u00f6\u00dfe | 0: Reset\nscale='+userScale.toFixed(2)+' ox='+ox.toFixed(1)+' oy='+oy.toFixed(1)+' | Fenster '+vw()+'x'+vh()+'\nURL: '+currentUrl(); }
+  var CORE = window.KioskCore || null;
+  var cfg = (CORE && CORE.config) ? CORE.config : null;
+  function showSec(){ return !(cfg && cfg.sec === 0); }
+  function useDate(){ return !(cfg && cfg.date === '0'); }
+  function useH12(){ return !!(cfg && cfg.h12); }
+  function pad2(n){ return (n<10?'0':'')+n; }
+  function renderNow(d, detail){
+    var hh=d.getHours(), mm=d.getMinutes(), ss=d.getSeconds();
+    var hhD = useH12() ? ((hh%12)||12) : hh;
+    var secOn = showSec();
+    timeEl.innerHTML = secOn ? (pad2(hhD)+':'+pad2(mm)+':'+pad2(ss)) : (pad2(hhD)+':'+pad2(mm));
+    valH.innerHTML=pad2(hhD); valM.innerHTML=pad2(mm); valS.innerHTML=pad2(ss);
+    var secCol = barS && barS.parentNode ? barS.parentNode.parentNode : null;
+    if(secCol && secCol.style) secCol.style.display = secOn ? '' : 'none';
+    barH.style.transform='scaleY('+(((useH12()?hhD:hh))/(useH12()?12:24))+')';
+    barM.style.transform='scaleY('+(mm/60)+')';
+    barS.style.transform='scaleY('+(ss/60)+')';
+    if(capEl){
+      if(!useDate()) capEl.textContent = '\u00A0';
+      else if(detail && detail.formattedDate) capEl.textContent = detail.formattedDate;
+      else capEl.textContent = WD[d.getDay()] + ', ' + d.getDate() + '. ' + MO[d.getMonth()] + ' ' + d.getFullYear();
+    }
+  }
   function tick(){
     try{
-      var d=serverNow();
-      var hh=d.getHours(), mm=d.getMinutes(), ss=d.getSeconds();
-      timeEl.innerHTML=p2(hh)+':'+p2(mm)+':'+p2(ss);
-      valH.innerHTML=p2(hh); valM.innerHTML=p2(mm); valS.innerHTML=p2(ss);
-      // Normierung proportional zur Einheit (0..1): h/24, m/60, s/60
-      barH.style.transform='scaleY('+(hh/24)+')';
-      barM.style.transform='scaleY('+(mm/60)+')';
-      barS.style.transform='scaleY('+(ss/60)+')';
-      if(capEl) capEl.textContent = WD[d.getDay()] + ', ' + d.getDate() + '. ' + MO[d.getMonth()] + ' ' + d.getFullYear();
+      if(CORE && CORE.getNowMs){
+        var ms=CORE.getNowMs();
+        var d=new Date(ms);
+        var detail=(typeof CORE.partsFor==='function') ? CORE.partsFor(ms) : null;
+        renderNow(d, detail);
+        timeSrc = (typeof CORE.getSourceStatus==='function') ? CORE.getSourceStatus() : timeSrc;
+        offsetMs = (typeof CORE.getOffsetMs==='function') ? CORE.getOffsetMs() : offsetMs;
+      } else {
+        var d2=serverNow(); renderNow(d2,null);
+      }
       ticks++;
     }catch(e){ err=String(e&&e.message?e.message:e); }
     if(debug){ dbg.style.display='block'; dbg.innerHTML='tick='+ticks+'\nsrc='+timeSrc+' offset='+offsetMs+'ms rtt='+rttMs+'\nscale='+userScale.toFixed(2)+' ox='+ox+' oy='+oy+(err?'\nerr='+err:''); }
@@ -165,8 +191,18 @@
     if(e.preventDefault) e.preventDefault(); fit();
   }
   function boot(){
-    tick(); fit(); syncTime();
-    setInterval(tick,250); setInterval(fit,5000); setInterval(syncTime,300000);
+    if(CORE && CORE.config){
+      cfg = CORE.config;
+      if(typeof cfg.scale==='number' && Math.abs(userScale-1)<0.001 && Math.abs(cfg.scale-1)>0.001) userScale=Math.min(1,Math.max(0.1,cfg.scale));
+      if(cfg.ox && Math.abs(ox)<0.001) ox=cfg.ox;
+      if(cfg.oy && Math.abs(oy)<0.001) oy=cfg.oy;
+      if(cfg.anchor && anchor==='center') anchor=cfg.anchor;
+      if(cfg.vanchor && vanchor==='middle') vanchor=cfg.vanchor;
+    }
+    tick(); fit();
+    if(!(CORE && CORE.getNowMs)) { syncTime(); setInterval(syncTime,300000); }
+    setInterval(tick,250); setInterval(fit,5000);
+    window.addEventListener('kiosk:tick', function(ev){ try{ var d=ev&&ev.detail; if(!d) return; cfg=(CORE&&CORE.config)?CORE.config:cfg; renderNow(new Date(d.nowMs), d); timeSrc=d.srcStatus||timeSrc; offsetMs=(typeof d.offsetMs==='number')?d.offsetMs:offsetMs; ticks++; }catch(e){} }, false);
     setTimeout(fit,400); window.onresize=fit; window.onorientationchange=function(){setTimeout(fit,150);};
     if(document.fonts && document.fonts.load){ document.fonts.load('700 100px ClockMono').then(function(){fit();},function(){}); }
     if(document.fonts && document.fonts.ready && document.fonts.ready.then){ document.fonts.ready.then(function(){fit();},function(){}); }

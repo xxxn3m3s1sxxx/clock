@@ -62,3 +62,25 @@ python -m http.server 8900 --bind 127.0.0.1
 ```
 
 Danach: `node --check` auf dem extrahierten `<script>` jeder Seite, visuelle Prüfung auf 320x240, 800x300, 400x800 und 1920x1080, Sync über `?debug=1` (`src=github`), Resync über eine Testkopie mit `setInterval(syncTime,3000)`. `index.html` bleibt unberührt.
+
+
+## Kiosk-Core (Enterprise Upgrade)
+
+Neue gemeinsame Assets:
+- `kiosk-core.css` - Theme/Font/Token-Variablen (`--bg/--fg/--fg-muted/--accent/--surface/--border/--font-display/...`)
+- `kiosk-core.js` - URL-Config, HEAD-Zeit-Sync (RTT/2, 5min Resync, Cache-Fallback bei Fehler), Wake Lock, Cursor-Auto-Hide, Burn-in-Shift, Cycle, `kiosk:tick` Event.
+
+Neue URL-Parameter (abwärtskompatibel):
+- `?theme=light|dark|oled|amber|phosphor|blueprint|eink`
+- `?font=default|mono|tech|grotesk`
+- `?sec=0|1`
+- `?date=0|1|iso|short`
+- `?h12=1`
+- `?tz=Europe/Berlin`
+- `?burnin=1`
+- `?cycle=30&modes=digital,studio,analog`
+
+Neue Uhren:
+- `nixie.html` - Nixie-Röhren
+- `radar.html` - Radar/Polar
+- `world.html` - World Clock (`?zones=UTC,America/New_York,Asia/Tokyo`)

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>World Clock</title>
+<link rel="stylesheet" href="kiosk-core.css">
+<style>
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--fg)}
+  body{display:grid;place-items:center;font-family:var(--font-ui)}
+  .stage{width:min(92vw,1200px);display:flex;flex-direction:column;align-items:center;gap:min(3vh,28px);transform:translate3d(calc(var(--kiosk-ox) + var(--burnin-x)),calc(var(--kiosk-oy) + var(--burnin-y)),0) scale(var(--kiosk-scale));}
+  .main{ text-align:center; }
+  .label{font-size:clamp(12px,1.4vw,20px);letter-spacing:.28em;color:var(--fg-muted);text-transform:uppercase;margin-bottom:.4em}
+  .time{font-family:var(--font-display,monospace);font-size:clamp(48px,10vw,170px);line-height:0.95;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--fg)}
+  .date{margin-top:.8em;font-size:clamp(11px,1.2vw,18px);letter-spacing:.22em;color:var(--fg-muted);text-transform:uppercase;min-height:1.2em}
+  .zones{width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:min(2vw,24px);margin-top:min(2vh,16px)}
+  .zone{background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-sm);padding:14px 16px;border-radius:12px;min-width:0}
+  .zone .zname{font-size:12px;letter-spacing:.14em;color:var(--fg-muted);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .zone .ztime{margin-top:8px;font-family:var(--font-display,monospace);font-size:clamp(22px,3vw,42px);font-variant-numeric:tabular-nums;color:var(--fg)}
+  .zone .zdate{margin-top:6px;font-size:11px;color:var(--fg-muted);letter-spacing:.08em}
+</style>
+</head>
+<body>
+  <div class="stage">
+    <div class="main">
+      <div class="label" id="mainLabel">Lokalzeit</div>
+      <div class="time" id="mainTime">00:00:00</div>
+      <div class="date" id="mainDate"></div>
+    </div>
+    <div class="zones" id="zones"></div>
+  </div>
+<script src="kiosk-core.js"></script>
+<script>
+(()=>{
+  function p2(n){return (n<10?'0':'')+n;}
+  function getParam(name,def){ try{ const u=new URL(window.location.href); return u.searchParams.get(name)||def; }catch(e){ return def; } }
+  const zonesParam = getParam('zones','UTC,America/New_York,Asia/Tokyo');
+  const zones = zonesParam.split(',').map(s=>s.trim()).filter(Boolean);
+  const zonesEl=document.getElementById('zones');
+  const mainTime=document.getElementById('mainTime');
+  const mainDate=document.getElementById('mainDate');
+  const mainLabel=document.getElementById('mainLabel');
+
+  function fmtParts(ms,tz,h12,sec){
+    const d=new Date(ms);
+    try{
+      const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:tz,hour12:false,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',weekday:'short'});
+      const parts=fmt.formatToParts(d); const m={}; for(const p of parts) m[p.type]=p.value;
+      let h24=parseInt(m.hour,10); if(h24===24) h24=0; const mi=parseInt(m.minute,10); const se=parseInt(m.second,10);
+      let h=h24; let ampm=h24<12?'AM':'PM'; if(h12){ h=h24%12; if(h===0) h=12; }
+      const time = p2(h)+':'+p2(mi)+(sec?':'+p2(se):'') + (h12?(' '+ampm):'');
+      const date = m.year+'-'+m.month+'-'+m.day+' ('+m.weekday+')';
+      return {time,date};
+    }catch(e){
+      return {time:d.toLocaleTimeString(), date:d.toDateString()};
+    }
+  }
+
+  function buildZones(){
+    zonesEl.innerHTML='';
+    zones.forEach(z=>{
+      const card=document.createElement('div'); card.className='zone';
+      card.innerHTML='<div class="zname"></div><div class="ztime"></div><div class="zdate"></div>';
+      card.querySelector('.zname').textContent=z;
+      card.dataset.zone=z;
+      zonesEl.appendChild(card);
+    });
+  }
+  buildZones();
+
+  window.addEventListener('kiosk:tick',(e)=>{
+    const d=e.detail; if(!d.secondChanged) return;
+    const cfg=d.config||{};
+    const tz=cfg.tz || Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const showSec = !(cfg.sec===0);
+    const h = cfg.h12 ? d.hours12 : d.hours24;
+    mainLabel.textContent = tz;
+    mainTime.textContent = p2(h)+':'+p2(d.minutes)+(showSec?':'+p2(d.seconds):'') + (cfg.h12?(' '+d.ampm):'');
+    mainDate.textContent = (cfg.date==='0')?'':(d.formattedDate||'');
+    zonesEl.querySelectorAll('.zone').forEach(card=>{
+      const z=card.dataset.zone;
+      const p=fmtParts(d.nowMs, z, !!cfg.h12, showSec);
+      card.querySelector('.ztime').textContent=p.time;
+      card.querySelector('.zdate').textContent=p.date;
+    });
+  });
+})();
+</script>
+</body>
+</html>

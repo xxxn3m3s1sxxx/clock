@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Analoge Uhr</title>
+<link rel="stylesheet" href="kiosk-core.css">
 <style>
   @font-face {
     font-family: "ClockMono";
@@ -17,10 +18,10 @@
     padding: 0;
     width: 100%;
     height: 100%;
-    background: #fff;
+    background: var(--bg);
     overflow: hidden;
   }
-  body { text-align: center; line-height: 100vh; }
+  body { text-align: center; line-height: 100vh; color: var(--fg); }
   #wrap {
     display: inline-flex;
     flex-wrap: wrap;
@@ -29,7 +30,7 @@
     vertical-align: middle;
     line-height: 0;
     position: relative;
-    color: #111;
+    color: var(--fg);
     text-align: center;
     -webkit-user-select: none;
     user-select: none;
@@ -66,7 +67,7 @@
     font-size: 14px;
     line-height: 1.2;
     letter-spacing: 0.22em;
-    color: #8f8f8f;
+    color: var(--fg-muted);
     text-transform: uppercase;
     white-space: nowrap;
     text-align: center;
@@ -74,17 +75,15 @@
   #setup {
     display: none;
     position: fixed; left: 0; bottom: 0; right: 0; z-index: 20;
-    background: #fff; border-top: 2px solid #000;
-    font: 14px/1.5 monospace; color: #000; padding: 8px; text-align: left;
-    white-space: pre-wrap; word-break: break-all;
-    line-height: 1.5;
+    background: var(--surface); border-top: 1px solid var(--border);
+    font: 14px/1.5 monospace; color: var(--fg); padding: 8px; text-align: left;
+    white-space: pre-wrap; word-break: break-all; line-height: 1.5;
   }
   #dbg {
     display: none;
     position: fixed; left: 0; top: 0; z-index: 30;
-    background: #fff; border: 1px solid #000;
-    font: 12px/1.35 monospace; color: #000; padding: 4px; text-align: left; white-space: pre;
-    line-height: 1.35;
+    background: var(--surface); border: 1px solid var(--border);
+    font: 12px/1.35 monospace; color: var(--fg); padding: 4px; text-align: left; white-space: pre; line-height: 1.35;
   }
 </style>
 </head>
@@ -101,16 +100,16 @@
         <stop offset="45%" stop-color="#fff" stop-opacity="0.06"/>
         <stop offset="100%" stop-color="#fff" stop-opacity="0"/>
       </linearGradient>
-      <radialGradient id="dialGrad" cx="35%" cy="30%" r="78%">
+      <radialGradient id="dialGrad" cx="35%" cy="28%" r="80%">
         <stop offset="0%" stop-color="#ffffff"/>
-        <stop offset="100%" stop-color="#ececec"/>
+        <stop offset="100%" stop-color="#e8e8e8"/>
       </radialGradient>
       <radialGradient id="dialDepth" cx="50%" cy="85%" r="70%">
         <stop offset="0%" stop-color="#000" stop-opacity="0.08"/>
         <stop offset="100%" stop-color="#000" stop-opacity="0"/>
       </radialGradient>
     </defs>
-    <circle cx="50" cy="50" r="47.5" fill="url(#dialGrad)" stroke="#1a1a1a" stroke-width="1.2"/>
+    <circle cx="50" cy="50" r="47.5" fill="url(#dialGrad)" stroke="var(--fg)" stroke-width="1.2"/>
     <circle cx="50" cy="50" r="47.2" fill="url(#dialDepth)"/>
     <g id="ticks" stroke="#111" stroke-linecap="butt"></g>
     <g id="nums" fill="#111" font-family="'ClockMono','Liberation Mono','Lucida Console','Courier New',monospace" font-size="8" font-weight="700" text-anchor="middle"></g>
@@ -119,8 +118,8 @@
       <line id="hour" class="hand" x1="50" y1="54" x2="50" y2="28" stroke="#111" stroke-width="2.8" stroke-linecap="round"/>
       <line id="minute" class="hand" x1="50" y1="56" x2="50" y2="16" stroke="#111" stroke-width="1.8" stroke-linecap="round"/>
       <line id="sweep" class="hand" x1="50" y1="58" x2="50" y2="12" stroke="#c22" stroke-width="0.9" stroke-linecap="round"/>
-      <circle cx="50" cy="50" r="1.8" fill="#c22"/>
-      <circle cx="50" cy="50" r="0.7" fill="#fff"/>
+      <circle cx="50" cy="50" r="1.8" fill="var(--accent)"/>
+      <circle cx="50" cy="50" r="0.7" fill="var(--surface)"/>
     </g>
   </svg><div id="digital">00:00:00</div>
   <div id="caption">&nbsp;</div>
@@ -128,6 +127,7 @@
 <div id="setup"></div>
 <div id="dbg"></div>
 <noscript><div style="position:fixed;left:0;top:0;background:#c00;color:#fff;font:16px monospace;padding:6px;line-height:1.2">JS AUS</div></noscript>
+<script src="kiosk-core.js"></script>
 <script>
 (function () {
   "use strict";
@@ -138,6 +138,11 @@
   var captionEl = document.getElementById('caption');
   var WD = ['SONNTAG','MONTAG','DIENSTAG','MITTWOCH','DONNERSTAG','FREITAG','SAMSTAG'];
   var MO = ['JANUAR','FEBRUAR','MÄRZ','APRIL','MAI','JUNI','JULI','AUGUST','SEPTEMBER','OKTOBER','NOVEMBER','DEZEMBER'];
+
+  // KioskCore integration (optional)
+  var core = window.KioskCore;
+  var coreCfg = (core && core.config) ? core.config : null;
+  function useCore(){ return !!(core && core.config); }
   var setupBox = document.getElementById('setup');
   var dbg = document.getElementById('dbg');
   var hourHand = document.getElementById('hour');
@@ -174,6 +179,13 @@
   var setup = /[?&]setup=1/.test(qs) || /[?&]setup(&|$)/.test(qs);
   var debug = /[?&]debug=1/.test(qs) || /[?&]debug(&|$)/.test(qs);
   var useLocalOnly = /[?&]src=local/.test(qs);
+  var _qs = (window.location.search||'');
+  var _secP = /[?&]sec=0(?!\d)/.test(_qs);
+  var _dateP = /[?&]date=0(?!\d)/.test(_qs);
+  var _h12P = /[?&]h12=(1|true)/.test(_qs);
+  var showSec = _secP ? false : ((coreCfg && typeof coreCfg.showSeconds==='boolean') ? coreCfg.showSeconds : !/[?&]sec=0(?!\d)/.test(_qs));
+  var showDate = _dateP ? false : ((coreCfg && typeof coreCfg.showDate==='boolean') ? coreCfg.showDate : !/[?&]date=0(?!\d)/.test(_qs));
+  var h12 = _h12P ? true : ((coreCfg && typeof coreCfg.h12==='boolean') ? coreCfg.h12 : /[?&]h12=(1|true)/.test(_qs));
 
   // --- time source -------------------------------------------------------
   var offsetMs = 0;
@@ -324,10 +336,11 @@
 
   function tick() {
     try {
-      var ms = serverNowMs();
+      var ms = (useCore() && core.getNowMs) ? core.getNowMs() : serverNowMs();
       var d = new Date(ms);
-      digital.innerHTML = p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds());
-      if (captionEl) captionEl.innerHTML = WD[d.getDay()] + ', ' + d.getDate() + '. ' + MO[d.getMonth()] + ' ' + d.getFullYear();
+      var hh = h12 ? ((d.getHours() % 12) || 12) : d.getHours();
+      digital.innerHTML = p2(hh) + ':' + p2(d.getMinutes()) + (showSec ? (':' + p2(d.getSeconds())) : '');
+      if (captionEl) captionEl.innerHTML = showDate ? (WD[d.getDay()] + ', ' + d.getDate() + '. ' + MO[d.getMonth()] + ' ' + d.getFullYear()) : '';
       applyStaticHands(ms);
       // keep sweep in sync even when rAF is throttled/hidden
       renderSweep();
@@ -337,9 +350,10 @@
     }
     if (debug) {
       dbg.style.display = 'block';
+      var srcDbg = (useCore() && core.getState) ? core.getState().srcStatus : (timeSrc + ' offset=' + offsetMs + 'ms rtt=' + rttMs);
       dbg.innerHTML = 'tick=' + ticks + '\nw=' + vw() + ' h=' + vh() +
         '\nwrap=' + (wrap.style.width || 'auto') +
-        '\nsrc=' + timeSrc + ' offset=' + offsetMs + 'ms rtt=' + rttMs +
+        '\nsrc=' + srcDbg +
         '\nua=' + navigator.userAgent + (err ? '\nerr=' + err : '');
     }
   }
@@ -376,10 +390,14 @@
     buildFace();
     tick();
     fit();
-    syncTime();
-    setInterval(tick, 250);
+    if (useCore()) {
+      document.addEventListener('kiosk:tick', function(){ tick(); });
+    } else {
+      syncTime();
+      setInterval(tick, 250);
+      setInterval(syncTime, 300000);
+    }
     setInterval(fit, 5000);
-    setInterval(syncTime, 300000);
     setTimeout(fit, 400);
     window.onresize = fit;
     window.onorientationchange = function () { setTimeout(fit, 150); };

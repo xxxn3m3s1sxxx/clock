@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nixie Uhr</title>
+<link rel="stylesheet" href="kiosk-core.css">
+<style>
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--fg)}
+  body{display:grid;place-items:center;font-family:var(--font-ui)}
+  .stage{display:flex;flex-direction:column;align-items:center;gap:min(2.5vh,24px);transform:translate3d(calc(var(--kiosk-ox) + var(--burnin-x)),calc(var(--kiosk-oy) + var(--burnin-y)),0) scale(var(--kiosk-scale));}
+  .row{display:flex;gap:min(1.2vw,16px);align-items:flex-end}
+  .tube{position:relative;width:min(10.5vw,120px);height:min(18vw,210px);border-radius:44% 44% 10% 10%/18% 18% 8% 8%;background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.01) 30%,rgba(0,0,0,.18) 100%),radial-gradient(ellipse at 50% 20%,rgba(255,190,120,.10),transparent 60%),var(--surface);box-shadow:var(--shadow-lg), inset 0 0 0 1px rgba(255,255,255,.10), inset 0 -18px 30px rgba(0,0,0,.25);overflow:hidden}
+  .tube:before{content:"";position:absolute;inset:6% 10% 10% 10%;border-radius:40% 40% 8% 8%;background:repeating-linear-gradient(180deg,transparent 0 8px,rgba(120,120,120,.10) 8px 9px),repeating-linear-gradient(90deg,transparent 0 10px,rgba(120,120,120,.07) 10px 11px);opacity:.35;pointer-events:none}
+  .tube:after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.28),transparent 28%,transparent 65%,rgba(255,255,255,.08));mix-blend-mode:screen;pointer-events:none}
+  .digit{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--font-display,"JetBrains Mono",monospace);font-size:min(10vw,150px);line-height:1;color:rgba(255,160,80,.12);text-shadow:0 0 2px rgba(255,120,40,.10)}
+  .digit.on{color:var(--accent);text-shadow:0 0 6px var(--accent-soft),0 0 18px var(--accent-soft),0 0 36px rgba(255,120,40,.35);opacity:1}
+  .base{position:absolute;left:10%;right:10%;bottom:0;height:10%;background:linear-gradient(180deg,#4a3a2a,#1a1410);border-radius:2px 2px 4px 4px}
+  .sep{font-family:var(--font-display,monospace);font-size:min(5vw,72px);color:var(--accent);align-self:center;margin:0 .2vw .8vw;text-shadow:0 0 10px var(--accent-soft)}
+  .cap{font-family:var(--font-display,monospace);font-size:clamp(10px,1.2vw,18px);letter-spacing:.28em;color:var(--fg-muted);text-transform:uppercase;margin-top:.4vh;min-height:1.2em}
+  .hidden{display:none!important}
+  [data-theme="eink"] .digit.on{text-shadow:none}
+</style>
+</head>
+<body>
+  <div class="stage">
+    <div class="row" id="row">
+      <div class="tube"><div class="digit on" id="h1">0</div><div class="base"></div></div>
+      <div class="tube"><div class="digit on" id="h2">0</div><div class="base"></div></div>
+      <div class="sep" id="sep1">:</div>
+      <div class="tube"><div class="digit on" id="m1">0</div><div class="base"></div></div>
+      <div class="tube"><div class="digit on" id="m2">0</div><div class="base"></div></div>
+      <div class="sep" id="sep2">:</div>
+      <div class="tube sec"><div class="digit on" id="s1">0</div><div class="base"></div></div>
+      <div class="tube sec"><div class="digit on" id="s2">0</div><div class="base"></div></div>
+    </div>
+    <div class="cap" id="cap"></div>
+  </div>
+<script src="kiosk-core.js"></script>
+<script>
+(()=>{
+  const ids=["h1","h2","m1","m2","s1","s2"].map(id=>document.getElementById(id));
+  const cap=document.getElementById('cap');
+  const secTubes=[...document.querySelectorAll('.tube.sec')];
+  const sep2=document.getElementById('sep2');
+  function p2(n){return (n<10?'0':'')+n;}
+  window.addEventListener('kiosk:tick',(e)=>{
+    const d=e.detail; if(!d.secondChanged) return;
+    const h=d.config&&d.config.h12?d.hours12:d.hours24;
+    const s=p2(h)+p2(d.minutes)+p2(d.seconds);
+    for(let i=0;i<6;i++) ids[i].textContent=s[i];
+    const showSec = !(d.config && d.config.sec===0);
+    secTubes.forEach(t=>t.classList.toggle('hidden',!showSec));
+    sep2.classList.toggle('hidden',!showSec);
+    cap.textContent = (d.config && d.config.date==='0') ? '' : (d.formattedDate||'');
+  });
+})();
+</script>
+</body>
+</html>
