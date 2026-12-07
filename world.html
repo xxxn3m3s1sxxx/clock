@@ -18,6 +18,14 @@
   .zone .zname{font-size:12px;letter-spacing:.14em;color:var(--fg-muted);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .zone .ztime{margin-top:8px;font-family:var(--font-display,monospace);font-size:clamp(22px,3vw,42px);font-variant-numeric:tabular-nums;color:var(--fg)}
   .zone .zdate{margin-top:6px;font-size:11px;color:var(--fg-muted);letter-spacing:.08em}
+  @media (max-height: 340px), (max-width: 480px) {
+    .stage{width:100vw !important;height:100vh !important;max-height:100vh !important;gap:4px !important;padding-top:0 !important;overflow:hidden !important}
+    .label{display:none !important}
+    .time{font-size:clamp(22px, 9vw, 44px) !important;line-height:1 !important}
+    .date{display:none !important}
+    .zones{display:none !important}
+    .main{margin:0 !important;padding:0 !important}
+  }
 </style>
 </head>
 <body>
