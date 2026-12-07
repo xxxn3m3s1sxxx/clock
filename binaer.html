@@ -11,9 +11,14 @@
   html,body{margin:0;padding:0;width:100%;height:100%;background:var(--bg);overflow:hidden}
   body{text-align:center;line-height:100vh;perspective:1200px;perspective-origin:50% 50%;color:var(--fg)}
   #wrap{display:inline-block;vertical-align:middle;line-height:0;position:relative;white-space:nowrap;-webkit-user-select:none;user-select:none;transform:rotateX(7deg);transform-origin:center 60%}
-  .col{display:inline-block;vertical-align:bottom;margin:0 0.35em}
-  .bit{width:1.25em;height:1.25em;margin:0.22em 0;border-radius:0.18em;background:linear-gradient(180deg,var(--surface-alt) 0%, color-mix(in srgb,var(--fg-subtle) 35%, var(--surface)) 100%);position:relative;transition:transform 140ms ease, background-color 140ms ease;box-shadow:inset 0 0.03em 0.08em rgba(255,255,255,0.12)}
-  .bit.on{background:linear-gradient(180deg,color-mix(in srgb,var(--fg) 35%, #777) 0%, var(--fg) 55%, color-mix(in srgb,var(--fg) 85%, #000) 100%);box-shadow:0 0.10em 0.20em rgba(0,0,0,0.20)}
+  .col{display:inline-block;vertical-align:bottom;margin:0 0.35em;position:relative}
+  .col::after {
+    content: ""; position: absolute; top: 0; bottom: 0; right: -0.55em; width: 1px;
+    background: color-mix(in srgb,var(--fg-subtle) 30%, var(--surface)); pointer-events: none; opacity: 0.4;
+  }
+  .col:last-child::after { display: none; }
+  .bit{width:1.25em;height:1.25em;margin:0.22em 0;border-radius:0.18em;background:linear-gradient(180deg,var(--surface-alt) 0%, color-mix(in srgb,var(--fg-subtle) 35%, var(--surface)) 100%);position:relative;transition:transform 140ms ease, background-color 140ms ease;box-shadow:inset 0 0.03em 0.08em color-mix(in srgb,var(--fg-subtle) 40%, #fff)}
+  .bit.on{background:linear-gradient(180deg,color-mix(in srgb,var(--fg) 35%, #777) 0%, var(--fg) 55%, color-mix(in srgb,var(--fg) 85%, #000) 100%);box-shadow:0 0 12px var(--accent-soft), inset 0 0.03em 0.08em color-mix(in srgb,var(--fg-subtle) 40%, #fff)}
   .bit .v{position:absolute;left:0;top:0;right:0;bottom:0;line-height:1.25em;font-family:var(--font-display,"ClockMono","Liberation Mono","Courier New",monospace);font-size:0.42em;font-weight:700;color:var(--bg);text-align:center;opacity:0}
   .bit.on .v{opacity:1}
   .bit.off .v{color:var(--fg-muted);opacity:0.55}
@@ -24,6 +29,10 @@
   #dbg{display:none;position:fixed;left:0;top:0;z-index:10030;background:color-mix(in srgb,var(--surface) 94%, transparent);border:1px solid var(--border);font:12px/1.35 monospace;color:var(--fg);padding:4px;text-align:left;white-space:pre;line-height:1.35}
   .cap{display:block;font-family:var(--font-display,"ClockMono","Liberation Mono","Courier New",monospace);font-weight:700;font-size:0.55em;line-height:1.2;color:var(--fg-muted);letter-spacing:0.22em;padding-left:0.22em;margin-top:0.5em;text-transform:uppercase;white-space:nowrap;text-align:center;-webkit-font-smoothing:antialiased;}
   [data-theme="eink"] .bit, [data-theme="eink"] .bit.on{box-shadow:none;background-image:none}
+  [data-theme="eink"] .col::after{display:none}
+  @media (prefers-reduced-motion) {
+    .bit { transition: none !important; }
+  }
 </style>
 </head>
 <body>

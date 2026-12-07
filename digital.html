@@ -25,26 +25,47 @@
     line-height: 1;
     text-align: center;
     color: var(--fg);
-    text-shadow: 0 0.012em 0.03em rgba(0,0,0,0.10);
+    text-shadow: 0 0.014em 0.04em rgba(0,0,0,0.08);
     font-family: var(--font-display, "ClockMono", "Liberation Mono", "Lucida Console", "Courier New", monospace);
     font-weight: 700;
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: tabular-nums lining-nums;
     -webkit-font-smoothing: antialiased;
     font-size: 100px;
     white-space: nowrap;
     -webkit-user-select: none; user-select: none;
+    position: relative;
+  }
+  #wrap::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(ellipse at center, var(--surface-alt) 0%, color-mix(in srgb,var(--surface) 55%, var(--surface)) 60%, var(--surface) 100%);
+    border-radius: 50%;
+    filter: blur(26px);
+    opacity: 0.45;
+    pointer-events: none;
+    transform: scale(0.85);
+    will-change: transform;
+  }
+  @media (prefers-reduced-motion) {
+    #wrap::before { filter: none; opacity: 0.18; transform: scale(0.9); }
   }
   #c { display: block; letter-spacing: -0.022em; margin-right: -0.022em; }
   .cap {
     display: block;
-    font-size: 0.085em;
+    font-size: 0.08em;
     line-height: 1.2;
     color: var(--fg-muted);
-    letter-spacing: 0.22em;
-    padding-left: 0.22em;
-    margin-top: 0.28em;
+    letter-spacing: 0.24em;
+    padding-left: 0.24em;
+    margin-top: 0.30em;
     text-transform: uppercase;
     white-space: nowrap;
+    opacity: 0.85;
+  }
+  @media (prefers-reduced-motion) {
+    .cap { transition: none !important; }
   }
   #setup { display:none; position:fixed; left:0; bottom:0; right:0; z-index:20; background:var(--surface); border-top:1px solid var(--border); font:14px/1.5 monospace; color:var(--fg); padding:8px; text-align:left; white-space:pre-wrap; word-break:break-all; }
   #dbg { display:none; position:fixed; left:0; top:0; z-index:30; background:var(--surface); border:1px solid var(--border); font:12px/1.35 monospace; color:var(--fg); padding:4px; text-align:left; white-space:pre; }

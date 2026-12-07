@@ -56,6 +56,18 @@
       background: var(--glass-highlight);
       z-index: 2;
     }
+    .wortuhr-case::after {
+      content: "";
+      position: absolute;
+      inset: -4px;
+      border-radius: inherit;
+      background: radial-gradient(ellipse at center, var(--accent-soft) 0%, transparent 70%);
+      opacity: 0;
+      transition: opacity var(--anim-duration) ease;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .wortuhr-case.has-active::after { opacity: 0.35; }
 
     .corner-dot {
       position: absolute;
@@ -225,6 +237,7 @@
       };
 
       const gridEl = document.getElementById("wortuhr-grid");
+      const caseEl = document.querySelector(".wortuhr-case");
       const dateEl = document.getElementById("wortuhr-date");
       const ampmEl = document.getElementById("wortuhr-ampm");
       const secEl = document.getElementById("wortuhr-sec");
@@ -338,6 +351,8 @@
           lastH12State = config.h12;
 
           setActiveCoords(resolveWords(hours24, hours12, minutes, Boolean(config.h12)));
+
+          caseEl.classList.toggle("has-active", activeSet.size > 0);
 
           const remainder = minutes % 5;
           for (const dot of cornerDots) {

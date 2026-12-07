@@ -15,13 +15,27 @@
   .tick { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; border-radius: 50%; background: color-mix(in srgb,var(--fg-subtle) 80%, var(--surface)); pointer-events: none; }
   .tick.five { background: color-mix(in srgb,var(--fg-muted) 55%, var(--surface)); }
   .tick.on, .tick.five.on { background: var(--accent); }
-  #now { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; border: 2px solid var(--accent); border-radius: 50%; box-sizing: border-box; pointer-events: none; opacity: 0.85; transition: transform 140ms ease, opacity 140ms ease; }
+  #now { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; border: 2px solid var(--accent); border-radius: 50%; box-sizing: border-box; pointer-events: none; opacity: 0.85; transition: transform 140ms ease, opacity 140ms ease; box-shadow: 0 0 10px var(--accent-soft); }
   #now.pulse { transform: scale(1.35); opacity:1; }
+  #now::after {
+    content: ""; position: absolute; inset: -6px; border-radius: 50%;
+    background: var(--accent); opacity: 0.14; filter: blur(6px); pointer-events: none;
+  }
   #clock { position: absolute; left: 50%; top: 50%; -webkit-transform: translate(-50%, -50%); transform: translate(-50%, -50%); line-height: 1; color: var(--fg); font-family: var(--font-display,"ClockMono","Liberation Mono","Lucida Console","Courier New",monospace); font-weight: 700; font-variant-numeric: tabular-nums; font-size: 100px; letter-spacing:-0.022em; white-space: nowrap; -webkit-user-select: none; user-select: none; }
   #date { position: absolute; left: 50%; top: 94%; -webkit-transform: translate(-50%, -50%); transform: translate(-50%, -50%); line-height: 1.2; color: var(--fg-muted); font-family: var(--font-display,"ClockMono",monospace); font-weight: 700; font-size: 20px; letter-spacing:0.22em; text-transform:uppercase; white-space: nowrap; }
   #setup { display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 10020; background: color-mix(in srgb,var(--surface) 96%, transparent); border-top: 1px solid var(--border); font: 14px/1.5 monospace; color: var(--fg); padding: 8px; text-align: left; white-space: pre-wrap; word-break: break-all; }
   #dbg { display: none; position: fixed; left: 4px; top: 4px; z-index: 10030; background: color-mix(in srgb,var(--surface) 94%, transparent); border: 1px solid var(--border); font: 12px/1.35 monospace; color: var(--fg); padding: 4px 6px; text-align: left; white-space: pre; }
+  #stage::before {
+    content: ""; position: absolute; inset: 0; border-radius: 50%;
+    background: radial-gradient(ellipse at center, var(--surface-alt) 0%, var(--surface) 55%, color-mix(in srgb,var(--surface) 85%, #000) 100%);
+    pointer-events: none; opacity: 0.55;
+  }
+  @media (prefers-reduced-motion) {
+    #now, #now::after { transition: none !important; filter: none !important; }
+    #stage::before { filter: none; opacity: 0.18; transform: scale(0.9); }
+  }
   [data-theme="eink"] #stage{background:var(--surface)}
+  [data-theme="eink"] #stage::before{opacity:0}
 </style>
 </head>
 <body>
