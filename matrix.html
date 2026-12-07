@@ -84,7 +84,7 @@
   };
 
   var glyphs = [];
-  function makeGlyph(ch, isColon){
+  function makeGlyph(ch, isColon, parent){
     var g=document.createElement('div');
     g.className='glyph' + (isColon?' colon':'');
     g.setAttribute('data-char', ch);
@@ -98,11 +98,21 @@
       }
       g.appendChild(row);
     }
-    clock.appendChild(g);
+    parent.appendChild(g);
     glyphs.push({ch:ch, el:g, cells:g.querySelectorAll('[data-cell]')});
   }
-  var layout=['H','H',':','M','M',':','S','S'];
-  for(var i=0;i<layout.length;i++) makeGlyph(layout[i]===':'?':':'0', layout[i]===':');
+  function makeRow(chars){
+    var line=document.createElement('div');
+    line.style.display='block';
+    line.style.whiteSpace='nowrap';
+    line.style.lineHeight='0';
+    clock.appendChild(line);
+    for(var i=0;i<chars.length;i++) makeGlyph(chars[i]===':'?':':'0', chars[i]===':', line);
+    return line;
+  }
+  makeRow(['H','H',':','M','M']);
+  var secLine=makeRow(['S','S']);
+  secLine.style.marginTop='var(--rowGap,8px)';
 
   function setGlyph(idx, ch){
     var g=glyphs[idx]; if(!g || g.ch===ch) return;
@@ -120,17 +130,21 @@
 
   function fit(){
     var W=vw(), H=vh();
-    var baseCellW=9, baseCellH=21, baseGapX=1, baseGapY=1, baseGm=2;
+    var baseCellW=12, baseCellH=12, baseGapX=1, baseGapY=1, baseGm=2, baseRowGap=10;
     var glyphW0=5*(baseCellW+baseGapX*2);
-    var totalW0=6*(glyphW0+baseGm*2)+2*(glyphW0+baseGm*2);
-    var totalH0=7*(baseCellH+baseGapY*2);
-    var k=Math.min((W*0.92)/totalW0,(H*0.86)/totalH0)*userScale;
+    var row1W0=5*(glyphW0+baseGm*2);
+    var row2W0=2*(glyphW0+baseGm*2);
+    var totalW0=Math.max(row1W0,row2W0);
+    var rowH0=7*(baseCellH+baseGapY*2);
+    var totalH0=rowH0*2 + baseRowGap;
+    var k=Math.min((W*0.90)/totalW0,(H*0.86)/totalH0)*userScale;
     if(!isFinite(k) || k<=0) k=0.2;
     var cellW=Math.max(2, baseCellW*k);
     var cellH=Math.max(2, baseCellH*k);
     var gapX=Math.max(0, baseGapX*k);
     var gapY=Math.max(0, baseGapY*k);
     var gm=Math.max(0, baseGm*k);
+    var rowGap=Math.max(0, baseRowGap*k);
     var stepX=cellW+gapX*2;
     var stepY=cellH+gapY*2;
     wrap.style.setProperty('--cellW', cellW.toFixed(2)+'px');
@@ -139,9 +153,12 @@
     wrap.style.setProperty('--gapY', gapY.toFixed(2)+'px');
     wrap.style.setProperty('--gm', gm.toFixed(2)+'px');
     wrap.style.setProperty('--stepY', stepY.toFixed(2)+'px');
+    wrap.style.setProperty('--rowGap', rowGap.toFixed(2)+'px');
     var glyphW=5*stepX;
-    var cw=6*(glyphW+gm*2)+2*(glyphW+gm*2);
-    var chh=7*stepY;
+    var row1W=5*(glyphW+gm*2);
+    var row2W=2*(glyphW+gm*2);
+    var cw=Math.max(row1W,row2W);
+    var chh=7*stepY*2 + rowGap;
     wrap.style.transform='none';
     var baseRect=wrap.getBoundingClientRect();
     var baseLeft=baseRect.left;
@@ -184,9 +201,10 @@
     try{
       var d=serverNow();
       var s=p2(d.getHours())+p2(d.getMinutes())+p2(d.getSeconds());
+      // glyphs: 0 H,1 H,2 :,3 M,4 M,5 S,6 S
       setGlyph(0,s.charAt(0)); setGlyph(1,s.charAt(1));
       setGlyph(3,s.charAt(2)); setGlyph(4,s.charAt(3));
-      setGlyph(6,s.charAt(4)); setGlyph(7,s.charAt(5));
+      setGlyph(5,s.charAt(4)); setGlyph(6,s.charAt(5));
       ticks++;
     }catch(e){ err=String(e&&e.message?e.message:e); }
     if(debug){ dbg.style.display='block'; dbg.innerHTML='tick='+ticks+'\nsrc='+timeSrc+' offset='+offsetMs+'ms rtt='+rttMs+'\nscale='+userScale.toFixed(2)+' ox='+ox+' oy='+oy+(err?'\nerr='+err:''); }
