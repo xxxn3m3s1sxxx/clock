@@ -11,7 +11,10 @@
   body { text-align:center; line-height:100vh; }
   #wrap { display:inline-block; vertical-align:middle; line-height:0; font-family:"ClockMono","Liberation Mono","Lucida Console","Courier New",monospace; color:#0f0f0f; }
   #clock { display:inline-block; white-space:nowrap; font-size:100px; line-height:1; }
-  .card { display:inline-block; position:relative; width:0.54em; height:1.38em; margin:0 0.02em; vertical-align:top; perspective:500px; }
+  .rowline { display:block; white-space:nowrap; line-height:0; }
+  .rowline + .rowline { margin-top:0.08em; }
+  .row-sec { opacity:0.92; }
+  .card { display:inline-block; position:relative; width:0.72em; height:1.38em; margin:0 0.03em; vertical-align:top; perspective:500px; }
   .card-inner { position:absolute; left:0; top:0; right:0; bottom:0; border-radius:0.06em; background:#f2f2f2; box-shadow:0 0 0 2px #cfcfcf; overflow:hidden; }
   .face { position:absolute; left:0; right:0; height:50%; overflow:hidden; background:#f7f7f7; }
   .face span { position:absolute; left:0; right:0; height:2em; line-height:1.38em; font-size:1em; font-weight:700; text-align:center; color:#111; }
@@ -35,14 +38,17 @@
 <body>
 <div id="wrap">
   <div id="clock" data-clock="splitflap" aria-label="Uhrzeit">
-    <div class="card" data-pos="0"></div>
-    <div class="card" data-pos="1"></div>
-    <div class="colon">:</div>
-    <div class="card" data-pos="2"></div>
-    <div class="card" data-pos="3"></div>
-    <div class="colon">:</div>
-    <div class="card" data-pos="4"></div>
-    <div class="card" data-pos="5"></div>
+    <div class="rowline">
+      <div class="card" data-pos="0"></div>
+      <div class="card" data-pos="1"></div>
+      <div class="colon">:</div>
+      <div class="card" data-pos="2"></div>
+      <div class="card" data-pos="3"></div>
+    </div>
+    <div class="rowline row-sec">
+      <div class="card" data-pos="4"></div>
+      <div class="card" data-pos="5"></div>
+    </div>
   </div>
 </div>
 <div id="setup"></div>
@@ -173,7 +179,7 @@
     wrap.style.transformOrigin='center center';
     var r=wrap.getBoundingClientRect ? wrap.getBoundingClientRect() : {width:wrap.offsetWidth||1,height:wrap.offsetHeight||1};
     var cw0=r.width||1, chh0=r.height||1;
-    var k=Math.min((W*0.92)/cw0,(H*0.84)/chh0)*userScale;
+    var k=Math.min((W*0.90)/cw0,(H*0.86)/chh0)*userScale;
     var s=Math.max(0.2,k);
     // set font-size via transform scale only? easier keep transform scale for centering consistency.
     var cw=cw0*s, chh=chh0*s;
