@@ -96,10 +96,16 @@
       <style>
         .hand { transform-box: view-box; transform-origin: 50px 50px; }
       </style>
+      <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#fff" stop-opacity="0.26"/>
+        <stop offset="45%" stop-color="#fff" stop-opacity="0.06"/>
+        <stop offset="100%" stop-color="#fff" stop-opacity="0"/>
+      </linearGradient>
     </defs>
     <circle cx="50" cy="50" r="47.5" fill="#fff" stroke="#111" stroke-width="1.5"/>
     <g id="ticks" stroke="#111" stroke-linecap="butt"></g>
     <g id="nums" fill="#111" font-family="'ClockMono','Liberation Mono','Lucida Console','Courier New',monospace" font-size="8" font-weight="700" text-anchor="middle"></g>
+    <ellipse cx="43" cy="36" rx="28" ry="20" fill="url(#gloss)" opacity="0.55"/>
     <g id="hands">
       <line id="hour" class="hand" x1="50" y1="54" x2="50" y2="28" stroke="#111" stroke-width="2.8" stroke-linecap="round"/>
       <line id="minute" class="hand" x1="50" y1="56" x2="50" y2="16" stroke="#111" stroke-width="1.8" stroke-linecap="round"/>

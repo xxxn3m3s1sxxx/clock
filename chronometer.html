@@ -74,6 +74,11 @@
       <clipPath id="date-clip">
         <rect x="68" y="46.5" width="10" height="7" rx="0.8" />
       </clipPath>
+      <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#fff" stop-opacity="0.28"/>
+        <stop offset="45%" stop-color="#fff" stop-opacity="0.06"/>
+        <stop offset="100%" stop-color="#fff" stop-opacity="0"/>
+      </linearGradient>
     </defs>
 
     <!-- dial -->
@@ -106,6 +111,8 @@
     <text x="50" y="31" text-anchor="middle" font-family="'ClockMono','Liberation Mono','Lucida Console','Courier New',monospace" font-size="3.2" font-weight="700" fill="#111" letter-spacing="1.2">CHRONOMETER</text>
     <text x="50" y="35.2" text-anchor="middle" font-family="'ClockMono','Liberation Mono','Lucida Console','Courier New',monospace" font-size="1.8" font-weight="700" fill="#8f8f8f" letter-spacing="0.8">AUTOMATIC</text>
 
+    <!-- gloss overlay (static) -->
+    <ellipse cx="43" cy="36" rx="28" ry="20" fill="url(#gloss)" opacity="0.55"/>
     <!-- hands -->
     <g id="hands">
       <line id="hour" class="hand" x1="50" y1="54" x2="50" y2="28.5" stroke="#111" stroke-width="2.6" stroke-linecap="round"/>

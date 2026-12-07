@@ -34,6 +34,15 @@
     border-radius: 0.4vmin;
     transform: rotateX(6deg);
     transform-origin: 50% 70%;
+    position: relative;
+    overflow: hidden;
+  }
+  #panel::after {
+    content: "";
+    position: absolute;
+    left: 0; top: 0; right: 0; height: 55%;
+    background: linear-gradient(180deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.02) 60%, rgba(255,255,255,0) 100%);
+    pointer-events: none;
   }
   #face { display: block; width: 88vmin; height: 24.21vmin; max-width: 100%; }
   .seg { fill: #7dff6a; opacity: 0.07; }

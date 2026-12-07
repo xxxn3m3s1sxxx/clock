@@ -43,6 +43,13 @@
     overflow:hidden;
     position:relative;
   }
+  .digit::after {
+    content:'';
+    position:absolute;
+    left:0; top:0; right:0; bottom:0;
+    background:linear-gradient(to bottom, rgba(255,255,255,0.18), rgba(255,255,255,0) 35%, rgba(0,0,0,0) 65%, rgba(0,0,0,0.04));
+    pointer-events:none;
+  }
   .strip {
     position:absolute;
     left:0; top:0;
