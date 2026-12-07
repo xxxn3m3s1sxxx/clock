@@ -11,14 +11,14 @@
   body{text-align:center;line-height:100vh}
   #wrap{display:inline-block;vertical-align:middle;line-height:0;position:relative;white-space:nowrap;-webkit-user-select:none;user-select:none}
   .col{display:inline-block;vertical-align:bottom;margin:0 0.35em}
-  .bit{width:1.2em;height:1.2em;margin:0.28em 0;border-radius:0.18em;background:#d8d8d8;position:relative}
+  .bit{width:1.25em;height:1.25em;margin:0.22em 0;border-radius:0.18em;background:#d8d8d8;position:relative}
   .bit.on{background:#0f0f0f}
-  .bit .v{position:absolute;left:0;top:0;right:0;bottom:0;line-height:1.2em;font-family:"ClockMono","Liberation Mono","Courier New",monospace;font-size:0.42em;font-weight:700;color:#fff;text-align:center;opacity:0}
+  .bit .v{position:absolute;left:0;top:0;right:0;bottom:0;line-height:1.25em;font-family:"ClockMono","Liberation Mono","Courier New",monospace;font-size:0.42em;font-weight:700;color:#fff;text-align:center;opacity:0}
   .bit.on .v{opacity:1}
   .bit.off .v{color:#888;opacity:0.55}
-  .lbl{font-family:"ClockMono","Liberation Mono","Courier New",monospace;font-size:0.55em;line-height:1.2em;color:#0f0f0f;margin-top:0.25em;text-align:center}
-  .gap{display:inline-block;width:0.5em;vertical-align:bottom}
-  #dec{font-family:"ClockMono","Liberation Mono","Courier New",monospace;font-size:0.7em;line-height:1.2em;color:#0f0f0f;margin-top:0.6em;text-align:center}
+  .lbl{font-family:"ClockMono","Liberation Mono","Courier New",monospace;font-size:0.58em;line-height:1.2em;color:#0f0f0f;margin-top:0.2em;text-align:center}
+  .gap{display:inline-block;width:0.45em;vertical-align:bottom}
+  #dec{font-family:"ClockMono","Liberation Mono","Courier New",monospace;font-size:0.95em;line-height:1.2em;color:#0f0f0f;margin-top:0.45em;text-align:center}
   #setup{display:none;position:fixed;left:0;bottom:0;right:0;z-index:20;background:#fff;border-top:2px solid #000;font:14px/1.5 monospace;color:#000;padding:8px;text-align:left;white-space:pre-wrap;word-break:break-all;line-height:1.5}
   #dbg{display:none;position:fixed;left:0;top:0;z-index:30;background:#fff;border:1px solid #000;font:12px/1.35 monospace;color:#000;padding:4px;text-align:left;white-space:pre;line-height:1.35}
 </style>
@@ -43,7 +43,7 @@
   var ticks=0, err='';
   function num(name,def){var m=new RegExp('[?&]'+name+'=(-?[0-9.]+)').exec(qs); if(!m) return def; var v=parseFloat(m[1]); return isFinite(v)?v:def;}
   function flag(name){return new RegExp('[?&]'+name+'(=1|=true|&|$)').test(qs);}
-  var FILL_W=0.85,FILL_H=0.80,userScale=Math.min(6,Math.max(0.1,num('scale',1)));
+  var FILL_W=0.90,FILL_H=0.90,userScale=Math.min(6,Math.max(0.1,num('scale',1)));
   var ox=Math.max(-50,Math.min(50,num('ox',0))), oy=Math.max(-50,Math.min(50,num('oy',0)));
   var anchor=/[?&]anchor=left/.test(qs)?'left':(/[?&]anchor=right/.test(qs)?'right':'center');
   var vanchor=/[?&]vanchor=top/.test(qs)?'top':(/[?&]vanchor=bottom/.test(qs)?'bottom':'middle');
@@ -82,7 +82,7 @@
       var active=(val&w)===w;
       var possible=w<=cols[c].max;
       cols[c].bits[r].className='bit '+(active?'on':'off')+(possible?'':' dim');
-      cols[c].bits[r].style.opacity = possible ? '' : '0.18';
+      cols[c].bits[r].style.opacity = possible ? '' : '0.30';
     }
   }
   function showTime(d){
