@@ -43,10 +43,10 @@
     left: 50%; top: 50%;
     width: 4px; height: 4px;       /* set in px by fit() */
     border-radius: 50%;
-    background: #d2d2d2;
+    background: #d8d8d8;
     pointer-events: none;
   }
-  .tick.five { background: #bcbcbc; }
+  .tick.five { background: #b4b4b4; }
   .tick.on, .tick.five.on { background: #c62828; }
   /* a single highlight for the current second */
   #now {
@@ -57,31 +57,36 @@
     box-sizing: border-box;
     pointer-events: none;
     opacity: 0.85;
+    transition: transform 140ms ease, opacity 140ms ease;
   }
+  #now.pulse { transform: scale(1.35); opacity:1; }
   #clock {
     position: absolute; left: 50%; top: 50%;
     -webkit-transform: translate(-50%, -50%);
     transform: translate(-50%, -50%);
     line-height: 1;
-    color: #141414;
+    color: #111;
     font-family: "ClockMono", "Liberation Mono", "Lucida Console", "Courier New", monospace;
     font-weight: 700;
     font-feature-settings: "zero" 0;
     -webkit-font-feature-settings: "zero" 0;
     font-size: 100px;              /* set by fit() */
+    letter-spacing:-0.022em;
     white-space: nowrap;
     -webkit-user-select: none;
     user-select: none;
   }
   #date {
-    position: absolute; left: 50%; top: 84%;
+    position: absolute; left: 50%; top: 86%;
     -webkit-transform: translate(-50%, -50%);
     transform: translate(-50%, -50%);
-    line-height: 1;
-    color: #8a8a8a;
+    line-height: 1.2;
+    color: #8f8f8f;
     font-family: "ClockMono", monospace;
-    font-weight: 600;
+    font-weight: 700;
     font-size: 20px;               /* set by fit() */
+    letter-spacing:0.22em;
+    text-transform:uppercase;
     white-space: nowrap;
   }
   #setup {
@@ -176,6 +181,9 @@
   function vw() { return window.innerWidth || document.documentElement.clientWidth || 800; }
   function vh() { return window.innerHeight || document.documentElement.clientHeight || 600; }
   function p2(n) { return (n < 10 ? '0' : '') + n; }
+  var WD=['SONNTAG','MONTAG','DIENSTAG','MITTWOCH','DONNERSTAG','FREITAG','SAMSTAG'];
+  var MO=['JANUAR','FEBRUAR','M\u00c4RZ','APRIL','MAI','JUNI','JULI','AUGUST','SEPTEMBER','OKTOBER','NOVEMBER','DEZEMBER'];
+  function formatDate(d){ return WD[d.getDay()]+', '+d.getDate()+'. '+MO[d.getMonth()]+' '+d.getFullYear(); }
   function dim(el) {
     var r = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
     if (r && r.width > 0) return { w: r.width, h: r.height };
@@ -200,16 +208,17 @@
     if (!unitW || !unitH) { clock.style.fontSize = '22vh'; return; }
 
     // leave room left/right for the ring, and keep it inside the viewport
-    var k = Math.min((W * 0.78) / unitW, (H * 0.68) / unitH) * userScale;
+    var FILL_W=0.72, FILL_H=0.56, OPT_UP=0.010;
+    var k = Math.min((W * FILL_W) / (unitW) , (H * FILL_H) / (unitH * 1.35)) * userScale;
     var fs = 100 * k;
     var cw = unitW * k, chh = unitH * k;
-    rx = Math.min(W * 0.47, cw / 2 + Math.max(22, chh * 0.26));
-    ry = Math.min(H * 0.46, Math.max(chh * 0.85, H * 0.36));
+    rx = Math.min(W * 0.40, cw / 2 + Math.max(22, chh * 0.26));
+    ry = Math.min(H * 0.36, Math.max(chh * 0.85, H * 0.30));
 
     stage.style.width = (rx * 2).toFixed(1) + 'px';
     stage.style.height = (ry * 2).toFixed(1) + 'px';
     clock.style.fontSize = fs.toFixed(2) + 'px';
-    dateEl.style.fontSize = (fs * 0.14).toFixed(1) + 'px';
+    dateEl.style.fontSize = (fs * 0.085).toFixed(1) + 'px'; dateEl.style.letterSpacing = '0.22em'; dateEl.style.color = '#8f8f8f'; dateEl.style.textTransform = 'uppercase'; dateEl.style.whiteSpace='nowrap';
 
     var dot = Math.max(2, Math.min(rx, ry) * 0.035);
     for (var i = 0; i < 60; i++) {
@@ -232,10 +241,11 @@
     if (anchor === 'left') shift = -(W - sw) / 2 + (W * 0.025);
     else if (anchor === 'right') shift = (W - sw) / 2 - (W * 0.025);
     shift += (W * ox) / 100;
-    var vshift = 0;
+    var vshift = -(H * 0.01);
     if (vanchor === 'top') vshift = -(H - ry * 2) / 2 + (H * 0.02);
     else if (vanchor === 'bottom') vshift = (H - ry * 2) / 2 - (H * 0.02);
     vshift += (H * oy) / 100;
+    vshift -= H * 0.010;
     stage.style.left = shift.toFixed(1) + 'px';
     stage.style.top = vshift.toFixed(1) + 'px';
     if (setup) renderSetup();
@@ -265,6 +275,8 @@
     var a = sec * (Math.PI * 2 / 60) - Math.PI / 2;
     nowEl.style.left = (rx + rx * Math.cos(a)).toFixed(1) + 'px';
     nowEl.style.top = (ry + ry * Math.sin(a)).toFixed(1) + 'px';
+    nowEl.className='pulse';
+    setTimeout(function(){ nowEl.className=''; },150);
   }
   // classic studio clock: the ring fills cumulatively through the minute,
   // so you can read at a glance how far the minute has progressed. Only one
@@ -289,7 +301,7 @@
     try {
       var d = serverNow();
       clock.innerHTML = p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds());
-      dateEl.textContent = p2(d.getDate()) + '.' + p2(d.getMonth() + 1) + '.' + d.getFullYear();   // TT.MM.JJJJ
+      dateEl.textContent = formatDate(d);
       paintRing(d.getSeconds());
       ticks++;
     } catch (e) { err = String(e && e.message ? e.message : e); }
@@ -336,3 +348,4 @@
 </script>
 </body>
 </html>
+

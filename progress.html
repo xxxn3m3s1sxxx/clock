@@ -9,18 +9,18 @@
   @font-face { font-family:"ClockMono"; src:url("fonts/roboto-mono-700.woff2") format("woff2"); font-weight:700; font-style:normal; font-display:block; }
   html, body { margin:0; padding:0; width:100%; height:100%; background:#fff; overflow:hidden; }
   body { text-align:center; line-height:100vh; }
-  #wrap { display:inline-block; vertical-align:middle; line-height:0; font-family:"ClockMono","Liberation Mono","Lucida Console","Courier New",monospace; color:#0f0f0f; }
+  #wrap { display:inline-block; vertical-align:middle; line-height:0; font-family:"ClockMono","Liberation Mono","Lucida Console","Courier New",monospace; color:#111; position:relative; }
   #panel { display:inline-block; text-align:center; }
-  #time { font-size:15.5vmin; line-height:1; font-weight:700; letter-spacing:0.02em; white-space:nowrap; }
-  #date { margin-top:2.4vmin; font-size:3.6vmin; line-height:1.2; color:#444; font-weight:700; letter-spacing:0.04em; }
+  #time { font-size:15.5vmin; line-height:1; font-weight:700; letter-spacing:-0.022em; white-space:nowrap; }
+  #date { margin-top:2.4vmin; font-size:3.6vmin; line-height:1.2; color:#8f8f8f; font-weight:700; letter-spacing:0.22em; text-transform:uppercase; white-space:nowrap; }
   .bars { margin-top:3.2vmin; width:76vmin; max-width:88vw; display:inline-block; text-align:left; }
   .bar-row { margin:1.4vmin 0; }
-  .bar-label { font-size:2.0vmin; line-height:1.2; color:#666; margin-bottom:0.6vmin; display:flex; justify-content:space-between; gap:1em; }
-  .bar-pct { color:#0f0f0f; font-variant-numeric:tabular-nums; }
-  .track { width:100%; height:1.5vmin; background:#e5e5e5; border-radius:1vmin; overflow:hidden; }
-  .fill { height:100%; width:100%; background:#0f0f0f; transform-origin:left center; transform:scaleX(0); will-change:transform; }
-  #bar { background:#0f0f0f; }
-  #bar-day { background:#555; }
+  .bar-label { font-size:2.0vmin; line-height:1.2; color:#8f8f8f; margin-bottom:0.6vmin; display:flex; justify-content:space-between; gap:1em; }
+  .bar-pct { color:#111; font-variant-numeric:tabular-nums; display:inline-block; transition:transform 160ms ease, opacity 160ms ease; }
+  .track { width:100%; height:1.2vmin; background:#e5e5e5; border-radius:1vmin; overflow:hidden; }
+  .fill { height:100%; width:100%; background:#111; transform-origin:left center; transform:scaleX(0); will-change:transform; }
+  #bar { background:#111; }
+  #bar-day { background:#8f8f8f; }
   #setup { display:none; position:fixed; left:0; bottom:0; right:0; z-index:20; background:#fff; border-top:2px solid #000; font:14px/1.5 monospace; color:#000; padding:8px; text-align:left; white-space:pre-wrap; word-break:break-all; }
   #dbg { display:none; position:fixed; left:0; top:0; z-index:30; background:#fff; border:1px solid #000; font:12px/1.35 monospace; color:#000; padding:4px; text-align:left; white-space:pre; }
 </style>
@@ -29,7 +29,7 @@
 <div id="wrap">
   <div id="panel" data-clock="progress">
     <div id="time">00:00:00</div>
-    <div id="date">01.01.1970</div>
+    <div id="date">&nbsp;</div>
     <div class="bars">
       <div class="bar-row">
         <div class="bar-label"><span>Minute</span><span id="pct-min" class="bar-pct">0%</span></div>
@@ -98,7 +98,8 @@
     wrap.style.transformOrigin='center center';
     var r=wrap.getBoundingClientRect ? wrap.getBoundingClientRect() : {width:wrap.offsetWidth||1,height:wrap.offsetHeight||1};
     var cw0=r.width||1, chh0=r.height||1;
-    var k=Math.min((W*0.92)/cw0,(H*0.90)/chh0)*userScale;
+    var FILL_W=0.82,FILL_H=0.66,OPT_UP=0.010;
+    var k=Math.min((W*FILL_W)/cw0,(H*FILL_H)/chh0)*userScale;
     var s=Math.max(0.2,k);
     var cw=cw0*s, chh=chh0*s;
     // measure base position at target scale
@@ -112,8 +113,9 @@
     else shift=desiredLeft-baseLeft;
     if(vanchor==='top') vshift=(H*0.02)-baseTop;
     else if(vanchor==='bottom') vshift=(H-chh-H*0.02)-baseTop;
-    else vshift=desiredTop-baseTop;
+    else vshift=desiredTop-baseTop-(H*0.01);
     shift += (W*ox)/100; vshift += (H*oy)/100;
+    vshift -= H*OPT_UP;
     wrap.style.transform='translate(' + shift.toFixed(1) + 'px,' + vshift.toFixed(1) + 'px) scale(' + s.toFixed(4) + ')';
     if(setup) renderSetup();
   }
@@ -132,18 +134,20 @@
     setupBox.innerHTML='FEINJUSTIERUNG - Pfeiltasten: verschieben | + / -: Gr\u00f6\u00dfe | 0: Reset\nscale='+userScale.toFixed(2)+' ox='+ox.toFixed(1)+' oy='+oy.toFixed(1)+' | Fenster '+vw()+'x'+vh()+'\nURL: '+currentUrl();
   }
 
+  var WD=["SONNTAG","MONTAG","DIENSTAG","MITTWOCH","DONNERSTAG","FREITAG","SAMSTAG"];
+  var MO=["JANUAR","FEBRUAR","M\u00c4RZ","APRIL","MAI","JUNI","JULI","AUGUST","SEPTEMBER","OKTOBER","NOVEMBER","DEZEMBER"];
   function tick(){
     try{
       var d=serverNow();
       var hh=d.getHours(), mm=d.getMinutes(), ss=d.getSeconds();
       timeEl.innerHTML=p2(hh)+':'+p2(mm)+':'+p2(ss);
-      dateEl.innerHTML=p2(d.getDate())+'.'+p2(d.getMonth()+1)+'.'+d.getFullYear();
+      dateEl.textContent=WD[d.getDay()]+', '+d.getDate()+'. '+MO[d.getMonth()]+' '+d.getFullYear();
       var minPct=clampPct((ss/60)*100);
       var dayPct=clampPct((((hh*3600)+(mm*60)+ss)/86400)*100);
       bar.style.transform='scaleX('+(minPct/100)+')'; bar.setAttribute('aria-valuenow', String(minPct));
       barDay.style.transform='scaleX('+(dayPct/100)+')'; barDay.setAttribute('aria-valuenow', String(dayPct));
-      var pctMin=document.getElementById('pct-min'); if(pctMin) pctMin.textContent=minPct+'%';
-      var pctDay=document.getElementById('pct-day'); if(pctDay) pctDay.textContent=dayPct+'%';
+      var pctMin=document.getElementById('pct-min'); if(pctMin){ var nv=minPct+'%'; if(pctMin.textContent!==nv){ pctMin.textContent=nv; pctMin.className='bar-pct pop'; (function(el){ setTimeout(function(){ el.className='bar-pct'; },170); })(pctMin); } }
+      var pctDay=document.getElementById('pct-day'); if(pctDay){ var nv2=dayPct+'%'; if(pctDay.textContent!==nv2){ pctDay.textContent=nv2; pctDay.className='bar-pct pop'; (function(el){ setTimeout(function(){ el.className='bar-pct'; },170); })(pctDay); } }
       ticks++;
     }catch(e){ err=String(e&&e.message?e.message:e); }
     if(debug){ dbg.style.display='block'; dbg.innerHTML='tick='+ticks+'\nsrc='+timeSrc+' offset='+offsetMs+'ms rtt='+rttMs+'\nscale='+userScale.toFixed(2)+' ox='+ox+' oy='+oy+(err?'\nerr='+err:''); }
@@ -171,3 +175,6 @@
 </script>
 </body>
 </html>
+
+
+

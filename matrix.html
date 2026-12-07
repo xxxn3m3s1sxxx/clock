@@ -12,10 +12,26 @@
   #clock { display:inline-block; white-space:nowrap; }
   .glyph { display:inline-block; vertical-align:top; margin:0 var(--gm,2px); }
   .row { display:block; height:var(--stepY,22px); line-height:0; }
-  .cell { display:inline-block; width:var(--cellW,10px); height:var(--cellH,20px); margin:var(--gapY,1px) var(--gapX,1px); background:#d8d8d8; border-radius:40%; vertical-align:top; }
-  .cell.on { background:#0f0f0f; }
+  .cell { display:inline-block; width:var(--cellW,10px); height:var(--cellH,20px); margin:var(--gapY,1px) var(--gapX,1px); background:#d8d8d8; border-radius:40%; vertical-align:top; position:relative; }
+  .cell::after { content:''; position:absolute; left:0; top:0; right:0; bottom:0; border-radius:inherit; background:#111; opacity:0; transition:opacity 150ms linear; }
+  .cell.on::after { opacity:1; }
   .colon .cell { visibility:hidden; }
   .colon .cell.on { visibility:visible; }
+  .cap {
+    display:block;
+    font-family:"ClockMono","Liberation Mono","Lucida Console","Courier New",monospace;
+    font-weight:700;
+    font-size:calc(var(--fs, 100px) * 0.085);
+    line-height:1.2;
+    color:#8f8f8f;
+    letter-spacing:0.22em;
+    padding-left:0.22em;
+    margin-top:calc(var(--fs, 100px) * 0.0238);
+    text-transform:uppercase;
+    white-space:nowrap;
+    text-align:center;
+    -webkit-font-smoothing:antialiased;
+  }
   #setup { display:none; position:fixed; left:0; bottom:0; right:0; z-index:20; background:#fff; border-top:2px solid #000; font:14px/1.5 monospace; color:#000; padding:8px; text-align:left; white-space:pre-wrap; word-break:break-all; }
   #dbg { display:none; position:fixed; left:0; top:0; z-index:30; background:#fff; border:1px solid #000; font:12px/1.35 monospace; color:#000; padding:4px; text-align:left; white-space:pre; }
 </style>
@@ -23,6 +39,7 @@
 <body>
 <div id="wrap">
   <div id="clock" data-clock="matrix" aria-label="Uhrzeit"></div>
+  <div class="cap" id="cap">&nbsp;</div>
 </div>
 <div id="setup"></div>
 <div id="dbg"></div>
@@ -38,6 +55,12 @@
   function num(name, def){ var m=new RegExp('[?&]'+name+'=(-?[0-9.]+)').exec(qs); if(!m) return def; var v=parseFloat(m[1]); return isFinite(v)?v:def; }
   function flag(name){ return qs.indexOf(name + '=1')>-1 || qs.indexOf(name + '=true')>-1 || /[?&]debug(=1|&|$)/.test(qs) && name==='debug' || /[?&]setup(=1|&|$)/.test(qs) && name==='setup'; }
   var userScale = Math.min(1, Math.max(0.1, num('scale', 1)));
+  var FILL_W = 0.82;   // safe area (Raster-SPEC v1)
+  var FILL_H = 0.66;
+  var OPT_UP = 0.010;  // optische Zentrierung
+  var WD = ['SONNTAG','MONTAG','DIENSTAG','MITTWOCH','DONNERSTAG','FREITAG','SAMSTAG'];
+  var MO = ['JANUAR','FEBRUAR','M\u00c4RZ','APRIL','MAI','JUNI','JULI','AUGUST','SEPTEMBER','OKTOBER','NOVEMBER','DEZEMBER'];
+
   var ox = Math.max(-50, Math.min(50, num('ox', 0)));
   var oy = Math.max(-50, Math.min(50, num('oy', 0)));
   var anchor = /anchor=left/.test(qs) ? 'left' : (/anchor=right/.test(qs) ? 'right' : 'center');
@@ -83,6 +106,7 @@
     ':':['00000','00100','00100','00000','00100','00100','00000']
   };
 
+  var capEl = document.getElementById('cap');
   var glyphs = [];
   function makeGlyph(ch, isColon, parent){
     var g=document.createElement('div');
@@ -132,7 +156,17 @@
     var glyphW0=5*(baseCellW+baseGapX*2);
     var totalW0=8*(glyphW0+baseGm*2);
     var totalH0=7*(baseCellH+baseGapY*2);
-    var k=Math.min((W*0.92)/totalW0,(H*0.70)/totalH0)*userScale;
+    // Basis-Geometrie setzen, Block (Uhr + Caption) messen, dann skalieren
+    wrap.style.transform='none';
+    wrap.style.setProperty('--cellW', baseCellW+'px');
+    wrap.style.setProperty('--cellH', baseCellH+'px');
+    wrap.style.setProperty('--gapX', baseGapX+'px');
+    wrap.style.setProperty('--gapY', baseGapY+'px');
+    wrap.style.setProperty('--gm', baseGm+'px');
+    wrap.style.setProperty('--stepY', (baseCellH+baseGapY*2)+'px');
+    wrap.style.setProperty('--fs', totalH0+'px');
+    var m0=wrap.getBoundingClientRect();
+    var k=Math.min((W*FILL_W)/(m0.width||1),(H*FILL_H)/(m0.height||1))*userScale;
     if(!isFinite(k) || k<=0) k=0.2;
     var cellW=Math.max(2, baseCellW*k);
     var cellH=Math.max(2, baseCellH*k);
@@ -148,11 +182,15 @@
     wrap.style.setProperty('--gm', gm.toFixed(2)+'px');
     wrap.style.setProperty('--stepY', stepY.toFixed(2)+'px');
     wrap.style.setProperty('--rowGap', '0px');
+    wrap.style.setProperty('--fs', (7*stepY).toFixed(2)+'px');
     var glyphW=5*stepX;
     var cw=8*(glyphW+gm*2);
     var chh=7*stepY;
     wrap.style.transform='none';
     var baseRect=wrap.getBoundingClientRect();
+    // Blockgroesse INKL. Caption fuer echte Zentrierung (nicht nur Glyph-Hoehe)
+    cw = baseRect.width || cw;
+    chh = baseRect.height || chh;
     var baseLeft=baseRect.left;
     var baseTop=baseRect.top;
     var desiredLeft=(W-cw)/2;
@@ -169,6 +207,7 @@
     else vshift = desiredTop - baseTop;
     shift += (W*ox)/100;
     vshift += (H*oy)/100;
+    vshift -= H*OPT_UP;
     wrap.style.transform='translate(' + shift.toFixed(1) + 'px,' + vshift.toFixed(1) + 'px)';
     wrap.style.transformOrigin='center center';
     if(setup) renderSetup();
@@ -197,6 +236,7 @@
       setGlyph(0,s.charAt(0)); setGlyph(1,s.charAt(1));
       setGlyph(3,s.charAt(2)); setGlyph(4,s.charAt(3));
       setGlyph(6,s.charAt(4)); setGlyph(7,s.charAt(5));
+      if(capEl) capEl.textContent = WD[d.getDay()] + ', ' + d.getDate() + '. ' + MO[d.getMonth()] + ' ' + d.getFullYear();
       ticks++;
     }catch(e){ err=String(e&&e.message?e.message:e); }
     if(debug){ dbg.style.display='block'; dbg.innerHTML='tick='+ticks+'\nsrc='+timeSrc+' offset='+offsetMs+'ms rtt='+rttMs+'\nscale='+userScale.toFixed(2)+' ox='+ox+' oy='+oy+(err?'\nerr='+err:''); }

@@ -9,28 +9,43 @@
   @font-face { font-family:"ClockMono"; src:url("fonts/roboto-mono-700.woff2") format("woff2"); font-weight:700; font-style:normal; font-display:block; }
   html, body { margin:0; padding:0; width:100%; height:100%; background:#fff; overflow:hidden; }
   body { text-align:center; line-height:100vh; }
-  #wrap { display:inline-block; vertical-align:middle; line-height:0; font-family:"ClockMono","Liberation Mono","Lucida Console","Courier New",monospace; color:#0f0f0f; }
+  #wrap { display:inline-block; vertical-align:middle; line-height:0; font-family:"ClockMono","Liberation Mono","Lucida Console","Courier New",monospace; color:#111; }
   #clock { display:inline-block; white-space:nowrap; font-size:100px; line-height:1; }
   .rowline { display:block; white-space:nowrap; line-height:0; }
   .rowline + .rowline { margin-top:0.08em; }
   .row-sec { opacity:0.92; }
   .card { display:inline-block; position:relative; width:0.72em; height:1.38em; margin:0 0.03em; vertical-align:top; perspective:500px; }
-  .card-inner { position:absolute; left:0; top:0; right:0; bottom:0; border-radius:0.06em; background:#f2f2f2; box-shadow:0 0 0 2px #cfcfcf; overflow:hidden; }
-  .face { position:absolute; left:0; right:0; height:50%; overflow:hidden; background:#f7f7f7; }
+  .card-inner { position:absolute; left:0; top:0; right:0; bottom:0; border-radius:0.06em; background:transparent; box-shadow:none; overflow:hidden; }
+  .face { position:absolute; left:0; right:0; height:50%; overflow:hidden; background:transparent; }
   .face span { position:absolute; left:0; right:0; height:2em; line-height:1.38em; font-size:1em; font-weight:700; text-align:center; color:#111; }
-  .top { top:0; border-bottom:2px solid #c8c8c8; }
+  .top { top:0; border-bottom:none; }
   .top span { top:0; }
   .bottom { bottom:0; top:50%; }
   .bottom span { bottom:0; }
-  .hinge { position:absolute; left:0; right:0; top:50%; height:3px; margin-top:-1px; background:#bdbdbd; z-index:5; }
-  .flip-top, .flip-bottom { position:absolute; left:0; right:0; height:50%; overflow:hidden; backface-visibility:hidden; -webkit-backface-visibility:hidden; display:none; z-index:6; background:#f7f7f7; }
-  .flip-top { top:0; transform-origin:center bottom; border-bottom:2px solid #c8c8c8; }
+  .hinge { position:absolute; left:0; right:0; top:50%; height:3px; margin-top:-1px; background:transparent; z-index:5; }
+  .flip-top, .flip-bottom { position:absolute; left:0; right:0; height:50%; overflow:hidden; backface-visibility:hidden; -webkit-backface-visibility:hidden; display:none; z-index:6; background:transparent; }
+  .flip-top { top:0; transform-origin:center bottom; border-bottom:none; }
   .flip-bottom { bottom:0; top:50%; transform-origin:center top; transform:rotateX(90deg); }
   .flip-top span, .flip-bottom span { position:absolute; left:0; right:0; height:2em; line-height:1.38em; font-size:1em; font-weight:700; text-align:center; color:#111; }
   .flip-top span { top:0; }
   .flip-bottom span { bottom:0; }
   .flipping .flip-top, .flipping .flip-bottom { display:block; }
   .colon { display:inline-block; width:0.20em; height:1.38em; line-height:1.38em; vertical-align:top; font-size:1em; font-weight:700; color:#111; margin:0 0.0em; }
+  .cap {
+    display:block;
+    font-family:"ClockMono","Liberation Mono","Lucida Console","Courier New",monospace;
+    font-weight:700;
+    font-size:calc(var(--fs, 100px) * 0.085);
+    line-height:1.2;
+    color:#8f8f8f;
+    letter-spacing:0.22em;
+    padding-left:0.22em;
+    margin-top:calc(var(--fs, 100px) * 0.0238);
+    text-transform:uppercase;
+    white-space:nowrap;
+    text-align:center;
+    -webkit-font-smoothing:antialiased;
+  }
   #setup { display:none; position:fixed; left:0; bottom:0; right:0; z-index:20; background:#fff; border-top:2px solid #000; font:14px/1.5 monospace; color:#000; padding:8px; text-align:left; white-space:pre-wrap; word-break:break-all; }
   #dbg { display:none; position:fixed; left:0; top:0; z-index:30; background:#fff; border:1px solid #000; font:12px/1.35 monospace; color:#000; padding:4px; text-align:left; white-space:pre; }
 </style>
@@ -49,6 +64,7 @@
       <div class="card" data-pos="5"></div>
     </div>
   </div>
+  <div class="cap" id="cap">&nbsp;</div>
 </div>
 <div id="setup"></div>
 <div id="dbg"></div>
@@ -64,6 +80,12 @@
   var ticks=0, err='';
   function num(name,def){ var m=new RegExp('[?&]'+name+'=(-?[0-9.]+)').exec(qs); if(!m) return def; var v=parseFloat(m[1]); return isFinite(v)?v:def; }
   var userScale=Math.min(1,Math.max(0.1,num('scale',1)));
+  var FILL_W = 0.82;   // safe area (Raster-SPEC v1)
+  var FILL_H = 0.66;
+  var OPT_UP = 0.035;  // optische Zentrierung (Ink-Bbox-Mitte, Pixel-Gate)
+  var WD = ['SONNTAG','MONTAG','DIENSTAG','MITTWOCH','DONNERSTAG','FREITAG','SAMSTAG'];
+  var MO = ['JANUAR','FEBRUAR','M\u00c4RZ','APRIL','MAI','JUNI','JULI','AUGUST','SEPTEMBER','OKTOBER','NOVEMBER','DEZEMBER'];
+
   var ox=Math.max(-50,Math.min(50,num('ox',0)));
   var oy=Math.max(-50,Math.min(50,num('oy',0)));
   var anchor=/anchor=left/.test(qs)?'left':(/anchor=right/.test(qs)?'right':'center');
@@ -72,6 +94,7 @@
   var debug=/[?&]debug=1(&|$)/.test(qs);
   var useLocalOnly=/src=local/.test(qs);
   var offsetMs=0, timeSrc=useLocalOnly?'local':'github?', rttMs=-1, shownMs=0;
+  var capEl=document.getElementById('cap');
   var cards=[];
   var lastStr='------';
   var animMs=260; // perf-safe: single short flip per changed digit, transform/opacity only
@@ -127,28 +150,30 @@
     card.flipTop.style.display='none'; card.flipBottom.style.display='none'; card.el.className='card';
     card.flipTop.style.transform='rotateX(0deg)'; card.flipBottom.style.transform='rotateX(90deg)';
   }
-  function animateTo(card, next){
+  function animateTo(card, next, delay){
     if(card.anim && card.anim.cancel) { try{ card.anim.cancel(); }catch(e){} }
     var prev=card.cur;
     if(prev===next){ return; }
     card.el.className='card flipping';
-    card.top.innerHTML=next; // revealed under top flap
-    card.bottom.innerHTML=prev; // old bottom visible until bottom flap lands
+    // Karten sind transparent (Raster: keine Rahmen/Karten). Phase 1: Faces zeigen prev,
+    // damit Flap-Text und Face-Text deckungsgleich sind -> kein Doppel-Glyph.
+    card.top.innerHTML=prev;
+    card.bottom.innerHTML=prev;
     card.flipTopText.innerHTML=prev;
     card.flipBottomText.innerHTML=next;
     card.flipTop.style.display='block'; card.flipBottom.style.display='block';
     card.flipTop.style.transform='rotateX(0deg)';
     card.flipBottom.style.transform='rotateX(90deg)';
 
-    // Perf-safe: two small JS-driven transforms via requestAnimationFrame, no layout props.
-    var start=null; var half=animMs/2; var done=false;
+    // Perf-safe: nur rotateX-Transforms, event-driven je Sekundenwechsel, kein Dauer-Loop.
+    var start=null; var half=animMs/2; var done=false; var to=null;
     function finish(){
       if(done) return; done=true;
       card.top.innerHTML=next; card.bottom.innerHTML=next; card.cur=next;
       card.flipTop.style.display='none'; card.flipBottom.style.display='none';
       card.el.className='card'; card.anim=null;
     }
-    var animObj={cancel:function(){ done=true; card.anim=null; }};
+    var animObj={cancel:function(){ done=true; card.anim=null; if(to){ clearTimeout(to); to=null; } }};
     card.anim=animObj;
     function step(ts){
       if(done || card.anim!==animObj) return;
@@ -160,6 +185,8 @@
         card.flipBottom.style.transform='rotateX(90deg)';
       } else if(p<=animMs){
         var b=((p-half)/half)*90; // 0..90
+        // Umschaltpunkt: beide Flaps kantenstehend -> Face-Wechsel unsichtbar
+        if(card.top.innerHTML!==next){ card.top.innerHTML=next; card.bottom.innerHTML=next; }
         card.flipTop.style.transform='rotateX(-90deg)';
         card.flipBottom.style.transform='rotateX('+(90-b).toFixed(1)+'deg)';
       } else {
@@ -169,7 +196,8 @@
       }
       requestAnimationFrame(step);
     }
-    requestAnimationFrame(step);
+    function begin(){ to=null; if(done || card.anim!==animObj) return; requestAnimationFrame(step); }
+    if(delay && delay>0){ to=setTimeout(begin, delay); } else { begin(); }
   }
 
   function fit(){
@@ -178,7 +206,7 @@
     wrap.style.transformOrigin='center center';
     var r=wrap.getBoundingClientRect ? wrap.getBoundingClientRect() : {width:wrap.offsetWidth||1,height:wrap.offsetHeight||1};
     var cw0=r.width||1, chh0=r.height||1;
-    var k=Math.min((W*0.90)/cw0,(H*0.86)/chh0)*userScale;
+    var k=Math.min((W*FILL_W)/cw0,(H*FILL_H)/chh0)*userScale;
     var s=Math.max(0.2,k);
     // set font-size via transform scale only? easier keep transform scale for centering consistency.
     var cw=cw0*s, chh=chh0*s;
@@ -194,6 +222,7 @@
     else if(vanchor==='bottom') vshift=(H-chh-H*0.02)-baseTop;
     else vshift=desiredTop-baseTop;
     shift += (W*ox)/100; vshift += (H*oy)/100;
+    vshift -= H*OPT_UP;
     wrap.style.transform='translate(' + shift.toFixed(1) + 'px,' + vshift.toFixed(1) + 'px) scale(' + s.toFixed(4) + ')';
     if(setup) renderSetup();
   }
@@ -216,9 +245,10 @@
       var str=p2(hh)+p2(mm)+p2(ss);
       for(var i=0;i<6;i++){
         var ch=str.charAt(i);
-        if(lastStr.charAt(i)!==ch){ animateTo(cards[i], ch); }
+        if(lastStr.charAt(i)!==ch){ animateTo(cards[i], ch, i*22); }
       }
       lastStr=str;
+      if(capEl) capEl.textContent = WD[d.getDay()] + ', ' + d.getDate() + '. ' + MO[d.getMonth()] + ' ' + d.getFullYear();
       ticks++;
     }catch(e){ err=String(e&&e.message?e.message:e); }
     if(debug){ dbg.style.display='block'; dbg.innerHTML='tick='+ticks+'\nsrc='+timeSrc+' offset='+offsetMs+'ms rtt='+rttMs+'\nscale='+userScale.toFixed(2)+' ox='+ox+' oy='+oy+(err?'\nerr='+err:''); }

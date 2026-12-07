@@ -9,15 +9,32 @@
   @font-face { font-family:"ClockMono"; src:url("fonts/roboto-mono-700.woff2") format("woff2"); font-weight:700; font-style:normal; font-display:block; }
   html, body { margin:0; padding:0; width:100%; height:100%; background:#fff; overflow:hidden; }
   body { text-align:center; line-height:100vh; }
-  #wrap { display:inline-block; vertical-align:middle; line-height:0; font-family:"ClockMono","Liberation Mono","Lucida Console","Courier New",monospace; color:#0f0f0f; }
+  #wrap { display:inline-block; vertical-align:middle; line-height:0; font-family:"ClockMono","Liberation Mono","Lucida Console","Courier New",monospace; color:#111; }
   #panel { display:inline-block; text-align:center; }
-  #time { font-size:15vmin; line-height:1; font-weight:700; letter-spacing:0.02em; white-space:nowrap; margin-bottom:3.2vmin; }
+  #time { font-size:15vmin; line-height:1; font-weight:700; letter-spacing:-0.022em; margin-right:-0.022em; white-space:nowrap; margin-bottom:3.2vmin; color:#111; }
   .bars { display:inline-block; white-space:nowrap; }
   .col { display:inline-block; width:26vmin; margin:0 3.6vmin; vertical-align:bottom; }
   .track { width:100%; height:42vmin; background:#ececec; border-radius:1.4vmin; overflow:hidden; position:relative; }
-  .fill { position:absolute; left:0; right:0; bottom:0; top:0; background:#0f0f0f; transform-origin:center bottom; transform:scaleY(0); will-change:transform; }
-  .val { margin-top:1.4vmin; font-size:3vmin; line-height:1.1; color:#222; }
-  .lab { margin-top:0.5vmin; font-size:2vmin; line-height:1.1; color:#666; letter-spacing:0.08em; }
+  .fill { position:absolute; left:0; right:0; bottom:0; top:0; background:#111; transform-origin:center bottom; transform:scaleY(0); will-change:transform; transition:transform 420ms cubic-bezier(0.22,1,0.36,1); }
+  .col:nth-child(2) .fill { transition-delay:45ms; }
+  .col:nth-child(3) .fill { transition-delay:90ms; }
+  .val { margin-top:1.4vmin; font-size:3vmin; line-height:1.1; color:#111; }
+  .lab { margin-top:0.5vmin; font-size:2vmin; line-height:1.1; color:#8f8f8f; letter-spacing:0.22em; }
+  .cap {
+    display:block;
+    font-family:"ClockMono","Liberation Mono","Lucida Console","Courier New",monospace;
+    font-weight:700;
+    font-size:calc(var(--fs, 15vmin) * 0.085);
+    line-height:1.2;
+    color:#8f8f8f;
+    letter-spacing:0.22em;
+    padding-left:0.22em;
+    margin-top:calc(var(--fs, 15vmin) * 0.0238);
+    text-transform:uppercase;
+    white-space:nowrap;
+    text-align:center;
+    -webkit-font-smoothing:antialiased;
+  }
   #setup { display:none; position:fixed; left:0; bottom:0; right:0; z-index:20; background:#fff; border-top:2px solid #000; font:14px/1.5 monospace; color:#000; padding:8px; text-align:left; white-space:pre-wrap; word-break:break-all; }
   #dbg { display:none; position:fixed; left:0; top:0; z-index:30; background:#fff; border:1px solid #000; font:12px/1.35 monospace; color:#000; padding:4px; text-align:left; white-space:pre; }
 </style>
@@ -32,6 +49,7 @@
       <div class="col"><div class="track"><div id="bar-s" class="fill"></div></div><div id="val-s" class="val">00</div><div class="lab">SEKUNDEN</div></div>
     </div>
   </div>
+  <div class="cap" id="cap">&nbsp;</div>
 </div>
 <div id="setup"></div>
 <div id="dbg"></div>
@@ -40,6 +58,7 @@
 (function(){
   "use strict";
   var wrap=document.getElementById('wrap');
+  var capEl=document.getElementById('cap');
   var timeEl=document.getElementById('time');
   var barH=document.getElementById('bar-h'), barM=document.getElementById('bar-m'), barS=document.getElementById('bar-s');
   var valH=document.getElementById('val-h'), valM=document.getElementById('val-m'), valS=document.getElementById('val-s');
@@ -49,6 +68,12 @@
   var ticks=0, err='';
   function num(name,def){ var m=new RegExp('[?&]'+name+'=(-?[0-9.]+)').exec(qs); if(!m) return def; var v=parseFloat(m[1]); return isFinite(v)?v:def; }
   var userScale=Math.min(1,Math.max(0.1,num('scale',1)));
+  var FILL_W = 0.82;   // safe area (Raster-SPEC v1)
+  var FILL_H = 0.66;
+  var OPT_UP = 0.010;  // optische Zentrierung
+  var WD = ['SONNTAG','MONTAG','DIENSTAG','MITTWOCH','DONNERSTAG','FREITAG','SAMSTAG'];
+  var MO = ['JANUAR','FEBRUAR','M\u00c4RZ','APRIL','MAI','JUNI','JULI','AUGUST','SEPTEMBER','OKTOBER','NOVEMBER','DEZEMBER'];
+
   var ox=Math.max(-50,Math.min(50,num('ox',0)));
   var oy=Math.max(-50,Math.min(50,num('oy',0)));
   var anchor=/anchor=left/.test(qs)?'left':(/anchor=right/.test(qs)?'right':'center');
@@ -86,7 +111,7 @@
     wrap.style.transformOrigin='center center';
     var r=wrap.getBoundingClientRect ? wrap.getBoundingClientRect() : {width:wrap.offsetWidth||1,height:wrap.offsetHeight||1};
     var cw0=r.width||1, chh0=r.height||1;
-    var k=Math.min((W*0.92)/cw0,(H*0.88)/chh0)*userScale;
+    var k=Math.min((W*FILL_W)/cw0,(H*FILL_H)/chh0)*userScale;
     var s=Math.max(0.2,k);
     var cw=cw0*s, chh=chh0*s;
     wrap.style.transform='scale(' + s.toFixed(4) + ')';
@@ -101,6 +126,7 @@
     else if(vanchor==='bottom') vshift=(H-chh-H*0.02)-baseTop;
     else vshift=desiredTop-baseTop;
     shift += (W*ox)/100; vshift += (H*oy)/100;
+    vshift -= H*OPT_UP;
     wrap.style.transform='translate(' + shift.toFixed(1) + 'px,' + vshift.toFixed(1) + 'px) scale(' + s.toFixed(4) + ')';
     if(setup) renderSetup();
   }
@@ -125,6 +151,7 @@
       barH.style.transform='scaleY('+(hh/24)+')';
       barM.style.transform='scaleY('+(mm/60)+')';
       barS.style.transform='scaleY('+(ss/60)+')';
+      if(capEl) capEl.textContent = WD[d.getDay()] + ', ' + d.getDate() + '. ' + MO[d.getMonth()] + ' ' + d.getFullYear();
       ticks++;
     }catch(e){ err=String(e&&e.message?e.message:e); }
     if(debug){ dbg.style.display='block'; dbg.innerHTML='tick='+ticks+'\nsrc='+timeSrc+' offset='+offsetMs+'ms rtt='+rttMs+'\nscale='+userScale.toFixed(2)+' ox='+ox+' oy='+oy+(err?'\nerr='+err:''); }

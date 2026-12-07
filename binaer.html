@@ -12,21 +12,23 @@
   #wrap{display:inline-block;vertical-align:middle;line-height:0;position:relative;white-space:nowrap;-webkit-user-select:none;user-select:none}
   .col{display:inline-block;vertical-align:bottom;margin:0 0.35em}
   .bit{width:1.25em;height:1.25em;margin:0.22em 0;border-radius:0.18em;background:#d8d8d8;position:relative}
-  .bit.on{background:#0f0f0f}
+  .bit.on{background:#111}
   .bit .v{position:absolute;left:0;top:0;right:0;bottom:0;line-height:1.25em;font-family:"ClockMono","Liberation Mono","Courier New",monospace;font-size:0.42em;font-weight:700;color:#fff;text-align:center;opacity:0}
   .bit.on .v{opacity:1}
   .bit.off .v{color:#888;opacity:0.55}
-  .lbl{font-family:"ClockMono","Liberation Mono","Courier New",monospace;font-size:0.58em;line-height:1.2em;color:#0f0f0f;margin-top:0.2em;text-align:center}
+  .lbl{font-family:"ClockMono","Liberation Mono","Courier New",monospace;font-size:0.58em;line-height:1.2em;color:#111;margin-top:0.2em;text-align:center}
   .gap{display:inline-block;width:0.45em;vertical-align:bottom}
-  #dec{font-family:"ClockMono","Liberation Mono","Courier New",monospace;font-size:0.95em;line-height:1.2em;color:#0f0f0f;margin-top:0.45em;text-align:center}
+  #dec{font-family:"ClockMono","Liberation Mono","Courier New",monospace;font-size:0.95em;line-height:1.2em;color:#111;margin-top:0.45em;text-align:center}
   #setup{display:none;position:fixed;left:0;bottom:0;right:0;z-index:20;background:#fff;border-top:2px solid #000;font:14px/1.5 monospace;color:#000;padding:8px;text-align:left;white-space:pre-wrap;word-break:break-all;line-height:1.5}
   #dbg{display:none;position:fixed;left:0;top:0;z-index:30;background:#fff;border:1px solid #000;font:12px/1.35 monospace;color:#000;padding:4px;text-align:left;white-space:pre;line-height:1.35}
+.cap{display:block;font-family:"ClockMono","Liberation Mono","Courier New",monospace;font-weight:700;font-size:0.55em;line-height:1.2;color:#8f8f8f;letter-spacing:0.22em;padding-left:0.22em;margin-top:0.5em;text-transform:uppercase;white-space:nowrap;text-align:center;-webkit-font-smoothing:antialiased;}
 </style>
 </head>
 <body>
 <div id="wrap" data-clock="binaer">
   <div id="cols"></div>
   <div id="dec">00:00:00</div>
+<div class="cap" id="cap">&nbsp;</div>
 </div>
 <div id="setup"></div>
 <div id="dbg"></div>
@@ -37,13 +39,14 @@
   var wrap=document.getElementById('wrap');
   var colsEl=document.getElementById('cols');
   var dec=document.getElementById('dec');
+  var capEl=document.getElementById('cap');
   var setupBox=document.getElementById('setup');
   var dbg=document.getElementById('dbg');
   var qs=window.location.search||'';
   var ticks=0, err='';
   function num(name,def){var m=new RegExp('[?&]'+name+'=(-?[0-9.]+)').exec(qs); if(!m) return def; var v=parseFloat(m[1]); return isFinite(v)?v:def;}
   function flag(name){return new RegExp('[?&]'+name+'(=1|=true|&|$)').test(qs);}
-  var FILL_W=0.90,FILL_H=0.90,userScale=Math.min(1,Math.max(0.1,num('scale',1)));
+  var FILL_W=0.82,FILL_H=0.58,OPT_UP=0.010,userScale=Math.min(1,Math.max(0.1,num('scale',1)));
   var ox=Math.max(-50,Math.min(50,num('ox',0))), oy=Math.max(-50,Math.min(50,num('oy',0)));
   var anchor=/[?&]anchor=left/.test(qs)?'left':(/[?&]anchor=right/.test(qs)?'right':'center');
   var vanchor=/[?&]vanchor=top/.test(qs)?'top':(/[?&]vanchor=bottom/.test(qs)?'bottom':'middle');
@@ -54,6 +57,9 @@
   function vw(){return window.innerWidth||document.documentElement.clientWidth||800;}
   function vh(){return window.innerHeight||document.documentElement.clientHeight||600;}
   function p2(n){return (n<10?'0':'')+n;}
+  var WD=['SONNTAG','MONTAG','DIENSTAG','MITTWOCH','DONNERSTAG','FREITAG','SAMSTAG'];
+  var MO=['JANUAR','FEBRUAR','MÄRZ','APRIL','MAI','JUNI','JULI','AUGUST','SEPTEMBER','OKTOBER','NOVEMBER','DEZEMBER'];
+  function formatDate(d){ return WD[d.getDay()]+', '+d.getDate()+'. '+MO[d.getMonth()]+' '+d.getFullYear(); }
 
   var weights=[8,4,2,1];
   var labels=['H','H','M','M','S','S'];
@@ -81,7 +87,9 @@
       var w=weights[r];
       var active=(val&w)===w;
       var possible=w<=cols[c].max;
-      cols[c].bits[r].className='bit '+(active?'on':'off')+(possible?'':' dim');
+      var cls='bit '+(active?'on':'off')+(possible?'':' dim');
+      if(cols[c].bits[r].className.indexOf((active?'on':'off'))===-1 && cols[c].bits[r].className.indexOf('bit')>-1){ cls+=' pop'; (function(el){ setTimeout(function(){ el.className=el.className.replace(' pop',''); },150); })(cols[c].bits[r]); }
+      cols[c].bits[r].className=cls;
       cols[c].bits[r].style.opacity = possible ? '' : '0.30';
     }
   }
@@ -90,6 +98,7 @@
     var vals=[Math.floor(h/10),h%10,Math.floor(m/10),m%10,Math.floor(s/10),s%10];
     for(var i=0;i<6;i++) setCol(i,vals[i]);
     dec.innerHTML=p2(h)+':'+p2(m)+':'+p2(s);
+    if(capEl) capEl.textContent=formatDate(d);
   }
   function dim(el){ var r=el.getBoundingClientRect?el.getBoundingClientRect():null; if(r&&r.width>0) return {w:r.width,h:r.height}; return {w:el.offsetWidth||0,h:el.offsetHeight||0}; }
   function fit(){
@@ -102,7 +111,7 @@
     wrap.style.fontSize=fpx.toFixed(2)+'px';
     var d2=dim(wrap), cw=d2.w, chh=d2.h;
     var shift=0; if(anchor==='left') shift=-(W-cw)/2+(W*0.025); else if(anchor==='right') shift=(W-cw)/2-(W*0.025); shift+=(W*ox)/100;
-    var vshift=0; if(vanchor==='top') vshift=-(H-chh)/2+(H*0.02); else if(vanchor==='bottom') vshift=(H-chh)/2-(H*0.02); vshift+=(H*oy)/100;
+    var vshift=0; if(vanchor==='top') vshift=-(H-chh)/2+(H*0.02); else if(vanchor==='bottom') vshift=(H-chh)/2-(H*0.02); vshift+=(H*oy)/100; vshift-=H*0.010;
     wrap.style.left=shift.toFixed(1)+'px'; wrap.style.top=vshift.toFixed(1)+'px';
     if(setup) renderSetup();
   }

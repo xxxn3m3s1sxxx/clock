@@ -14,263 +14,268 @@
     font-display: block;
   }
   html, body {
-    margin: 0;
-    padding: 0;
-    width: 100%;
-    height: 100%;
-    background: #ffffff;
-    overflow: hidden;
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: #fff; overflow: hidden;
   }
-  body { text-align: center; }
-  #c {
+  body { text-align: center; line-height: 100vh; }
+  #wrap {
     display: inline-block;
-    position: relative;
-    vertical-align: top;
-    margin: 0;
-    padding: 0;
+    vertical-align: middle;
+    line-height: 1;
     text-align: center;
-    line-height: 100vh;
-    color: #0f0f0f;
+    color: #111;
     font-family: "ClockMono", "Liberation Mono", "Lucida Console", "Courier New", monospace;
     font-weight: 700;
     font-feature-settings: "zero" 0;
     -webkit-font-feature-settings: "zero" 0;
-    font-size: 120px;
-    font-size: 22vh;
+    -webkit-font-smoothing: antialiased;
+    font-size: 100px;
     white-space: nowrap;
-    -webkit-user-select: none;
-    user-select: none;
+    -webkit-user-select: none; user-select: none;
   }
-  #setup {
-    display: none;
-    position: fixed; left: 0; bottom: 0; right: 0; z-index: 20;
-    background: #fff; border-top: 2px solid #000;
-    font: 14px/1.5 monospace; color: #000; padding: 8px; text-align: left;
-    white-space: pre-wrap; word-break: break-all;
+  #c { display: block; letter-spacing: -0.022em; margin-right: -0.022em; }
+  .cap {
+    display: block;
+    font-size: 0.085em;
+    line-height: 1.2;
+    color: #8f8f8f;
+    letter-spacing: 0.22em;
+    padding-left: 0.22em;
+    margin-top: 0.28em;
+    text-transform: uppercase;
+    white-space: nowrap;
   }
-  #dbg {
-    display: none;
-    position: fixed; left: 0; top: 0; z-index: 30;
-    background: #fff; border: 1px solid #000;
-    font: 12px/1.35 monospace; color: #000; padding: 4px; text-align: left; white-space: pre;
-  }
+  #setup { display:none; position:fixed; left:0; bottom:0; right:0; z-index:20; background:#fff; border-top:2px solid #000; font:14px/1.5 monospace; color:#000; padding:8px; text-align:left; white-space:pre-wrap; word-break:break-all; }
+  #dbg { display:none; position:fixed; left:0; top:0; z-index:30; background:#fff; border:1px solid #000; font:12px/1.35 monospace; color:#000; padding:4px; text-align:left; white-space:pre; }
 </style>
 </head>
 <body>
-<div id="c">00:00:00</div>
+<div id="wrap"><span id="c">00:00:00</span><span class="cap" id="cap">&nbsp;</span></div>
 <div id="setup"></div>
 <div id="dbg"></div>
-<noscript><div style="position:fixed;left:0;top:0;background:#c00;color:#fff;font:16px monospace;padding:6px">JS AUS</div></noscript>
 <script>
 (function () {
   "use strict";
-
-  var clock = document.getElementById('c');
+  var wrap = document.getElementById('wrap');
+  var clockEl = document.getElementById('c');
+  var capEl = document.getElementById('cap');
   var setupBox = document.getElementById('setup');
   var dbg = document.getElementById('dbg');
   var qs = window.location.search || '';
   var ticks = 0;
   var err = '';
+  var WD = ['SONNTAG','MONTAG','DIENSTAG','MITTWOCH','DONNERSTAG','FREITAG','SAMSTAG'];
+  var MO = ['JANUAR','FEBRUAR','M\u00c4RZ','APRIL','MAI','JUNI','JULI','AUGUST','SEPTEMBER','OKTOBER','NOVEMBER','DEZEMBER'];
 
-  function num(name, def) {
-    var m = new RegExp('[?&]' + name + '=(-?[0-9.]+)').exec(qs);
+  function readParam(name, def) {
+    var re = new RegExp('[?&]' + name + '=([^&]*)');
+    var m = re.exec(qs);
     if (!m) return def;
-    var v = parseFloat(m[1]);
+    try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; }
+  }
+  function hasFlag(name) {
+    return new RegExp('[?&]' + name + '(=1|=true|&|$)').test(qs);
+  }
+  function numParam(name, def) {
+    var v = parseFloat(readParam(name, String(def)));
     return isFinite(v) ? v : def;
   }
-  function flag(name) { return qs.indexOf(name + '=') > -1 || qs.indexOf(name) > -1; }
 
-  // ?scale=0.1..6   size factor (default 1)
-  // ?anchor=left|center|right   horizontal anchoring (default center)
-  // ?vanchor=top|middle|bottom  vertical anchoring (default middle)
-  // ?ox=-50..50     extra horizontal shift in % of viewport width
-  // ?oy=-50..50     extra vertical shift in % of viewport height
-  // ?setup=1        on-screen tuning overlay (arrows, +/-, and shows the final URL)
-  var FILL_W = 0.85;
-  var FILL_H = 0.80;
-  var userScale = Math.min(1, Math.max(0.1, num('scale', 1)));
-  var ox = Math.max(-50, Math.min(50, num('ox', 0)));
-  var oy = Math.max(-50, Math.min(50, num('oy', 0)));
-  var anchor = /anchor=left/.test(qs) ? 'left' : (/anchor=right/.test(qs) ? 'right' : 'center');
-  var vanchor = /vanchor=top/.test(qs) ? 'top' : (/vanchor=bottom/.test(qs) ? 'bottom' : 'middle');
-  var setup = flag('setup');
-  var debug = flag('debug');
+  var anchor = readParam('anchor', 'center');
+  var vanchor = readParam('vanchor', 'middle');
+  var ox = Math.max(-50, Math.min(50, numParam('ox', 0)));
+  var oy = Math.max(-50, Math.min(50, numParam('oy', 0)));
+  var userScale = Math.min(1, Math.max(0.1, numParam('scale', 1)));
+  var showSetup = hasFlag('setup');
+  var debug = hasFlag('debug');
+  var useLocalOnly = readParam('src', '') === 'local';
 
-  // --- time source -------------------------------------------------------
-  // Default: server time of the hosting page (github.io sends an HTTP `Date`
-  // header). ?src=local forces the device clock.
-  var useLocalOnly = /src=local/.test(qs);
+  var FILL_W = 0.72;
+  var FILL_H = 0.58;
+  var OPT_UP = 0.010;
+  var fontReady = false;
   var offsetMs = 0;
   var timeSrc = useLocalOnly ? 'local' : 'github?';
   var rttMs = -1;
-  var shownMs = 0;
+  var lastShownMs = 0;
 
-  function serverNow() {
-    var t = (new Date()).getTime() + offsetMs;
-    if (t > shownMs) shownMs = t; // monotonic: never jump backwards
-    return new Date(shownMs);
+  function vw() { return window.innerWidth || document.documentElement.clientWidth || document.body.clientWidth || 800; }
+  function vh() { return window.innerHeight || document.documentElement.clientHeight || document.body.clientHeight || 600; }
+  function p2(n) { return (n < 10 ? '0' : '') + n; }
+
+  function formatClock(d) { return p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds()); }
+  function formatDate(d) { return WD[d.getDay()] + ', ' + d.getDate() + '. ' + MO[d.getMonth()] + ' ' + d.getFullYear(); }
+
+  function parseHeaderDate(header) {
+    if (!header) return null;
+    var parts = header.split(' ');
+    if (parts.length < 5) return null;
+    var months = { Jan:0, Feb:1, Mar:2, Apr:3, May:4, Jun:5, Jul:6, Aug:7, Sep:8, Oct:9, Nov:10, Dec:11 };
+    var mon = months[parts[2]];
+    var day = parseInt(parts[1], 10);
+    var year = parseInt(parts[3], 10);
+    var tm = parts[4].split(':');
+    if (mon === undefined || !tm || tm.length < 3) return null;
+    var sec = parseInt(tm[2], 10);
+    return Date.UTC(year, mon, day, parseInt(tm[0],10), parseInt(tm[1],10), sec) + ((sec - parseInt(tm[2],10)) * 1000);
+  }
+
+  function githubTime(url, cb) {
+    var xhr;
+    try { xhr = new XMLHttpRequest(); } catch (e) { cb(null); return; }
+    var t0 = (new Date()).getTime();
+    xhr.open('HEAD', url, true);
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 2 && xhr.readyState !== 4) return;
+      var t1 = (new Date()).getTime();
+      var h = xhr.getResponseHeader('Date');
+      if (!h) return;
+      var ms = parseHeaderDate(h);
+      xhr.onreadystatechange = null;
+      try { xhr.abort(); } catch (e2) {}
+      if (ms === null) cb(null); else cb({ ms: ms, rtt: t1 - t0 });
+    };
+    xhr.onerror = function () { cb(null); };
+    try { xhr.send(null); } catch (e3) { cb(null); }
   }
 
   function syncTime() {
-    if (useLocalOnly) return;
-    try {
-      var t0 = (new Date()).getTime();
-      var xhr = new XMLHttpRequest();
-      xhr.open('HEAD', location.pathname + '?_ts=' + t0, true);
-      xhr.onreadystatechange = function () {
-        if (xhr.readyState !== 2) return; // HEADERS_RECEIVED
-        var t1 = (new Date()).getTime();
-        var hdr = null;
-        try { hdr = xhr.getResponseHeader('Date'); } catch (e) {}
-        try { xhr.abort(); } catch (e) {}
-        if (!hdr) { timeSrc = 'local (kein Date-Header)'; return; }
-        var srv = Date.parse(hdr);
-        if (isNaN(srv)) { timeSrc = 'local (Date unlesbar)'; return; }
-        rttMs = t1 - t0;
-        // the Date header is truncated to whole seconds => use the middle
-        offsetMs = srv + Math.round(rttMs / 2) + 500 - t1;
-        timeSrc = 'github';
-      };
-      xhr.send(null);
-    } catch (e) {
-      timeSrc = 'local (XHR-Fehler)';
-    }
+    if (useLocalOnly) { timeSrc = 'local'; offsetMs = 0; rttMs = -1; return; }
+    githubTime('https://xxxn3m3s1sxxx.github.io/clock/', function (a) {
+      var pick = a;
+      if (!pick) { githubTime(window.location.href, function (b) { applySync(b); }); return; }
+      applySync(pick);
+    });
   }
 
-  function vw() { return window.innerWidth || document.documentElement.clientWidth || 800; }
-  function vh() { return window.innerHeight || document.documentElement.clientHeight || 600; }
-  function p2(n) { return (n < 10 ? '0' : '') + n; }
+  function applySync(pick) {
+    if (!pick || !isFinite(pick.ms)) { timeSrc = 'local'; offsetMs = 0; rttMs = -1; return; }
+    offsetMs = pick.ms - (new Date()).getTime();
+    rttMs = pick.rtt;
+    timeSrc = 'github';
+  }
 
-  function dim(el) {
-    var r = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
-    if (r && r.width > 0) return { w: r.width, h: r.height };
-    return { w: el.offsetWidth || 0, h: el.offsetHeight || 0 };
+  function activeMs() { return (new Date()).getTime() + offsetMs; }
+
+  function measureBox() {
+    wrap.style.position = 'static';
+    wrap.style.left = '0px';
+    wrap.style.top = '0px';
+    return wrap.getBoundingClientRect ? wrap.getBoundingClientRect() : { width: wrap.offsetWidth || 0, height: wrap.offsetHeight || 0 };
   }
 
   function fit() {
-    var W = vw(), H = vh();
-    var unitW, unitH, fpx;
-
-    clock.style.lineHeight = '1';
-    clock.style.fontSize = '100px';
-    var d = dim(clock);
-    if (!d.w || !d.h) {
-      // viewport not measurable yet: static fallback
-      clock.style.lineHeight = '';
-      clock.style.fontSize = '22vh';
-      unitW = 1; unitH = 1; fpx = 0;
-    } else {
-      unitW = d.w; unitH = d.h;
-      var k = Math.min((W * FILL_W) / unitW, (H * FILL_H) / unitH) * userScale;
-      fpx = 100 * k;
-      clock.style.fontSize = fpx.toFixed(2) + 'px';
-      clock.style.lineHeight = '';
-    }
-
-    // actual glyph box (the element box is 100vh tall because of line-height)
-    var scaleNow = fpx > 0 ? fpx / 100 : 0;
-    var cw = unitW * scaleNow;
-    var chh = unitH * scaleNow;
-
-    // horizontal placement
+    var W = vw();
+    var H = vh();
+    if (W < 10 || H < 10) return;
+    wrap.style.fontSize = '100px';
+    var box = measureBox();
+    if (!box.width || !box.height) return;
+    var k = Math.min((W * FILL_W) / box.width, (H * FILL_H) / box.height) * userScale;
+    var fs = 100 * k;
+    if (fs < 8) fs = 8;
+    if (fs > 900) fs = 900;
+    wrap.style.fontSize = fs.toFixed(2) + 'px';
+    var box2 = measureBox();
+    var cw = box2.width || box.width;
+    var ch = box2.height || box.height;
     var shift = 0;
     if (anchor === 'left') shift = -(W - cw) / 2 + (W * 0.025);
     else if (anchor === 'right') shift = (W - cw) / 2 - (W * 0.025);
     shift += (W * ox) / 100;
-
-    // vertical placement (the 100vh line-height already centers the glyphs)
     var vshift = 0;
-    if (vanchor === 'top') vshift = -(H - chh) / 2 + (H * 0.02);
-    else if (vanchor === 'bottom') vshift = (H - chh) / 2 - (H * 0.02);
+    if (vanchor === 'top') vshift = -(H - ch) / 2 + (H * 0.02);
+    else if (vanchor === 'bottom') vshift = (H - ch) / 2 - (H * 0.02);
     vshift += (H * oy) / 100;
-
-    clock.style.left = shift.toFixed(1) + 'px';
-    clock.style.top = vshift.toFixed(1) + 'px';
-
-    if (setup) renderSetup();
+    vshift -= H * OPT_UP;
+    wrap.style.position = 'relative';
+    wrap.style.left = shift.toFixed(1) + 'px';
+    wrap.style.top = vshift.toFixed(1) + 'px';
+    if (showSetup) renderSetup();
   }
 
   function currentUrl() {
     var base = location.protocol + '//' + location.host + location.pathname;
-    var parts = [];
-    if (Math.abs(userScale - 1) > 0.001) parts.push('scale=' + userScale.toFixed(2));
-    if (anchor !== 'center') parts.push('anchor=' + anchor);
-    if (vanchor !== 'middle') parts.push('vanchor=' + vanchor);
-    if (Math.abs(ox) > 0.001) parts.push('ox=' + ox.toFixed(1));
-    if (Math.abs(oy) > 0.001) parts.push('oy=' + oy.toFixed(1));
-    return base + (parts.length ? '?' + parts.join('&') : '');
+    return base + '?scale=' + userScale.toFixed(2) + '&anchor=' + encodeURIComponent(anchor) + '&vanchor=' + encodeURIComponent(vanchor) + '&ox=' + ox.toFixed(1) + '&oy=' + oy.toFixed(1);
   }
-
   function renderSetup() {
+    if (!showSetup) return;
     setupBox.style.display = 'block';
-    setupBox.innerHTML =
-      'FEINJUSTIERUNG  —  Pfeiltasten: verschieben | + / -: Größe | 0: Reset\n' +
-      'scale=' + userScale.toFixed(2) + '  anchor=' + anchor + '  ox=' + ox.toFixed(1) + '  oy=' + oy.toFixed(1) +
-      '  |  Fenster ' + vw() + 'x' + vh() + '\n' +
-      'URL für die Anzeige:  ' + currentUrl();
+    setupBox.innerHTML = 'FEINJUSTIERUNG - Pfeiltasten: verschieben | + / -: Groesse | 0: Reset\nscale=' + userScale.toFixed(2) + '  anchor=' + anchor + '  vanchor=' + vanchor + '  ox=' + ox.toFixed(1) + '  oy=' + oy.toFixed(1) + '  |  Fenster ' + vw() + 'x' + vh() + '\nURL: ' + currentUrl();
   }
 
-  function tick() {
-    try {
-      var d = serverNow();
-      clock.innerHTML = p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds());
-      ticks++;
-    } catch (e) {
-      err = String(e && e.message ? e.message : e);
-    }
+  function update() {
+    ticks += 1;
+    var nowMs = activeMs();
+    lastShownMs = nowMs;
+    var d = new Date(nowMs);
+    clockEl.innerHTML = formatClock(d);
+    capEl.innerHTML = formatDate(d);
     if (debug) {
       dbg.style.display = 'block';
-      dbg.innerHTML = 'tick=' + ticks + '\nw=' + vw() + ' h=' + vh() +
-        '\nfs=' + clock.style.fontSize + '\nleft=' + clock.style.left +
-        '\nsrc=' + timeSrc + ' offset=' + offsetMs + 'ms rtt=' + rttMs +
-        '\nua=' + navigator.userAgent + (err ? '\nerr=' + err : '');
+      dbg.innerHTML = 'tick=' + ticks + '\nsrc=' + timeSrc + ' offset=' + offsetMs + 'ms rtt=' + rttMs + 'ms' + '\nscale=' + userScale.toFixed(2) + ' ox=' + ox + ' oy=' + oy + '\nfont=' + (fontReady ? 'ready' : 'fallback') + (err ? ('\nerr=' + err) : '');
     }
   }
 
-  function key(e) {
+  function startTick() { update(); setInterval(update, 1000); }
+
+  function onKey(e) {
+    e = e || window.event;
     var k = e.keyCode || e.which;
-    if (!setup) return;
-    if (k === 37) ox -= 0.5;
-    else if (k === 39) ox += 0.5;
-    else if (k === 38) oy -= 0.5;
-    else if (k === 40) oy += 0.5;
+    var step = e.shiftKey ? 2.0 : 0.5;
+    var changed = true;
+    if (k === 37) ox -= step;
+    else if (k === 39) ox += step;
+    else if (k === 38) oy -= step;
+    else if (k === 40) oy += step;
     else if (k === 107 || k === 187) userScale = Math.min(1, userScale + 0.05);
     else if (k === 109 || k === 189) userScale = Math.max(0.1, userScale - 0.05);
     else if (k === 48) { userScale = 1; ox = 0; oy = 0; anchor = 'center'; vanchor = 'middle'; }
-    else return;
-    if (e.preventDefault) e.preventDefault();
-    fit();
+    else changed = false;
+    if (changed) {
+      if (e.preventDefault) e.preventDefault();
+      ox = Math.round(ox * 10) / 10;
+      oy = Math.round(oy * 10) / 10;
+      fit(); renderSetup(); return false;
+    }
+  }
+
+  function onResize() { fit(); renderSetup(); }
+  function bind() {
+    if (window.addEventListener) {
+      window.addEventListener('resize', onResize, false);
+      window.addEventListener('orientationchange', function () { setTimeout(onResize, 150); }, false);
+      window.addEventListener('keydown', onKey, false);
+    } else {
+      window.onresize = onResize;
+      window.onkeydown = onKey;
+    }
+  }
+
+  function finishFont() { fontReady = true; fit(); }
+  function waitForFont() {
+    if (document.fonts && document.fonts.load) {
+      try { document.fonts.load('700 100px "ClockMono"').then(finishFont, function () { finishFont(); }); } catch (e1) { finishFont(); }
+    } else { finishFont(); }
+    setTimeout(finishFont, 1200);
   }
 
   function boot() {
-    tick();
+    bind();
     fit();
+    renderSetup();
     syncTime();
-    setInterval(tick, 250);
-    setInterval(fit, 5000);
-    setInterval(syncTime, 300000); // resync every 5 minutes
-    setTimeout(fit, 400);
-    window.onresize = fit;
-    window.onorientationchange = function () { setTimeout(fit, 150); };
-    if (document.fonts && document.fonts.load) {
-      document.fonts.load('700 100px ClockMono').then(function () { fit(); }, function () {});
-    }
-    if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
-      document.fonts.ready.then(function () { fit(); }, function () {});
-    }
-    if (setup) {
-      if (document.addEventListener) document.addEventListener('keydown', key, false);
-      else document.onkeydown = key;
-    }
+    startTick();
+    waitForFont();
+    setInterval(syncTime, 5 * 60 * 1000);
   }
 
-  try {
+  if (document.readyState === 'loading' && document.addEventListener) {
+    document.addEventListener('DOMContentLoaded', boot, false);
+  } else {
     boot();
-  } catch (e) {
-    dbg.style.display = 'block';
-    dbg.innerHTML = 'js=ERROR\n' + (e && e.message ? e.message : e);
   }
-})();
+}());
 </script>
 </body>
 </html>
