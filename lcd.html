@@ -197,7 +197,7 @@
     // layout: 6 digits HH MM SS with colons (real 7-seg proportions)
     var x0 = 8;
     var y0 = 18;
-    var digitW = 36;
+    var digitW = 34;
     var colonW = 16;
     var positions = [0, 1, null, 2, 3, null, 4, 5]; // null = colon
     var dx = x0;
@@ -210,17 +210,17 @@
         // a top
         segs.push(mkSeg(dx + 4, y0, true));
         // b top-right
-        segs.push(mkSeg(dx + 26, y0 + 4, false));
+        segs.push(mkSeg(dx + 24, y0 + 4, false));
         // c bottom-right
-        segs.push(mkSeg(dx + 26, y0 + 30, false));
+        segs.push(mkSeg(dx + 24, y0 + 28, false));
         // d bottom
-        segs.push(mkSeg(dx + 4, y0 + 52, true));
+        segs.push(mkSeg(dx + 4, y0 + 48, true));
         // e bottom-left
-        segs.push(mkSeg(dx, y0 + 30, false));
+        segs.push(mkSeg(dx, y0 + 28, false));
         // f top-left
         segs.push(mkSeg(dx, y0 + 4, false));
         // g middle
-        segs.push(mkSeg(dx + 4, y0 + 26, true));
+        segs.push(mkSeg(dx + 4, y0 + 24, true));
         digitEls.push(segs);
         dx += digitW;
       }
