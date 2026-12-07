@@ -185,62 +185,80 @@
   }
 
   function buildDigits() {
-    // Symmetric 7-seg with global gap. Grid per digit:
-    // t=thickness, g=gap, c=chamfer(=t/2)
-    var x0 = 8, y0 = 14;
-    var t = 6, g = 1.5, c = 3; // chamfer
-    var dw = 28; // inner digit width (horizontal seg length)
-    var vh = 20; // inner vertical seg length
-    var digitW = dw + t + 10;
-    var colonW = 16;
+    // Symmetric 7-seg: outer edges form closed rectangle, inner joints parallel with constant gap.
+    var x0 = 10, y0 = 14;
+    var t = 8;    // thickness
+    var g = 2;    // gap
+    var dw = 24;  // inner width
+    var vh = 22;  // inner vertical length
+    var digitW = t + dw + t + 14;
+    var colonW = 24;
     var positions = [0, 1, null, 2, 3, null, 4, 5];
     var dx = x0;
+    var ns = 'http://www.w3.org/2000/svg';
+
     for (var i = 0; i < positions.length; i++) {
       if (positions[i] === null) {
-        colonEls.push(mkColon(dx + 6, y0 + t + vh/2 + 2));
+        colonEls.push(mkColon(dx + 8, y0 + t + vh / 2 + 2));
         dx += colonW;
       } else {
         var x = dx, y = y0;
         var segs = [];
-        var ns = 'http://www.w3.org/2000/svg';
-        var grp = document.createElementNS(ns,'g');
+        var grp = document.createElementNS(ns, 'g');
         digitsG.appendChild(grp);
 
-        // a: top horizontal
-        segs.push(addPoly(grp, [
-          [x+g+c, y], [x+g+dw-c, y], [x+g+dw, y+c], [x+g+dw-c, y+t], [x+g+c, y+t], [x+g, y+c]
-        ], 'seg'));
-        // d: bottom horizontal
-        var yb = y + 2*t + 2*vh + 2*g + 2*g; // bottom bar top
-        segs.push(addPoly(grp, [
-          [x+g+c, yb], [x+g+dw-c, yb], [x+g+dw, yb+c], [x+g+dw-c, yb+t], [x+g+c, yb+t], [x+g, yb+c]
-        ], 'seg'));
-        // g: middle horizontal (hexagon)
-        var yg = y + t + vh + 2*g;
-        segs.push(addPoly(grp, [
-          [x+g+c, yg], [x+g+dw-c, yg], [x+g+dw, yg+c], [x+g+dw-c, yg+t], [x+g+c, yg+t], [x+g, yg+c]
-        ], 'seg'));
-        // f: top-left vertical (outer corner 45deg, inner meets a and g with gap)
         var xl = x;
-        var xr = x + g + dw + g; // right vertical x
-        var yt1 = y + t + g;     // top verticals top
-        var yt2 = y + t + g + vh; // top verticals bottom
+        var xr = x + t + dw;
+        var xre = xr + t;
+        var ya = y;
+        var yab = y + t;
+        var yt1 = yab + g;
+        var yt2 = yt1 + vh;
+        var yg = yt2 + g;
+        var ygb = yg + t;
+        var yv1 = ygb + g;
+        var yv2 = yv1 + vh;
+        var yd = yv2 + g;
+        var ydb = yd + t;
+        var m = g; // miter inset = gap for parallel joints
+
+        // a: full top bar, outer corners square to form closed rectangle; inner bottom mitered
         segs.push(addPoly(grp, [
-          [xl+c, yt1], [xl+t, yt1+c], [xl+t, yt2-c], [xl+c, yt2], [xl, yt2-c], [xl, yt1+c]
+          [xl, ya], [xre, ya],
+          [xre, yab - m], [xr - m, yab],
+          [xl + t + m, yab], [xl, yab - m]
+        ], 'seg'));
+        // d: full bottom bar
+        segs.push(addPoly(grp, [
+          [xl, yd + m], [xl + t + m, yd], [xr - m, yd], [xre, yd + m],
+          [xre, ydb], [xl, ydb]
+        ], 'seg'));
+        // g: middle bar hexagon with constant gap
+        segs.push(addPoly(grp, [
+          [xl + t + g, yg], [xr - g, yg],
+          [xr - g + m, yg + t/2], [xr - g, ygb],
+          [xl + t + g, ygb], [xl + t + g - m, yg + t/2]
+        ], 'seg'));
+
+        // f: top-left vertical, outer edge flush to rectangle, inner edges mitered
+        segs.push(addPoly(grp, [
+          [xl, ya], [xl + t, ya + t + g - m], [xl + t, yt2 - m],
+          [xl + t - m, yt2], [xl + t + g - m, yt2 + g], [xl, yt2 + g - m]
         ], 'seg'));
         // b: top-right vertical
         segs.push(addPoly(grp, [
-          [xr+c, yt1], [xr+t, yt1+c], [xr+t, yt2-c], [xr+c, yt2], [xr, yt2-c], [xr, yt1+c]
+          [xre, ya], [xre, yt2 + g - m], [xr + m - g, yt2 + g],
+          [xr + m, yt2], [xr, yt2 - m], [xr, ya + t + g - m]
         ], 'seg'));
         // e: bottom-left vertical
-        var yv1 = yg + t + g;
-        var yv2 = yv1 + vh;
         segs.push(addPoly(grp, [
-          [xl+c, yv1], [xl+t, yv1+c], [xl+t, yv2-c], [xl+c, yv2], [xl, yv2-c], [xl, yv1+c]
+          [xl, yv1 - g + m], [xl + t + g - m, yv1 - g], [xl + t - m, yv1],
+          [xl + t, yv1 + m], [xl + t, ydb - (t + g - m)], [xl, ydb]
         ], 'seg'));
         // c: bottom-right vertical
         segs.push(addPoly(grp, [
-          [xr+c, yv1], [xr+t, yv1+c], [xr+t, yv2-c], [xr+c, yv2], [xr, yv2-c], [xr, yv1+c]
+          [xr + m - g, yv1 - g], [xre, yv1 - g + m], [xre, ydb],
+          [xr, ydb - (t + g - m)], [xr, yv1 + m], [xr + m, yv1]
         ], 'seg'));
 
         // Reorder to a,b,c,d,e,f,g to match SEG_MAP
