@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wortuhr</title>
+<style>
+  @font-face { font-family:"ClockMono"; src:url("fonts/roboto-mono-700.woff2") format("woff2"); font-weight:700; font-style:normal; font-display:block; }
+  html,body{margin:0;padding:0;width:100%;height:100%;background:#fff;overflow:hidden}
+  body{text-align:center;line-height:100vh}
+  #wrap{display:inline-block;vertical-align:middle;line-height:0;position:relative;-webkit-user-select:none;user-select:none}
+  #grid{font-family:"ClockMono","Liberation Mono","Courier New",monospace;font-weight:700;color:#d8d8d8;text-align:center}
+  .row{display:block;line-height:1.15em;margin:0.08em 0;white-space:nowrap}
+  .w{display:inline-block;padding:0 0.18em;transition:opacity 180ms linear}
+  .w.on{color:#0f0f0f;opacity:1}
+  .w.off{color:#d8d8d8;opacity:1}
+  #sec{font-family:"ClockMono","Liberation Mono","Courier New",monospace;font-weight:700;color:#0f0f0f;line-height:1.1em;margin-top:0.35em;text-align:center}
+  #setup{display:none;position:fixed;left:0;bottom:0;right:0;z-index:20;background:#fff;border-top:2px solid #000;font:14px/1.5 monospace;color:#000;padding:8px;text-align:left;white-space:pre-wrap;word-break:break-all;line-height:1.5}
+  #dbg{display:none;position:fixed;left:0;top:0;z-index:30;background:#fff;border:1px solid #000;font:12px/1.35 monospace;color:#000;padding:4px;text-align:left;white-space:pre;line-height:1.35}
+</style>
+</head>
+<body>
+<div id="wrap" data-clock="wortuhr">
+  <div id="grid" aria-label="Wortuhr"></div>
+  <div id="sec">00</div>
+</div>
+<div id="setup"></div>
+<div id="dbg"></div>
+<noscript><div style="position:fixed;left:0;top:0;background:#c00;color:#fff;font:16px monospace;padding:6px;line-height:1.2">JS AUS</div></noscript>
+<script>
+(function(){
+  "use strict";
+  var wrap=document.getElementById('wrap');
+  var grid=document.getElementById('grid');
+  var secEl=document.getElementById('sec');
+  var setupBox=document.getElementById('setup');
+  var dbg=document.getElementById('dbg');
+  var qs=window.location.search||'';
+  var ticks=0, err='';
+  function num(name,def){var m=new RegExp('[?&]'+name+'=(-?[0-9.]+)').exec(qs); if(!m) return def; var v=parseFloat(m[1]); return isFinite(v)?v:def;}
+  function flag(name){return new RegExp('[?&]'+name+'(=1|=true|&|$)').test(qs);}
+  var FILL_W=0.88,FILL_H=0.82,userScale=Math.min(6,Math.max(0.1,num('scale',1)));
+  var ox=Math.max(-50,Math.min(50,num('ox',0))), oy=Math.max(-50,Math.min(50,num('oy',0)));
+  var anchor=/[?&]anchor=left/.test(qs)?'left':(/[?&]anchor=right/.test(qs)?'right':'center');
+  var vanchor=/[?&]vanchor=top/.test(qs)?'top':(/[?&]vanchor=bottom/.test(qs)?'bottom':'middle');
+  var setup=flag('setup'), debug=flag('debug');
+  var useLocalOnly=/[?&]src=local/.test(qs), offsetMs=0, timeSrc=useLocalOnly?'local':'github?', rttMs=-1, shownMs=0;
+  function serverNow(){var t=(new Date()).getTime()+offsetMs; if(t>shownMs) shownMs=t; return new Date(shownMs);}
+  function syncTime(){ if(useLocalOnly) return; try{ var t0=(new Date()).getTime(); var xhr=new XMLHttpRequest(); xhr.open('HEAD', location.pathname+'?_ts='+t0, true); xhr.onreadystatechange=function(){ if(xhr.readyState!==2) return; var t1=(new Date()).getTime(); var hdr=null; try{hdr=xhr.getResponseHeader('Date');}catch(e){} try{xhr.abort();}catch(e){} if(!hdr){timeSrc='local (kein Date-Header)'; return;} var srv=Date.parse(hdr); if(isNaN(srv)){timeSrc='local (Date unlesbar)'; return;} rttMs=t1-t0; offsetMs=srv+Math.round(rttMs/2)+500-t1; timeSrc='github'; }; xhr.send(null);}catch(e){timeSrc='local (XHR-Fehler)';} }
+  function vw(){return window.innerWidth||document.documentElement.clientWidth||800;}
+  function vh(){return window.innerHeight||document.documentElement.clientHeight||600;}
+  function p2(n){return (n<10?'0':'')+n;}
+
+  var ONES=['NULL','EIN','ZWEI','DREI','VIER','F\u00dcNF','SECHS','SIEBEN','ACHT','NEUN','ZEHN','ELF','ZW\u00d6LF','DREIZEHN','VIERZEHN','F\u00dcNFZEHN','SECHZEHN','SIEBZEHN','ACHTZEHN','NEUNZEHN'];
+  var TENS=['','','ZWANZIG','DREISSIG','VIERZIG','F\u00dcNFZIG'];
+  function wordsFor(n){
+    if(n<20) return [ONES[n]];
+    var t=Math.floor(n/10), o=n%10;
+    if(o===0) return [TENS[t]];
+    var one = (o===1)?'EIN':ONES[o];
+    return [one+'UND'+TENS[t]];
+  }
+  function hourWords(h){ return wordsFor(h); }
+  function minuteWords(m){ return wordsFor(m); }
+
+  // Matrix: feste Wort-Instanzen, KEIN globales Text-Matching.
+  // Rolle je Zeile: static | hour | minute. Damit leuchtet "EINUNDZWANZIG" nur in der gemeinten Rolle.
+  var ROWS=[
+    {role:'static', words:['ES','IST','UHR']},
+    {role:'hour', words:['NULL','EIN','ZWEI','DREI','VIER','F\u00dcNF']},
+    {role:'hour', words:['SECHS','SIEBEN','ACHT','NEUN','ZEHN','ELF']},
+    {role:'hour', words:['ZW\u00d6LF','DREIZEHN','VIERZEHN','F\u00dcNFZEHN']},
+    {role:'hour', words:['SECHZEHN','SIEBZEHN','ACHTZEHN','NEUNZEHN']},
+    {role:'hour', words:['ZWANZIG','DREISSIG','VIERZIG','F\u00dcNFZIG']},
+    {role:'hour', words:['EINUNDZWANZIG','ZWEIUNDZWANZIG','DREIUNDZWANZIG']},
+    {role:'hour', words:['EINUNDDREISSIG','ZWEIUNDDREISSIG','DREIUNDDREISSIG','VIERUNDDREISSIG']},
+    {role:'hour', words:['F\u00dcNFUNDDREISSIG','SECHSUNDDREISSIG','SIEBENUNDDREISSIG','ACHTUNDDREISSIG','NEUNUNDDREISSIG']},
+    {role:'hour', words:['EINUNDVIERZIG','ZWEIUNDVIERZIG','DREIUNDVIERZIG','VIERUNDVIERZIG','F\u00dcNFUNDVIERZIG']},
+    {role:'hour', words:['SECHSUNDVIERZIG','SIEBENUNDVIERZIG','ACHTUNDVIERZIG','NEUNUNDVIERZIG']},
+    {role:'hour', words:['EINUNDF\u00dcNFZIG','ZWEIUNDF\u00dcNFZIG','DREIUNDF\u00dcNFZIG','VIERUNDF\u00dcNFZIG']},
+    {role:'hour', words:['F\u00dcNFUNDF\u00dcNFZIG','SECHSUNDF\u00dcNFZIG','SIEBENUNDF\u00dcNFZIG','ACHTUNDF\u00dcNFZIG','NEUNUNDF\u00dcNFZIG']},
+    {role:'minute', words:['NULL','EIN','ZWEI','DREI','VIER','F\u00dcNF']},
+    {role:'minute', words:['SECHS','SIEBEN','ACHT','NEUN','ZEHN','ELF']},
+    {role:'minute', words:['ZW\u00d6LF','DREIZEHN','VIERZEHN','F\u00dcNFZEHN']},
+    {role:'minute', words:['SECHZEHN','SIEBZEHN','ACHTZEHN','NEUNZEHN']},
+    {role:'minute', words:['ZWANZIG','DREISSIG','VIERZIG','F\u00dcNFZIG']},
+    {role:'minute', words:['EINUNDZWANZIG','ZWEIUNDZWANZIG','DREIUNDZWANZIG','VIERUNDZWANZIG','F\u00dcNFUNDZWANZIG']},
+    {role:'minute', words:['SECHSUNDZWANZIG','SIEBENUNDZWANZIG','ACHTUNDZWANZIG','NEUNUNDZWANZIG']},
+    {role:'minute', words:['EINUNDDREISSIG','ZWEIUNDDREISSIG','DREIUNDDREISSIG','VIERUNDDREISSIG','F\u00dcNFUNDDREISSIG']},
+    {role:'minute', words:['SECHSUNDDREISSIG','SIEBENUNDDREISSIG','ACHTUNDDREISSIG','NEUNUNDDREISSIG']},
+    {role:'minute', words:['EINUNDVIERZIG','ZWEIUNDVIERZIG','DREIUNDVIERZIG','VIERUNDVIERZIG','F\u00dcNFUNDVIERZIG']},
+    {role:'minute', words:['SECHSUNDVIERZIG','SIEBENUNDVIERZIG','ACHTUNDVIERZIG','NEUNUNDVIERZIG']},
+    {role:'minute', words:['EINUNDF\u00dcNFZIG','ZWEIUNDF\u00dcNFZIG','DREIUNDF\u00dcNFZIG','VIERUNDF\u00dcNFZIG']},
+    {role:'minute', words:['F\u00dcNFUNDF\u00dcNFZIG','SECHSUNDF\u00dcNFZIG','SIEBENUNDF\u00dcNFZIG','ACHTUNDF\u00dcNFZIG','NEUNUNDF\u00dcNFZIG']}
+  ];
+
+  var wordEls=[]; // {el, text, role}
+  function build(){
+    grid.innerHTML='';
+    wordEls=[];
+    for(var r=0;r<ROWS.length;r++){
+      var row=document.createElement('div'); row.className='row'; row.setAttribute('data-role',ROWS[r].role);
+      for(var c=0;c<ROWS[r].words.length;c++){
+        var sp=document.createElement('span');
+        sp.className='w off';
+        sp.setAttribute('data-word',ROWS[r].words[c]);
+        sp.setAttribute('data-role',ROWS[r].role);
+        sp.appendChild(document.createTextNode(ROWS[r].words[c]));
+        row.appendChild(sp);
+        wordEls.push({el:sp,text:ROWS[r].words[c],role:ROWS[r].role});
+      }
+      grid.appendChild(row);
+    }
+  }
+  function setActive(activeByRole){
+    for(var i=0;i<wordEls.length;i++){
+      var w=wordEls[i];
+      var list=activeByRole[w.role] || [];
+      var on=list.indexOf(w.text)>-1;
+      w.el.className='w '+(on?'on':'off');
+    }
+  }
+  function showTime(d){
+    var h=d.getHours(), m=d.getMinutes(), s=d.getSeconds();
+    var active={static:['ES','IST','UHR'], hour:hourWords(h), minute:minuteWords(m)};
+    setActive(active);
+    secEl.innerHTML=p2(s);
+  }
+  function dim(el){ var r=el.getBoundingClientRect?el.getBoundingClientRect():null; if(r&&r.width>0) return {w:r.width,h:r.height}; return {w:el.offsetWidth||0,h:el.offsetHeight||0}; }
+  function fit(){
+    var W=vw(),H=vh();
+    grid.style.fontSize='24px'; secEl.style.fontSize='20px';
+    var d=dim(wrap);
+    var fpx=24;
+    if(d.w&&d.h){ var k=Math.min((W*FILL_W)/d.w,(H*FILL_H)/d.h)*userScale; fpx=24*k; }
+    else { fpx=H*0.03*userScale; }
+    grid.style.fontSize=fpx.toFixed(2)+'px';
+    secEl.style.fontSize=(fpx*0.75).toFixed(2)+'px';
+    var d2=dim(wrap), cw=d2.w, chh=d2.h;
+    var shift=0; if(anchor==='left') shift=-(W-cw)/2+(W*0.025); else if(anchor==='right') shift=(W-cw)/2-(W*0.025); shift+=(W*ox)/100;
+    var vshift=0; if(vanchor==='top') vshift=-(H-chh)/2+(H*0.02); else if(vanchor==='bottom') vshift=(H-chh)/2-(H*0.02); vshift+=(H*oy)/100;
+    wrap.style.left=shift.toFixed(1)+'px'; wrap.style.top=vshift.toFixed(1)+'px';
+    if(setup) renderSetup();
+  }
+  function currentUrl(){ var base=location.protocol+'//'+location.host+location.pathname; var parts=[]; if(Math.abs(userScale-1)>0.001) parts.push('scale='+userScale.toFixed(2)); if(anchor!=='center') parts.push('anchor='+anchor); if(vanchor!=='middle') parts.push('vanchor='+vanchor); if(Math.abs(ox)>0.001) parts.push('ox='+ox.toFixed(1)); if(Math.abs(oy)>0.001) parts.push('oy='+oy.toFixed(1)); return base+(parts.length?'?'+parts.join('&'):''); }
+  function renderSetup(){ setupBox.style.display='block'; setupBox.innerHTML='FEINJUSTIERUNG  -  Pfeiltasten: verschieben | + / -: Gr\u00f6\u00dfe | 0: Reset\nscale='+userScale.toFixed(2)+'  anchor='+anchor+'  ox='+ox.toFixed(1)+'  oy='+oy.toFixed(1)+'  |  Fenster '+vw()+'x'+vh()+'\nURL: '+currentUrl(); }
+  function tick(){ try{ showTime(serverNow()); ticks++; }catch(e){ err=String(e&&e.message?e.message:e);} if(debug){ dbg.style.display='block'; dbg.innerHTML='tick='+ticks+'\nsrc='+timeSrc+' offset='+offsetMs+'ms rtt='+rttMs+'\nw='+vw()+' h='+vh()+(err?'\nerr='+err:''); } }
+  function key(e){ var k=e.keyCode||e.which; if(!setup) return; if(k===37) ox-=0.5; else if(k===39) ox+=0.5; else if(k===38) oy-=0.5; else if(k===40) oy+=0.5; else if(k===107||k===187) userScale=Math.min(6,userScale+0.05); else if(k===109||k===189) userScale=Math.max(0.1,userScale-0.05); else if(k===48){userScale=1;ox=0;oy=0;anchor='center';vanchor='middle';} else return; if(e.preventDefault) e.preventDefault(); fit(); }
+  function boot(){ build(); tick(); fit(); syncTime(); setInterval(tick,250); setInterval(fit,5000); setInterval(syncTime,300000); setTimeout(fit,400); window.onresize=fit; window.onorientationchange=function(){setTimeout(fit,150);}; if(document.fonts&&document.fonts.load){document.fonts.load('700 24px ClockMono').then(function(){fit();},function(){});} if(document.fonts&&document.fonts.ready&&document.fonts.ready.then){document.fonts.ready.then(function(){fit();},function(){});} if (setup) { if (document.addEventListener) document.addEventListener('keydown', key, false); else document.onkeydown = key; } }
+  try{ boot(); }catch(e){ dbg.style.display='block'; dbg.innerHTML='js=ERROR\n'+(e&&e.message?e.message:e); }
+})();
+</script>
+</body>
+</html>

@@ -16,6 +16,12 @@ Statische, eigenständige HTML-Seiten für einen Kiosk / Digital-Signage-Bildsch
 | Analoguhr | https://xxxn3m3s1sxxx.github.io/clock/analog.html | SVG-Zifferblatt mit sanft sweependem Sekundenzeiger und großem digitalem `HH:mm:ss` darunter. Klassische Analog-Optik mit digitaler Ablesbarkeit. |
 | Sieben-Segment | https://xxxn3m3s1sxxx.github.io/clock/segment.html | Klassische LED-Digitaluhr aus sieben Segmenten pro Ziffer, rein mit CSS gezeichnet — keine Schriftziffern. |
 | Fortschritt | https://xxxn3m3s1sxxx.github.io/clock/progress.html | Große Zeit plus dezente Balken für Minuten- und Tagesfortschritt und Datum `TT.MM.JJJJ`. Informationsorientiert, fast ohne Bewegung. |
+| Wortuhr | https://xxxn3m3s1sxxx.github.io/clock/wortuhr.html | Deutsche Wortuhr: `ES IST … UHR …` als Wortmatrix, nur die zur Zeit passenden Wörter sind dunkel, der Rest bleibt hell. Sekunden groß darunter. Ruhiges Bild, gut aus der Entfernung lesbar. |
+| Binäruhr | https://xxxn3m3s1sxxx.github.io/clock/binaer.html | Zeit als Binärraster: sechs Spalten (H,H,M,M,S,S) mit den Bitwerten 8/4/2/1, klare 1/0-Logik, nicht mögliche Bits gedimmt. Dezimalzeit klein darunter. |
+| Split-Flap | https://xxxn3m3s1sxxx.github.io/clock/splitflap.html | Split-Flap-Board: sechs Ziffernkarten, pro Sekunde klappt nur die Karte, deren Ziffer sich wirklich ändert. Nur `transform`/`opacity`, kein Layout-Sprung. |
+| Balkenuhr | https://xxxn3m3s1sxxx.github.io/clock/balken.html | Drei vertikale Säulen für Stunde, Minute, Sekunde (`transform: scaleY`), digitale Zeit darunter. Sehr genügsam für schwache Hardware. |
+| Ringuhr | https://xxxn3m3s1sxxx.github.io/clock/ring.html | Drei konzentrische Fortschrittsbögen (Stunde, Minute, Sekunde) über `stroke-dashoffset`, digitale Zeit in der Mitte. Ruhige, moderne Optik. |
+| LCD/VFD | https://xxxn3m3s1sxxx.github.io/clock/lcd.html | Retro-Sieben-Segment-Anzeige im dunklen VFD-Panel auf weißem Grund, Segmente als SVG. Klassische Digitaluhr-Ästhetik mit moderner Schärfe. |
 
 ## Gemeinsames Verhalten
 
@@ -50,8 +56,8 @@ Beispiel: `https://xxxn3m3s1sxxx.github.io/clock/studio.html?scale=1.1&oy=-2&set
 Im Repo-Verzeichnis:
 
 ```powershell
-python -m http.server 8899 --bind 127.0.0.1
-# http://127.0.0.1:8899/digital.html  usw.
+python -m http.server 8900 --bind 127.0.0.1
+# http://127.0.0.1:8900/digital.html  usw.
 ```
 
-Danach: `node --check` auf dem extrahierten `<script>` jeder Seite, visuelle Prüfung auf 320×240, 800×300, 400×800 und 1920×1080, Sync über `?debug=1` (`src=github`), Resync über eine Testkopie mit `setInterval(syncTime,3000)`. Die bestehenden Seiten `index.html`, `digital.html` und `studio.html` bleiben byte-identisch.
+Danach: `node --check` auf dem extrahierten `<script>` jeder Seite, visuelle Prüfung auf 320×240, 800×300, 400×800 und 1920×1080, Sync über `?debug=1` (`src=github`), Resync über eine Testkopie mit `setInterval(syncTime,3000)`. Die etablierten Seiten `index.html`, `digital.html` und `studio.html` behalten Struktur und Sync-Vertrag bei.
