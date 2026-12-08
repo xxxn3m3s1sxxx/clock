@@ -13,45 +13,62 @@
 
   #wrap { display:inline-block; vertical-align:middle; line-height:0; font-family:var(--font-display,"ClockMono","Liberation Mono","Lucida Console","Courier New",monospace); color:var(--fg); position:relative; }
   #panel { display:inline-block; text-align:center; }
+  .bezel { display:inline-block; padding:4.4vmin 5.4vmin 3.8vmin; border:1px solid color-mix(in srgb,var(--fg-subtle) 42%, transparent); border-radius:1.4vmin; background:linear-gradient(180deg,color-mix(in srgb,var(--surface) 96%, #fff 4%) 0%, color-mix(in srgb,var(--surface-alt) 78%, var(--bg)) 100%); box-shadow:0 1.2vmin 3.0vmin rgba(0,0,0,0.12), inset 0 1px 0 rgba(255,255,255,0.35), inset 0 -1.4vmin 2.2vmin rgba(0,0,0,0.07); position:relative; }
+  .bezel::before { content:""; position:absolute; left:1.2vmin; right:1.2vmin; top:1.0vmin; height:1px; background:color-mix(in srgb,var(--fg-muted) 25%, transparent); opacity:0.7; }
   #time { font-size:15.5vmin; line-height:1; font-weight:700; letter-spacing:-0.022em; white-space:nowrap; font-variant-numeric:tabular-nums; }
-  #date { margin-top:2.4vmin; font-size:3.6vmin; line-height:1.2; color:var(--fg-muted); font-weight:700; letter-spacing:0.22em; text-transform:uppercase; white-space:nowrap; }
-  .bars { margin-top:3.2vmin; width:76vmin; max-width:88vw; display:inline-block; text-align:left; }
-  .bar-row { margin:1.4vmin 0; }
-  .bar-label { font-size:2.0vmin; line-height:1.2; color:var(--fg-muted); margin-bottom:0.6vmin; display:flex; justify-content:space-between; gap:1em; }
-  .bar-pct { color:var(--fg); font-variant-numeric:tabular-nums; display:inline-block; transition:transform 160ms ease, opacity 160ms ease; }
-  .track { width:100%; height:1.2vmin; background:color-mix(in srgb,var(--fg-subtle) 22%, var(--surface)); border:1px solid color-mix(in srgb,var(--fg-subtle) 35%, transparent); border-radius:1vmin; overflow:hidden; box-shadow:inset 0 0.10em 0.22em rgba(0,0,0,0.12); position:relative; }
-  .track::after {
-    content: ""; position: absolute; inset: 0; border-radius: 1vmin;
-    background: linear-gradient(90deg, color-mix(in srgb,var(--accent) 12%, transparent) 0%, transparent 60%, color-mix(in srgb,var(--accent) 12%, transparent) 100%);
-    opacity: 0; transition: opacity var(--anim-duration) ease; pointer-events: none;
-  }
-  .track.active::after { opacity: 1; }
-  .fill { height:100%; width:100%; background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 30%, var(--fg)) 0%, var(--fg) 100%); transform-origin:left center; transform:scaleX(0); will-change:transform; box-shadow: 0 0 0.4em color-mix(in srgb,var(--accent) 18%, transparent); }
+  #date { margin-top:2.0vmin; font-size:3.0vmin; line-height:1.2; min-height:1.2em; color:var(--fg-muted); font-weight:700; letter-spacing:0.24em; text-transform:uppercase; white-space:nowrap; opacity:0.82; }
+  #date.is-hidden { opacity:0; }
+  .bars { margin-top:3.0vmin; width:76vmin; max-width:88vw; display:inline-block; text-align:left; }
+  .bar-row { margin:1.6vmin 0 0; }
+  .bar-label { font-size:1.75vmin; line-height:1.2; color:var(--fg-muted); margin-bottom:0.7vmin; display:flex; justify-content:space-between; gap:1em; letter-spacing:0.12em; text-transform:uppercase; }
+  .bar-pct { color:var(--fg); font-variant-numeric:tabular-nums; display:inline-block; transition:transform 160ms ease, opacity 160ms ease; opacity:0.92; }
+  .track { width:100%; height:1.7vmin; background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 72%, #000 28%) 0%, color-mix(in srgb,var(--surface-alt) 78%, #000 22%) 100%); border:1px solid color-mix(in srgb,var(--fg-subtle) 48%, transparent); border-radius:0.25vmin; overflow:hidden; box-shadow:inset 0 0.20em 0.40em rgba(0,0,0,0.30), inset 0 0 0 1px rgba(255,255,255,0.04); position:relative; }
+  .track::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg, color-mix(in srgb,var(--accent) 10%, transparent) 0%, transparent 55%, color-mix(in srgb,var(--accent) 8%, transparent) 100%); opacity:0; transition:opacity var(--anim-duration) ease; pointer-events:none; }
+  .track.active::after { opacity:1; }
+  .ticks { position:absolute; inset:0; display:flex; justify-content:space-between; align-items:stretch; pointer-events:none; }
+  .ticks span { width:1px; background:color-mix(in srgb,var(--fg-muted) 55%, transparent); opacity:0.55; transform:scaleY(0.52); transform-origin:center top; }
+  .ticks span:nth-child(1), .ticks span:nth-child(5) { transform:scaleY(1); opacity:0.85; background:color-mix(in srgb,var(--fg) 58%, transparent); }
+  .ticks span:nth-child(3) { transform:scaleY(0.78); opacity:0.72; }
+  .fill { height:100%; width:100%; background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 35%, #fff 8%) 0%, var(--fg) 42%, color-mix(in srgb,var(--fg) 82%, #000) 100%); transform-origin:left center; transform:scaleX(0); will-change:transform; box-shadow:0 0 0.5em color-mix(in srgb,var(--accent) 16%, transparent); position:relative; }
+  .fill::before { content:""; position:absolute; top:0; left:0; right:0; height:34%; background:linear-gradient(180deg,rgba(255,255,255,0.20),rgba(255,255,255,0)); pointer-events:none; }
+  .scale-ends { margin-top:0.5vmin; display:flex; justify-content:space-between; font-size:1.15vmin; line-height:1; color:var(--fg-muted); letter-spacing:0.10em; opacity:0.72; font-variant-numeric:tabular-nums; }
+  .bar-row-min .track { height:1.9vmin; }
+  .bar-row-day .track { height:1.15vmin; opacity:0.96; }
+  .bar-row-day .fill { background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 18%, #fff 6%) 0%, color-mix(in srgb,var(--fg) 76%, var(--bg)) 100%); box-shadow:none; }
+  #bar-day { opacity:0.74; }
+  .bar-row-day .bar-label { opacity:0.68; }
+  .bar-row-day .scale-ends { opacity:0.58; }
   @media (prefers-reduced-motion) {
     .track::after, .fill { transition: none !important; box-shadow: none !important; filter: none !important; }
     .track { box-shadow: inset 0 0.08em 0.16em rgba(0,0,0,0.08); }
   }
-  #bar-day { opacity:0.72; }
   #setup { display:none; position:fixed; left:0; bottom:0; right:0; z-index:10020; background:color-mix(in srgb,var(--surface) 96%, transparent); border-top:1px solid var(--border); font:14px/1.5 monospace; color:var(--fg); padding:8px; text-align:left; white-space:pre-wrap; word-break:break-all; }
   #dbg { display:none; position:fixed; left:0; top:0; z-index:10030; background:color-mix(in srgb,var(--surface) 94%, transparent); border:1px solid var(--border); font:12px/1.35 monospace; color:var(--fg); padding:4px; text-align:left; white-space:pre; }
+  .bar-row:last-child .bar-label { opacity:0.82; }
   [data-theme="eink"] .track,[data-theme="eink"] .fill{box-shadow:none;background-image:none}
-[data-theme="eink"] .track{background:#e2e2e2;border:1px solid #777}
-[data-theme="eink"] .fill{background:#000}
+  [data-theme="eink"] .track{background:#e2e2e2;border:1px solid #777}
+  [data-theme="eink"] .fill{background:#000}
+  [data-theme="eink"] .track::after{display:none}
+  [data-theme="eink"] #date { color: var(--fg-muted); }
 </style>
 </head>
 <body>
 <div id="wrap">
   <div id="panel" data-clock="progress">
-    <div id="time">00:00:00</div>
-    <div id="date">&nbsp;</div>
-    <div class="bars">
-      <div class="bar-row">
-        <div class="bar-label"><span>Minute</span><span id="pct-min" class="bar-pct">0%</span></div>
-        <div class="track"><div id="bar" class="fill" role="progressbar" aria-label="Fortschritt Minute" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div></div>
-      </div>
-      <div class="bar-row">
-        <div class="bar-label"><span>Tag</span><span id="pct-day" class="bar-pct">0%</span></div>
-        <div class="track"><div id="bar-day" class="fill" role="progressbar" aria-label="Fortschritt Tag" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div></div>
+    <div class="bezel">
+      <div id="time">00:00:00</div>
+      <div id="date">&nbsp;</div>
+      <div class="bars">
+        <div class="bar-row bar-row-min">
+          <div class="bar-label"><span>Minute</span><span id="pct-min" class="bar-pct">0%</span></div>
+          <div class="track"><div class="ticks" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div><div id="bar" class="fill" role="progressbar" aria-label="Fortschritt Minute" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div></div>
+          <div class="scale-ends" aria-hidden="true"><span>0</span><span>30</span><span>60</span></div>
+        </div>
+        <div class="bar-row bar-row-day">
+          <div class="bar-label"><span>Tag</span><span id="pct-day" class="bar-pct">0%</span></div>
+          <div class="track"><div class="ticks" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div><div id="bar-day" class="fill" role="progressbar" aria-label="Fortschritt Tag" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div></div>
+          <div class="scale-ends" aria-hidden="true"><span>0</span><span>12</span><span>24</span></div>
+        </div>
       </div>
     </div>
   </div>
@@ -143,8 +160,9 @@
   function renderParts(p){
     var hh=h12?p.hours12:p.hours24, mm=p.minutes, ss=p.seconds;
     timeEl.textContent=p2(hh)+':'+p2(mm)+(showSec?(':'+p2(ss)):'');
-    dateEl.textContent=formatDateFromParts(p);
-    dateEl.style.display = (dateMode==='0') ? 'none' : '';
+    var dateTxt = formatDateFromParts(p);
+    dateEl.textContent = dateTxt || '\u00A0';
+    dateEl.className = (dateMode==='0') ? 'is-hidden' : '';
     var minPct=clampPct((ss/60)*100);
     var dayPct=clampPct((((p.hours24*3600)+(mm*60)+ss)/86400)*100);
     bar.style.transform='scaleX('+(minPct/100)+')'; bar.setAttribute('aria-valuenow', String(minPct));
