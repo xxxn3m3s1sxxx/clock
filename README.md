@@ -81,6 +81,25 @@ python -m http.server 8900 --bind 127.0.0.1
 
 Danach: `node --check` auf dem extrahierten `<script>` jeder Seite, visuelle Prüfung auf 320x240, 800x300, 400x800, 1920x1080 und 3840x2160, Sync über `?debug=1` (`src=github`). Alle Seiten (inkl. `index.html`) nutzen `kiosk-core.css`/`kiosk-core.js`.
 
+### Automatische Regression (`verify.py`)
+
+`verify.py` bündelt die Prüfungen, die sonst einzeln von Hand laufen. Es startet einen lokalen Server auf dem Repo-Ordner und fährt Chromium über Playwright — kein Build, kein Netz, keine externen Dienste.
+
+```powershell
+pip install playwright; playwright install chromium
+python verify.py            # vollständig, ca. 6-8 Min (20 Uhren x 7 Themes x 4 Viewports)
+python verify.py --quick    # 2 Themes x 2 Viewports, ca. 1-2 Min
+python verify.py --only sweep,params --json
+```
+
+Geprüft wird:
+- `syntax` — jeder Inline-`<script>` parst (`node --check`, wird ohne Node übersprungen)
+- `sweep` — alle Uhren x Themes x Viewports: keine Seiten-/Konsolenfehler, kein Scrollbalken, kein abgeschnittenes Uhr-Element
+- `invariants` — `matrix`/`splitflap` bleiben einzeilig; `eink` ohne `box-shadow`, `filter`, Blur und laufende Animation
+- `params` — `?scale`, `?ox`, `?oy`, `?anchor` und `?vanchor` verändern das Bild sichtbar (eingefrorene Uhr, Animationen aus) und `scale=0.7` skaliert messbar auf ~70 %
+
+Exit-Code 0 nur wenn alle gewählten Checks grün sind. Nicht abgedeckt: Geschmacksurteile, echte Geräte/Screenshots und `?cycle`-Rotationen über mehrere Minuten.
+
 
 ## Kiosk-Core (Enterprise Upgrade)
 

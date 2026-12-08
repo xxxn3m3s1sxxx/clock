@@ -1,0 +1,415 @@
+#!/usr/bin/env python3
+"""Regression checks for the clock kiosk collection.
+
+Zero-build: serves the repo with Python's http.server and drives Chromium via
+Playwright. No external services, no network fonts, no build step.
+
+Usage:
+    python verify.py            # full sweep (~6-8 min)
+    python verify.py --quick    # 2 themes x 2 viewports (~1-2 min)
+    python verify.py --only sweep,params
+    python verify.py --json     # machine-readable summary on stdout
+
+Exit code 0 only if every selected check passed.
+
+Checks
+    syntax      every inline <script> block parses (needs node; skipped otherwise)
+    sweep       all clocks x themes x viewports: no page/console errors, no
+                scrollbars, no clipped clock element
+    invariants  matrix + splitflap stay single-line; eink theme uses no
+                box-shadow, filter, blur or running animation
+    params      ?scale, ?ox, ?oy, ?anchor and ?vanchor visibly change the render
+                on the pages that document them (frozen clock, animations off)
+"""
+from __future__ import annotations
+
+import argparse
+import contextlib
+import functools
+import http.server
+import json
+import re
+import shutil
+import socketserver
+import subprocess
+import sys
+import tempfile
+import threading
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent
+
+THEMES_ALL = ["light", "dark", "oled", "amber", "phosphor", "blueprint", "eink"]
+THEMES_QUICK = ["light", "eink"]
+VIEWS_ALL = [(800, 300), (1074, 672), (1280, 720), (1920, 1080)]
+VIEWS_QUICK = [(800, 300), (1074, 672)]
+
+# Pages that consume ?scale / ?ox / ?oy / ?anchor / ?vanchor per README.
+PARAM_PAGES = ["digital", "nixie", "radar", "regulator", "swiss", "world", "wortuhr"]
+PARAM_STATES = {
+    "scale=0.7": "scale=0.7",
+    "ox=20": "ox=20",
+    "oy=20": "oy=20",
+    "anchor=left": "anchor=left",
+    "anchor=right": "anchor=right",
+    "vanchor=top": "vanchor=top",
+    "vanchor=bottom": "vanchor=bottom",
+}
+
+# Documented values in README: anchor=left|center|right, vanchor=top|middle|bottom.
+PARAM_VALUE_GUARD = {
+    "anchor=left": ("left", "center", "right"),
+    "anchor=right": ("left", "center", "right"),
+    "vanchor=top": ("top", "middle", "bottom"),
+    "vanchor=bottom": ("top", "middle", "bottom"),
+}
+
+# Primary visual element per page, used for the scale ratio assertion.
+PRIMARY = {
+    "digital": "#c",
+    "nixie": "#stage",
+    "radar": "#stage",
+    "regulator": "#wrap",
+    "swiss": "#wrap",
+    "world": ".stage",
+    "wortuhr": ".kiosk-stage",
+}
+
+PAGE_SELECTORS = [
+    "#clock", "#wrap", "#stage", ".kiosk-stage", ".stage", "#face", "svg",
+]
+
+FREEZE_JS = """(() => {
+  const FIXED = Date.UTC(2026, 11, 8, 12, 34, 56);
+  const RealDate = Date;
+  function Frozen(...args) {
+    if (args.length === 0) return new RealDate(FIXED);
+    return new RealDate(...args);
+  }
+  Frozen.prototype = RealDate.prototype;
+  Frozen.now = () => FIXED;
+  Frozen.parse = RealDate.parse;
+  Frozen.UTC = RealDate.UTC;
+  window.Date = Frozen;
+  const raf = window.requestAnimationFrame;
+  window.requestAnimationFrame = (cb) => raf(() => cb(performance.now()));
+})();"""
+
+STATIC_CSS = "*,*::before,*::after{animation:none!important;transition:none!important}"
+
+LAYOUT_JS = """(SEL) => {
+  const de = document.documentElement, b = document.body;
+  let el = null;
+  for (const s of SEL) { el = document.querySelector(s); if (el) break; }
+  const r = el ? el.getBoundingClientRect() : null;
+  const csH = getComputedStyle(de), csB = getComputedStyle(b);
+  const canScroll = (cs) => cs !== 'hidden' && cs !== 'clip';
+  return {
+    sw: de.scrollWidth, cw: de.clientWidth,
+    sh: de.scrollHeight, ch: de.clientHeight,
+    htmlScrollX: canScroll(csH.overflowX), htmlScrollY: canScroll(csH.overflowY),
+    bodyOverX: b.scrollWidth > b.clientWidth + 1 && canScroll(csB.overflowX),
+    bodyOverY: b.scrollHeight > b.clientHeight + 1 && canScroll(csB.overflowY),
+    sel: el ? SEL.find(s => document.querySelector(s)) : null,
+    box: r ? {l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height} : null,
+  };
+}"""
+
+MEASURE_JS = """(sel) => {
+  const el = document.querySelector(sel);
+  if (!el) return null;
+  if (sel === '#c') {  // digital: the text span is a block, measure the glyph run
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const b = range.getBoundingClientRect();
+    return {w: b.width, h: b.height};
+  }
+  const b = el.getBoundingClientRect();
+  return {w: b.width, h: b.height};
+}"""
+
+INVARIANTS_JS = """() => {
+  const out = {};
+  const line = document.querySelector('#clock');
+  if (line) {
+    const r = line.getBoundingClientRect();
+    const kids = [...line.children].filter(k => k.getBoundingClientRect().height > 0);
+    const tops = new Set(kids.map(k => Math.round(k.getBoundingClientRect().top)));
+    out.lineBox = {w: +r.width.toFixed(1), h: +r.height.toFixed(1)};
+    out.distinctRows = tops.size;
+    out.childCount = kids.length;
+  }
+  const bad = [];
+  for (const el of document.querySelectorAll('*')) {
+    const cs = getComputedStyle(el);
+    const shadow = cs.boxShadow && cs.boxShadow !== 'none';
+    const filter = cs.filter && cs.filter !== 'none';
+    const blur = (cs.backdropFilter || cs.webkitBackdropFilter || 'none') !== 'none';
+    const anim = cs.animationName && cs.animationName !== 'none' &&
+                 parseFloat(cs.animationDuration) > 0;
+    if (shadow || filter || blur || anim) {
+      bad.push({tag: el.tagName.toLowerCase(), id: el.id || null,
+                shadow: !!shadow, filter: !!filter, blur: !!blur, anim: !!anim});
+    }
+  }
+  out.einkViolations = bad.slice(0, 10);
+  out.einkViolationCount = bad.length;
+  return out;
+}"""
+
+
+class QuietHandler(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *args):  # noqa: D401 - intentional silence
+        pass
+
+    def guess_type(self, path):
+        # Keep glyph/font responses consistent across platforms.
+        if str(path).endswith(".woff2"):
+            return "font/woff2"
+        return super().guess_type(path)
+
+
+@contextlib.contextmanager
+def serve(root: Path):
+    handler = functools.partial(QuietHandler, directory=str(root))
+    with socketserver.TCPServer(("127.0.0.1", 0), handler) as httpd:
+        port = httpd.server_address[1]
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        try:
+            yield f"http://127.0.0.1:{port}"
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+
+
+def pages(root: Path):
+    return sorted(p.stem for p in root.glob("*.html")
+                  if not p.name.startswith("_") and ".before" not in p.name)
+
+
+def check_syntax(root: Path, findings):
+    node = shutil.which("node")
+    if not node:
+        findings["syntax"] = {"status": "skipped", "reason": "node not found"}
+        return
+    bad = []
+    blocks = 0
+    for page in sorted(root.glob("*.html")):
+        text = page.read_text(encoding="utf-8", errors="replace")
+        for i, body in enumerate(re.findall(
+                r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", text, re.S | re.I)):
+            blocks += 1
+            if not body.strip():
+                continue
+            with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False,
+                                             encoding="utf-8") as fh:
+                fh.write(body)
+                tmp = fh.name
+            try:
+                res = subprocess.run([node, "--check", tmp], capture_output=True, text=True)
+                if res.returncode != 0:
+                    bad.append({"file": page.name, "block": i,
+                                "error": (res.stderr or "").strip().splitlines()[:3]})
+            finally:
+                Path(tmp).unlink(missing_ok=True)
+    findings["syntax"] = {"status": "failed" if bad else "passed",
+                          "blocks": blocks, "failures": bad}
+
+
+def check_sweep(page, base, root, themes, views, findings):
+    fails, errs, combos = [], [], 0
+    for pg in pages(root):
+        for theme in themes:
+            for (w, h) in views:
+                combos += 1
+                tab = page.context.new_page()
+                tab.set_viewport_size({"width": w, "height": h})
+                seen = []
+                tab.on("pageerror", lambda e: seen.append(f"pageerror: {str(e)[:200]}"))
+                tab.on("console", lambda m: seen.append(f"console: {m.text[:160]}")
+                       if m.type == "error" else None)
+                tag = f"{pg}/{theme}/{w}x{h}"
+                try:
+                    tab.goto(f"{base}/{pg}.html?src=local&theme={theme}",
+                             wait_until="domcontentloaded", timeout=20000)
+                    tab.wait_for_timeout(400)
+                    d = tab.evaluate(LAYOUT_JS, PAGE_SELECTORS)
+                except Exception as exc:  # noqa: BLE001 - report, do not abort
+                    fails.append({"case": tag, "kind": "load", "detail": str(exc)[:160]})
+                    tab.close()
+                    continue
+                # A scrollbar can only appear when <html> itself may scroll.
+                html_scroll = (
+                    (d["htmlScrollX"] and d["sw"] > d["cw"] + 1)
+                    or (d["htmlScrollY"] and d["sh"] > d["ch"] + 1)
+                )
+                body_scroll = (
+                    (d["bodyOverX"] and d["htmlScrollX"] and d["sw"] > d["cw"] + 1)
+                    or (d["bodyOverY"] and d["htmlScrollY"] and d["sh"] > d["ch"] + 1)
+                )
+                if html_scroll or body_scroll:
+                    fails.append({"case": tag, "kind": "scroll",
+                                  "detail": f"{d['sw']}x{d['sh']} vs {d['cw']}x{d['ch']}"})
+                bx = d["box"]
+                if bx and (bx["t"] < -0.5 or bx["b"] > h + 0.5
+                           or bx["l"] < -0.5 or bx["r"] > w + 0.5):
+                    fails.append({"case": tag, "kind": f"clip({d['sel']})",
+                                  "detail": json.dumps({k: round(v, 1) for k, v in bx.items()})})
+                if seen:
+                    errs.append({"case": tag, "errors": seen[:3]})
+                tab.close()
+    findings["sweep"] = {
+        "status": "failed" if (fails or errs) else "passed",
+        "combos": combos, "layout_failures": fails[:25], "layout_failure_count": len(fails),
+        "error_cases": errs[:15], "error_case_count": len(errs),
+    }
+
+
+def check_invariants(page, base, findings):
+    results = {}
+    ok = True
+    for pg in ("matrix", "splitflap"):
+        tab = page.context.new_page()
+        tab.set_viewport_size({"width": 1074, "height": 672})
+        try:
+            tab.goto(f"{base}/{pg}.html?src=local&theme=dark",
+                     wait_until="domcontentloaded", timeout=20000)
+            tab.wait_for_timeout(400)
+            d = tab.evaluate(INVARIANTS_JS)
+            single = d["distinctRows"] <= 1
+            ok = ok and single
+            results[pg] = {"singleLine": single, "lineBox": d["lineBox"],
+                           "distinctRows": d["distinctRows"]}
+        except Exception as exc:  # noqa: BLE001
+            ok = False
+            results[pg] = {"error": str(exc)[:160]}
+        tab.close()
+
+    flat = {}
+    for pg in ("analog", "digital", "matrix", "splitflap"):
+        tab = page.context.new_page()
+        tab.set_viewport_size({"width": 1074, "height": 672})
+        try:
+            tab.goto(f"{base}/{pg}.html?src=local&theme=eink",
+                     wait_until="domcontentloaded", timeout=20000)
+            tab.wait_for_timeout(400)
+            d = tab.evaluate(INVARIANTS_JS)
+            clean = d["einkViolationCount"] == 0
+            ok = ok and clean
+            flat[pg] = {"flat": clean, "violationCount": d["einkViolationCount"],
+                        "violations": d["einkViolations"]}
+        except Exception as exc:  # noqa: BLE001
+            ok = False
+            flat[pg] = {"error": str(exc)[:160]}
+        tab.close()
+    results["eink"] = flat
+
+    findings["invariants"] = {"status": "passed" if ok else "failed", "details": results}
+
+
+def check_params(page, base, findings):
+    fails = []
+    detail = {}
+    for pg in PARAM_PAGES:
+        sel = PRIMARY[pg]
+        tab = page.context.new_page()
+        tab.set_viewport_size({"width": 1074, "height": 672})
+        tab.add_init_script(FREEZE_JS)
+        try:
+            tab.goto(f"{base}/{pg}.html?src=local&theme=dark",
+                     wait_until="domcontentloaded", timeout=20000)
+            tab.add_style_tag(content=STATIC_CSS)
+            tab.wait_for_timeout(800)  # anchor placement settles at 100/500 ms
+            base_shot = tab.screenshot(animations="disabled")
+            base_box = tab.evaluate(MEASURE_JS, sel)
+        except Exception as exc:  # noqa: BLE001
+            fails.append({"page": pg, "kind": "load", "detail": str(exc)[:160]})
+            tab.close()
+            continue
+        detail[pg] = {"changed": {}, "scaleRatio": None}
+        for name, qs in PARAM_STATES.items():
+            try:
+                tab.goto(f"{base}/{pg}.html?src=local&theme=dark&{qs}",
+                         wait_until="domcontentloaded", timeout=20000)
+                tab.add_style_tag(content=STATIC_CSS)
+                tab.wait_for_timeout(800)
+                shot = tab.screenshot(animations="disabled")
+                changed = shot != base_shot
+                detail[pg]["changed"][name] = changed
+                if not changed:
+                    fails.append({"page": pg, "kind": "no-effect", "param": name})
+                if name == "scale=0.7" and base_box:
+                    box = tab.evaluate(MEASURE_JS, sel)
+                    if box and base_box["w"] > 0:
+                        ratio = box["w"] / base_box["w"]
+                        detail[pg]["scaleRatio"] = round(ratio, 3)
+                        if not (0.62 <= ratio <= 0.78):
+                            fails.append({"page": pg, "kind": "scale-ratio",
+                                          "ratio": round(ratio, 3)})
+            except Exception as exc:  # noqa: BLE001
+                fails.append({"page": pg, "kind": "param-load", "param": name,
+                              "detail": str(exc)[:160]})
+        tab.close()
+    findings["params"] = {"status": "failed" if fails else "passed",
+                          "failures": fails[:25], "failure_count": len(fails),
+                          "details": detail}
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Clock kiosk regression checks")
+    ap.add_argument("--quick", action="store_true", help="2 themes x 2 viewports")
+    ap.add_argument("--only", default="syntax,sweep,invariants,params",
+                    help="comma list of checks")
+    ap.add_argument("--json", action="store_true", help="print JSON summary")
+    ap.add_argument("--headed", action="store_true", help="show the browser")
+    args = ap.parse_args(argv)
+
+    selected = [c.strip() for c in args.only.split(",") if c.strip()]
+    unknown = set(selected) - {"syntax", "sweep", "invariants", "params"}
+    if unknown:
+        print(f"unknown checks: {sorted(unknown)}", file=sys.stderr)
+        return 2
+
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        print("playwright is required: pip install playwright && playwright install chromium",
+              file=sys.stderr)
+        return 2
+
+    findings = {}
+    with serve(REPO) as base, sync_playwright() as pw:
+        browser = pw.chromium.launch(headless=not args.headed)
+        ctx = browser.new_context()
+        page = ctx.new_page()
+        try:
+            if "syntax" in selected:
+                check_syntax(REPO, findings)
+            if "sweep" in selected:
+                check_sweep(page, base, REPO,
+                            THEMES_QUICK if args.quick else THEMES_ALL,
+                            VIEWS_QUICK if args.quick else VIEWS_ALL, findings)
+            if "invariants" in selected:
+                check_invariants(page, base, findings)
+            if "params" in selected:
+                check_params(page, base, findings)
+        finally:
+            ctx.close()
+            browser.close()
+
+    failed = [k for k, v in findings.items() if v.get("status") == "failed"]
+    summary = {"ok": not failed, "failed": failed, "checks": findings}
+
+    if args.json:
+        print(json.dumps(summary, indent=2, default=str))
+    else:
+        for name, res in findings.items():
+            mark = {"passed": "PASS", "failed": "FAIL", "skipped": "SKIP"}.get(
+                res.get("status"), "?")
+            print(f"[{mark}] {name}: {json.dumps(res, default=str)[:600]}")
+        print("RESULT:", "PASS" if not failed else "FAIL " + ",".join(failed))
+    return 0 if not failed else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
