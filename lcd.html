@@ -28,24 +28,35 @@
   }
   #panel {
     display: inline-block;
-    background: var(--surface);
-    padding: 3.4vmin 3.8vmin;
-    border: 0.45vmin solid var(--border);
-    box-shadow: var(--shadow-lg);
-    border-radius: 0.4vmin;
+    background: linear-gradient(180deg, color-mix(in srgb,var(--surface-alt) 80%, #fff) 0%, var(--surface) 100%);
+    padding: 2.2vmin;
+    border: 0.35vmin solid color-mix(in srgb,var(--border) 80%, #000);
+    box-shadow: 0 18px 40px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.18);
+    border-radius: 1.2vmin;
     transform: rotateX(6deg);
     transform-origin: 50% 70%;
     position: relative;
     overflow: hidden;
   }
-  #panel::after {
+  #panel::before{
+    content:""; position:absolute; inset:0.9vmin;
+    border-radius:0.7vmin; border:1px solid color-mix(in srgb,var(--fg-subtle) 35%, transparent);
+    pointer-events:none;
+  }
+  #screen{
+    display:inline-block; padding:2.4vmin 2.8vmin; border-radius:0.6vmin;
+    background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb,var(--surface-alt) 70%, #000) 0%, color-mix(in srgb,var(--bg) 88%, #000) 100%);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05), inset 0 12px 28px rgba(0,0,0,0.35);
+    position:relative;
+  }
+  #screen::after {
     content: "";
     position: absolute;
     left: 0; top: 0; right: 0; height: 58%;
     background: linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.03) 55%, rgba(255,255,255,0) 100%);
     pointer-events: none;
   }
-  #face { display: block; width: 88vmin; height: 24.21vmin; max-width: 100%; }
+  #face { display: block; width: 88vmin; height: 24.21vmin; max-width: 100%; position:relative; z-index:1; }
   .seg { fill: var(--lcd-seg, #7dff6a); opacity: 0.07; }
   .seg.on { opacity: 1; filter: drop-shadow(0 0 0.35px rgba(125,255,106,0.35)); }
   .colon { fill: var(--lcd-seg, #7dff6a); opacity: 0.10; }
@@ -53,7 +64,12 @@
   [data-theme="eink"] .seg, [data-theme="eink"] .colon { fill: #111; opacity: 0.08; filter: none; }
   [data-theme="eink"] .seg.on, [data-theme="eink"] .colon.on { fill: #000; opacity: 1; filter: none; }
   [data-theme="eink"] #panel { background: #f5f5f5; box-shadow: none; border-color: #111; }
-  [data-theme="eink"] #panel::after { display: none; }
+  [data-theme="eink"] #panel::after, [data-theme="eink"] #screen::after { display: none; }
+  [data-theme="eink"] #screen { background:#fff; box-shadow:none; border:1px solid #000; }
+  [data-theme="oled"] #panel { background:linear-gradient(180deg,#1a1d22 0%, #050607 100%); border-color:#2a2f38; }
+  [data-theme="oled"] #screen { background: radial-gradient(ellipse at 50% 0%, #111 0%, #000 100%); }
+  [data-theme="amber"] #panel { background:linear-gradient(180deg,#3a2310 0%, #1a1008 100%); border-color:#6a4520; }
+  [data-theme="amber"] #screen { background: radial-gradient(ellipse at 50% 0%, #2a180b 0%, #120b05 100%); }
   #caption {
     display: block;
     margin-top: 1.4em;
@@ -83,6 +99,7 @@
 <body>
 <div id="wrap" data-clock="lcd">
   <div id="panel">
+    <div id="screen">
     <svg id="face" viewBox="0 0 378 104" aria-label="LCD-Uhr" role="img">
       <defs>
         <g id="seg-h">
@@ -96,6 +113,7 @@
       <!-- each digit is 24 wide x 46 high, segments named a(top) b(tr) c(br) d(bot) e(bl) f(tl) g(mid) -->
       <g id="digits"></g>
     </svg>
+    </div>
   </div>
   <div id="caption">&nbsp;</div>
 </div>
