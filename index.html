@@ -27,11 +27,6 @@
       vertical-align: middle;
       line-height: 0;
       white-space: nowrap;
-      padding: 10px 12px 8px;
-      border-radius: 14px;
-      background: linear-gradient(180deg, color-mix(in srgb,var(--surface) 92%, #fff) 0%, color-mix(in srgb,var(--surface-alt) 90%, #000) 100%);
-      border: 1px solid var(--border);
-      box-shadow: 0 12px 28px rgba(0,0,0,0.14), inset 0 1px 0 rgba(255,255,255,0.25);
     }
     .clock {
       display: inline-block;
@@ -40,10 +35,6 @@
       line-height: 0;
       white-space: nowrap;
       font-size: 0;
-      padding: 6px 6px 4px;
-      border-radius: 10px;
-      background: color-mix(in srgb, var(--bg) 82%, #000 18%);
-      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.04), inset 0 8px 18px rgba(0,0,0,0.16);
     }
     .group { display: inline-block; vertical-align: middle; }
 
@@ -247,13 +238,6 @@
       font: 12px/1.35 monospace; color: var(--fg); background: color-mix(in srgb, var(--bg) 92%, transparent);
       border: 1px solid var(--border); padding: 4px 6px; text-align: left; white-space: pre;
     }
-    [data-theme="eink"] #wrap, [data-theme="eink"] .clock { background:#fff !important; box-shadow:none !important; border:1px solid #000 !important; }
-    [data-theme="eink"] .flip { box-shadow:none !important; }
-    [data-theme="oled"] #wrap { background:linear-gradient(180deg,#161a20 0%, #050607 100%); border-color:#2a2f38; }
-    [data-theme="oled"] .clock { background:#000; }
-    [data-theme="amber"] #wrap { background:linear-gradient(180deg,#3a2310 0%, #1a1008 100%); border-color:#6a4520; }
-    [data-theme="amber"] .clock { background:#120b05; }
-
     .datecap {
       display: block;
       text-align: center;
