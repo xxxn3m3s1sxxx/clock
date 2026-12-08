@@ -67,6 +67,7 @@
       let date = m.year+'-'+m.month+'-'+m.day+' ('+m.weekday+')';
       if (dateMode === 'short') date = m.day+'.'+m.month+'.'+m.year;
       else if (dateMode === 'iso') date = m.year+'-'+m.month+'-'+m.day;
+      else if (dateMode === '0' || dateMode === 0 || dateMode === false) date = '';
       return {time,date};
     }catch(e){
       return {time:d.toLocaleTimeString(), date:d.toDateString()};
@@ -103,11 +104,14 @@
     mainLabel.textContent = tz;
     mainTime.textContent = p2(h)+':'+p2(d.minutes)+(showSec?':'+p2(d.seconds):'') + (cfg.h12?(' '+d.ampm):'');
     mainDate.textContent = (cfg.date==='0')?'':(d.formattedDate||'');
+    mainDate.style.display = (cfg.date==='0') ? 'none' : '';
     zonesEl.querySelectorAll('.zone').forEach(card=>{
       const z=card.dataset.zone;
-      const p=fmtParts(d.nowMs, z, !!cfg.h12, showSec, cfg.date||'1');
+      const dateMode = (cfg.date==='0' || cfg.date===0 || cfg.date===false) ? '0' : (cfg.date||'1');
+      const p=fmtParts(d.nowMs, z, !!cfg.h12, showSec, dateMode);
       card.querySelector('.ztime').textContent=p.time;
       card.querySelector('.zdate').textContent=p.date;
+      card.querySelector('.zdate').style.display = p.date ? '' : 'none';
       card.querySelector('.zoffset').textContent=zoneOffset(z);
     });
   });
