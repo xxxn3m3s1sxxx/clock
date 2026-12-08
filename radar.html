@@ -30,14 +30,6 @@
     <div class="wrap">
       <svg viewBox="0 0 400 400" aria-label="Radar Uhr">
         <defs>
-          <radialGradient id="sweepG" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stop-color="var(--accent)" stop-opacity="0"/>
-            <stop offset="100%" stop-color="var(--accent)" stop-opacity="0.28"/>
-          </radialGradient>
-          <mask id="sweepMask">
-            <rect x="0" y="0" width="400" height="400" fill="black"/>
-            <path d="M200,200 L200,20 A180,180 0 0,1 330,110 Z" fill="white"/>
-          </mask>
         </defs>
         <circle cx="200" cy="200" r="190" fill="var(--surface)" stroke="var(--border)"/>
         <circle class="ring" cx="200" cy="200" r="150"/>
@@ -47,13 +39,13 @@
         <g id="ticks"></g>
         <g id="nums"></g>
         <g class="sweep" id="sweep">
-          <circle cx="200" cy="200" r="185" fill="url(#sweepG)" mask="url(#sweepMask)"/>
-          <line x1="200" y1="200" x2="200" y2="18" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="200" cy="200" r="185" fill="var(--accent-soft)"/>
+          <line x1="200" y1="200" x2="200" y2="22" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round"/>
         </g>
         <circle class="ping" id="ping" cx="200" cy="200" r="30"/>
         <line class="hand-h" id="hh" x1="200" y1="200" x2="200" y2="95"/>
         <line class="hand-m" id="hm" x1="200" y1="200" x2="200" y2="55"/>
-        <line class="hand-s" id="hs" x1="200" y1="200" x2="200" y2="40"/>
+        <line class="hand-s" id="hs" x1="200" y1="200" x2="200" y2="40" stroke-linecap="round"/>
         <circle class="hub" cx="200" cy="200" r="5"/>
       </svg>
     </div>
