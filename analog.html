@@ -401,7 +401,7 @@
     tick();
     fit();
     if (useCore()) {
-      document.addEventListener('kiosk:tick', function(){ tick(); });
+      window.addEventListener('kiosk:tick', function(){ tick(); });
     } else {
       syncTime();
       setInterval(tick, 250);

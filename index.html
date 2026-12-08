@@ -317,7 +317,7 @@
     var vanchor = readParamVanchor(qs, cfg.vanchor);
     var setup = /[?&]setup=1/.test(qs) || !!cfg.setup;
     var showSec = !(readParam('sec', cfg.sec === 0 ? '0' : '1') === '0');
-    var dateMode = readParam('date', cfg.date || '1');
+    var dateMode = /[?&]date=/.test(qs) ? readParam('date', '0') : '0';
     var h12 = hasFlag('h12') || !!cfg.h12;
 
     var root = document.documentElement;

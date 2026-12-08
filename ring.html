@@ -321,7 +321,7 @@
 
   function boot() {
     tick(); fit();
-    if (useCore()) { document.addEventListener('kiosk:tick', function(){ tick(); }); }
+    if (useCore()) { window.addEventListener('kiosk:tick', function(){ tick(); }); }
     else { syncTime(); setInterval(tick,250); setInterval(syncTime,300000); }
     setInterval(fit,5000); setTimeout(fit,400);
     window.onresize = fit;
