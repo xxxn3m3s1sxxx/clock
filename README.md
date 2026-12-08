@@ -38,6 +38,7 @@ Statische, eigenständige HTML-Seiten für einen Kiosk / Digital-Signage-Bildsch
 | Nixie | https://xxxn3m3s1sxxx.github.io/clock/nixie.html | Nixie-Röhren-Look: leuchtende Ziffern in Glasröhren, warme Akzentfarbe, Datum darunter. |
 | Radar | https://xxxn3m3s1sxxx.github.io/clock/radar.html | Radar/Polar-Uhr: Sweep-Sektor, konzentrische Ringe, Analogzeiger plus Digitalzeit. |
 | World Clock | https://xxxn3m3s1sxxx.github.io/clock/world.html | Mehrere Zeitzonen gleichzeitig (`?zones=UTC,America/New_York,Asia/Tokyo`), lokale Hauptzeit groß. |
+| Swiss Railway | https://xxxn3m3s1sxxx.github.io/clock/swiss.html | Schweizer Bahnhofsuhr: klare Indizes, Minuten-/Stundenzeiger und roter Sekundenzeiger, ruhiges Datum.
 
 ## Gemeinsames Verhalten
 
@@ -99,3 +100,4 @@ Neue Uhren:
 - `nixie.html` - Nixie-Röhren
 - `radar.html` - Radar/Polar
 - `world.html` - World Clock (`?zones=UTC,America/New_York,Asia/Tokyo`)
+- `swiss.html` - Swiss Railway (Bahnhofsuhr, stabiler Datums-Toggle)
