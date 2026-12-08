@@ -235,18 +235,37 @@
       font: 12px/1.35 monospace; color: #000; background: rgba(255,255,255,0.92);
       border: 1px solid var(--border, #000); padding: 4px 6px; text-align: left; white-space: pre;
     }
+    .datecap {
+      display: block;
+      text-align: center;
+      color: var(--fg-muted);
+      font-family: var(--font-display,"Segoe UI",system-ui,Arial,Helvetica,sans-serif);
+      font-size: 14px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin-top: 10px;
+      white-space: nowrap;
+      opacity: 0.85;
+    }
+    @media (prefers-reduced-motion) {
+      .flip, .top-flip, .bottom-flip { animation: none !important; transition: none !important; }
+      .top-flip, .bottom-flip { display: none !important; }
+      .card { display: block !important; }
+    }
   </style>
 </head>
 <body>
   <div id="wrap">
     <div class="clock" id="clock" role="timer" aria-live="polite" aria-label="Uhr">
       <div class="group" id="hh"></div><div class="separator">:</div><div class="group" id="mm"></div><div class="separator">:</div><div class="group" id="ss"></div>
-    </div>
+      </div>
+      <div id="datecap" class="datecap"></div>
     <!-- overlays live inside #wrap: body is display:table, and a second
          in-flow/fixed sibling would split the table into two columns -->
     <div id="setup"></div>
     <div id="dbg"></div>
   </div>
+  <script src="kiosk-core.js"></script>
   <script>
   (function () {
     "use strict";
@@ -261,6 +280,22 @@
       return isFinite(v) ? v : def;
     }
     function clampNum(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+    function readParam(name, def) {
+      var m = new RegExp('[?&]' + name + '=([^&]*)').exec(qs);
+      if (!m) return def;
+      try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; }
+    }
+    function hasFlag(name) { return new RegExp('[?&]' + name + '(=1|=true|&|$)').test(qs); }
+    function readParamAnchor(qs, def) {
+      if (/anchor=left/.test(qs)) return 'left';
+      if (/anchor=right/.test(qs)) return 'right';
+      return def || 'center';
+    }
+    function readParamVanchor(qs, def) {
+      if (/vanchor=top/.test(qs)) return 'top';
+      if (/vanchor=bottom/.test(qs)) return 'bottom';
+      return def || 'middle';
+    }
 
     // ?scale=0.1..6    size factor (default 1 = fill viewport)
     // ?anchor=left|center|right      horizontal anchoring
@@ -268,17 +303,26 @@
     // ?ox= / ?oy=      extra shift in % of the viewport
     // ?setup=1         on-screen tuning overlay (shows the final URL)
     // ?debug=1         diagnostics box
+    // ?sec=0           Sekunden ausblenden
+    // ?date=0|1|iso|short  Datum anzeigen
+    // ?h12=1           12-Stunden-Anzeige
+    // ?src=local       Geräteuhr erzwingen
     var FILL_W = 0.85;
     var FILL_H = 0.80;
-    var userScale = clampNum(num('scale', 1), 0.1, 6);
-    var ox = clampNum(num('ox', 0), -50, 50);
-    var oy = clampNum(num('oy', 0), -50, 50);
-    var anchor = /anchor=left/.test(qs) ? 'left' : (/anchor=right/.test(qs) ? 'right' : 'center');
-    var vanchor = /vanchor=top/.test(qs) ? 'top' : (/vanchor=bottom/.test(qs) ? 'bottom' : 'middle');
-    var setup = /[?&]setup=1/.test(qs);
+    var cfg = (window.KioskCore && window.KioskCore.config) || {};
+    var userScale = Math.min(1, Math.max(0.1, num('scale', typeof cfg.scale === 'number' ? cfg.scale : 1)));
+    var ox = clampNum(num('ox', typeof cfg.ox === 'number' ? cfg.ox : 0), -50, 50);
+    var oy = clampNum(num('oy', typeof cfg.oy === 'number' ? cfg.oy : 0), -50, 50);
+    var anchor = readParamAnchor(qs, cfg.anchor);
+    var vanchor = readParamVanchor(qs, cfg.vanchor);
+    var setup = /[?&]setup=1/.test(qs) || !!cfg.setup;
+    var showSec = !(readParam('sec', cfg.sec === 0 ? '0' : '1') === '0');
+    var dateMode = readParam('date', cfg.date || '1');
+    var h12 = hasFlag('h12') || !!cfg.h12;
 
     var root = document.documentElement;
     var clockEl = document.getElementById('clock');
+    var dateEl = document.getElementById('datecap');
     var dbg = document.getElementById('dbg');
     var setupBox = document.getElementById('setup');
     var ticks = 0;
@@ -296,7 +340,7 @@
 
     // --- time source: server time of the hosting page (HTTP Date header) ---
     // ?src=local forces the device clock
-    var useLocalOnly = /src=local/.test(window.location.search);
+    var useLocalOnly = readParam('src', '') === 'local' || (cfg.src === 'local');
     var offsetMs = 0;
     var timeSrc = useLocalOnly ? 'local' : 'github?';
     var rttMs = -1;
@@ -427,8 +471,8 @@
       else if (k === 39) ox += 0.5;
       else if (k === 38) oy -= 0.5;
       else if (k === 40) oy += 0.5;
-      else if (k === 107 || k === 187) userScale = clampNum(userScale + 0.05, 0.1, 6);
-      else if (k === 109 || k === 189) userScale = clampNum(userScale - 0.05, 0.1, 6);
+      else if (k === 107 || k === 187) userScale = Math.min(1, userScale + 0.05);
+      else if (k === 109 || k === 189) userScale = Math.max(0.1, userScale - 0.05);
       else if (k === 48) { userScale = 1; ox = 0; oy = 0; anchor = 'center'; vanchor = 'middle'; }
       else return;
       if (e.preventDefault) e.preventDefault();
@@ -501,15 +545,33 @@
     function pad2(n) { return (n < 10 ? '0' : '') + n; }
 
     var hh, mm, ss;
-
+    var WD=['SONNTAG','MONTAG','DIENSTAG','MITTWOCH','DONNERSTAG','FREITAG','SAMSTAG'];
+    var MO=['JANUAR','FEBRUAR','M\u00c4RZ','APRIL','MAI','JUNI','JULI','AUGUST','SEPTEMBER','OKTOBER','NOVEMBER','DEZEMBER'];
+    function formatDateParts(p){
+      if(dateMode==='0') return '';
+      if(dateMode==='iso') return p.year+'-'+pad2(p.month+1)+'-'+pad2(p.date);
+      if(dateMode==='short') return pad2(p.date)+'.'+pad2(p.month+1)+'.'+p.year;
+      return WD[p.day]+', '+p.date+'. '+MO[p.month]+' '+p.year;
+    }
+    function renderParts(p){
+      var hh24=p.hours24, hh12=p.hours12, mi=p.minutes, se=p.seconds;
+      var h = h12 ? pad2(hh12) : pad2(hh24);
+      var m = pad2(mi);
+      var s = pad2(se);
+      setFlip(hh[0], h.charAt(0)); setFlip(hh[1], h.charAt(1));
+      setFlip(mm[0], m.charAt(0)); setFlip(mm[1], m.charAt(1));
+      setFlip(ss[0], s.charAt(0)); setFlip(ss[1], s.charAt(1));
+      if(dateEl){
+        var dc = formatDateParts(p);
+        dateEl.textContent = dc;
+        dateEl.style.display = (dateMode==='0') ? 'none' : '';
+      }
+      ticks++;
+    }
     function tick() {
       try {
         var d = serverNow();
-        var h = pad2(d.getHours()), m = pad2(d.getMinutes()), s = pad2(d.getSeconds());
-        setFlip(hh[0], h.charAt(0)); setFlip(hh[1], h.charAt(1));
-        setFlip(mm[0], m.charAt(0)); setFlip(mm[1], m.charAt(1));
-        setFlip(ss[0], s.charAt(0)); setFlip(ss[1], s.charAt(1));
-        ticks++;
+        renderParts({hours24:d.getHours(),hours12:(d.getHours()%12)||12,minutes:d.getMinutes(),seconds:d.getSeconds(),day:d.getDay(),date:d.getDate(),month:d.getMonth(),year:d.getFullYear()});
       } catch (e) {
         lastErr = String(e && e.message ? e.message : e);
       }
@@ -531,10 +593,22 @@
       mm = makeGroup('mm');
       ss = makeGroup('ss');
       fit();
-      tick();
-      syncTime();
-      setInterval(tick, 250);
-      setInterval(syncTime, 300000);
+      if(window.KioskCore){
+        window.addEventListener('kiosk:tick', function(e){
+          var d=e.detail||{};
+          renderParts({hours24:d.hours24,hours12:d.hours12,minutes:d.minutes,seconds:d.seconds,day:d.day,date:d.date,month:d.month,year:d.year});
+          if(debug && dbg){
+            dbg.style.display='block';
+            dbg.innerHTML='tick=core src='+(d.srcStatus||'')+' off='+(d.offsetMs||0)+' rtt='+(d.rttMs||-1)+' tz='+((d.config&&d.config.tz)||'');
+          }
+        });
+        try{ var ms=window.KioskCore.getNowMs(); var p0=window.KioskCore.partsFor(ms); renderParts(p0);}catch(e0){ tick(); }
+      } else {
+        tick();
+        syncTime();
+        setInterval(tick, 250);
+        setInterval(syncTime, 300000);
+      }
       window.onresize = fit;
       window.onorientationchange = function () { setTimeout(fit, 150); };
       setTimeout(fit, 400);
@@ -553,6 +627,5 @@
     }
   })();
   </script>
-<script src="kiosk-core.js"></script>
 </body>
 </html>
