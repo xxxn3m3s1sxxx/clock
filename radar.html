@@ -15,14 +15,23 @@
   .ring2{fill:none;stroke:var(--border);stroke-width:1}
   .label{fill:var(--fg-muted);font-size:10px;font-family:var(--font-display,monospace);text-anchor:middle;dominant-baseline:middle}
   .hand-h,.hand-m,.hand-s,.sweep{transform-box:view-box;transform-origin:200px 200px}
-  .hand-h{stroke:var(--fg);stroke-width:5;stroke-linecap:round}
-  .hand-m{stroke:color-mix(in srgb,var(--fg) 55%, var(--bg));stroke-width:2.5;stroke-linecap:round;opacity:1}
+  .hand-h{stroke:var(--fg);stroke-width:4;stroke-linecap:round;opacity:0.9}
+  .hand-m{stroke:color-mix(in srgb,var(--fg) 45%, var(--bg));stroke-width:2;stroke-linecap:round;opacity:0.75}
   .hand-s{stroke:var(--accent);stroke-width:1.5;stroke-linecap:round}
   .hub{fill:var(--accent)}
   .ping{fill:none;stroke:var(--accent);stroke-width:1.5;opacity:0;transform-origin:200px 200px}
-  .digital{font-family:var(--font-display,monospace);font-size:clamp(14px,2.2vw,28px);letter-spacing:.08em;color:var(--fg);font-variant-numeric:tabular-nums}
-  .cap{font-size:clamp(10px,1.1vw,16px);letter-spacing:.24em;color:var(--fg-muted);text-transform:uppercase;min-height:1.2em}
+  .digital{font-family:var(--font-display,monospace);font-size:clamp(16px,3vw,34px);letter-spacing:.1em;color:var(--fg);font-variant-numeric:tabular-nums;font-weight:700}
+  .cap{font-size:clamp(11px,1.2vw,17px);letter-spacing:.24em;color:var(--fg-muted);text-transform:uppercase;min-height:1.2em}
+  .sec-off .hand-s,.sec-off .sweep{display:none}
+  .sec-off .hand-h{opacity:0.6}
+  .sec-off .hand-m{opacity:0.45}
   .hidden{display:none!important}
+  [data-theme="eink"] .hand-s,[data-theme="eink"] .sweep,[data-theme="eink"] .ping{transition:none!important}
+  [data-theme="eink"] .hand-s,[data-theme="eink"] .sweep{opacity:0.9!important;stroke:var(--fg)!important}
+  [data-theme="eink"] .sweep{fill:var(--fg)!important;opacity:0.15!important}
+  [data-theme="eink"] .ping{opacity:0!important}
+  [data-theme="eink"] .hand-h{opacity:0.9!important}
+  [data-theme="eink"] .hand-m{opacity:0.8!important}
 </style>
 </head>
 <body>
@@ -72,6 +81,7 @@
   }
   const hh=document.getElementById('hh'), hm=document.getElementById('hm'), hs=document.getElementById('hs'), sweep=document.getElementById('sweep');
   const dig=document.getElementById('dig'), cap=document.getElementById('cap'), ping=document.getElementById('ping');
+  const wrap=document.querySelector('.wrap');
   let lastSec=-1;
   function setRot(el,deg){ el.style.transform='rotate('+deg+'deg)'; }
   function pad(n){return (n<10?'0':'')+n;}
@@ -79,7 +89,8 @@
     const ms=d.ms||0; const sec=d.seconds + ms/1000; const min=d.minutes + sec/60; const hr=((d.hours24%12)+min/60);
     setRot(hh, hr*30); setRot(hm, min*6); setRot(hs, sec*6); setRot(sweep, sec*6);
     const showSec=!(d.config&&d.config.sec===0);
-    hs.style.display=showSec?'':'none';
+    if(showSec){ wrap.classList.remove('sec-off'); hs.style.display=''; sweep.style.display=''; }
+    else { wrap.classList.add('sec-off'); hs.style.display='none'; sweep.style.display='none'; }
     const h = (d.config&&d.config.h12)?d.hours12:d.hours24;
     dig.textContent = pad(h)+':'+pad(d.minutes)+(showSec?':'+pad(d.seconds):'');
     cap.textContent = (d.config&&d.config.date==='0')?'':(d.formattedDate||'');
