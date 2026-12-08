@@ -14,72 +14,105 @@
     font-style: normal;
     font-display: block;
   }
-  html, body {
-    margin: 0; padding: 0; width: 100%; height: 100%;
-    background: var(--bg); overflow: hidden;
+  html, body { margin:0; padding:0; width:100%; height:100%; background:var(--bg); overflow:hidden; }
+  body { text-align:center; line-height:100vh; color:var(--fg); }
+  #wrap { display:inline-block; vertical-align:middle; line-height:0; position:relative; -webkit-user-select:none; user-select:none; }
+  .instrument {
+    display:inline-block;
+    padding:4.2vmin 5.0vmin 3.4vmin;
+    border:1px solid color-mix(in srgb,var(--fg-subtle) 45%, transparent);
+    border-radius:1.2vmin;
+    background:linear-gradient(180deg,color-mix(in srgb,var(--surface) 96%, #fff 4%) 0%, color-mix(in srgb,var(--surface-alt) 80%, var(--bg)) 100%);
+    box-shadow:0 1.4vmin 3.2vmin rgba(0,0,0,0.14), inset 0 1px 0 rgba(255,255,255,0.35), inset 0 -1.4vmin 2.4vmin rgba(0,0,0,0.06);
+    position:relative;
+    min-width:min(82vw, 1200px);
   }
-  body { text-align: center; line-height: 100vh; color: var(--fg); }
-  #wrap {
-    display: inline-block;
-    vertical-align: middle;
-    line-height: 1;
-    text-align: center;
-    color: var(--fg);
-    text-shadow: 0 0.014em 0.04em rgba(0,0,0,0.08);
-    font-family: var(--font-display, "ClockMono", "Liberation Mono", "Lucida Console", "Courier New", monospace);
-    font-weight: 700;
-    font-variant-numeric: tabular-nums lining-nums;
-    -webkit-font-smoothing: antialiased;
-    font-size: 100px;
-    white-space: nowrap;
-    -webkit-user-select: none; user-select: none;
-    position: relative;
+  .instrument::before {
+    content:"";
+    position:absolute; inset:0.9vmin;
+    border:1px solid color-mix(in srgb,var(--fg-muted) 22%, transparent);
+    border-radius:0.7vmin;
+    pointer-events:none;
   }
-  #wrap::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: radial-gradient(ellipse at center, var(--surface-alt) 0%, color-mix(in srgb,var(--surface) 55%, var(--surface)) 60%, var(--surface) 100%);
-    border-radius: 50%;
-    filter: blur(26px);
-    opacity: 0.45;
-    pointer-events: none;
-    transform: scale(0.85);
-    will-change: transform;
+  .rail {
+    display:flex; justify-content:space-between; align-items:center;
+    font-family:var(--font-display,"ClockMono",monospace);
+    font-size:1.5vmin; line-height:1.2; letter-spacing:0.28em; text-transform:uppercase;
+    color:var(--fg-muted); opacity:0.78; margin-bottom:2.4vmin; padding:0 0.4vmin;
   }
-  @media (prefers-reduced-motion) {
-    #wrap::before { filter: none; opacity: 0.18; transform: scale(0.9); }
+  .rail .dot { width:0.7vmin; height:0.7vmin; border:1px solid color-mix(in srgb,var(--fg-muted) 55%, transparent); border-radius:50%; display:inline-block; flex:0 0 auto; }
+  .rail .label { flex:1 1 auto; text-align:center; padding:0 1.2vmin; }
+  #c {
+    display:block;
+    font-family:var(--font-display,"ClockMono","Liberation Mono","Lucida Console","Courier New",monospace);
+    font-weight:700;
+    font-size:min(18vw, 22vmin);
+    line-height:0.95;
+    letter-spacing:-0.035em;
+    margin-right:-0.035em;
+    color:var(--fg);
+    text-shadow:0 0.015em 0.03em rgba(0,0,0,0.10);
+    font-variant-numeric:tabular-nums lining-nums;
+    -webkit-font-smoothing:antialiased;
+    white-space:nowrap;
   }
-  #c { display: block; letter-spacing: -0.022em; margin-right: -0.022em; }
+  .rule {
+    margin:2.6vmin 0 0;
+    height:1px;
+    background:linear-gradient(90deg,transparent 0%, color-mix(in srgb,var(--fg-muted) 35%, transparent) 8%, color-mix(in srgb,var(--fg-muted) 35%, transparent) 92%, transparent 100%);
+    position:relative;
+  }
+  .ticks { margin-top:0.7vmin; height:1.1vmin; display:flex; justify-content:space-between; align-items:flex-start; padding:0 2%; }
+  .ticks span { width:1px; height:100%; background:color-mix(in srgb,var(--fg-muted) 55%, transparent); opacity:0.55; transform:scaleY(0.45); transform-origin:top center; }
+  .ticks span:nth-child(5n+1) { transform:scaleY(1); opacity:0.85; }
+  .meta { margin-top:1.8vmin; display:flex; justify-content:space-between; align-items:flex-end; gap:2vmin; }
   .cap {
-    display: block;
-    font-size: 0.08em;
-    line-height: 1.2;
-    min-height: 1.2em;
-    color: var(--fg-muted);
-    letter-spacing: 0.24em;
-    padding-left: 0.24em;
-    margin-top: 0.30em;
-    text-transform: uppercase;
-    white-space: nowrap;
-    opacity: 0.85;
+    display:block;
+    font-family:var(--font-display,"ClockMono",monospace);
+    font-size:2.0vmin;
+    line-height:1.2;
+    min-height:1.2em;
+    color:var(--fg-muted);
+    letter-spacing:0.24em;
+    padding-left:0.24em;
+    text-transform:uppercase;
+    white-space:nowrap;
+    opacity:0.88;
+    text-align:left;
   }
-  .cap.is-hidden { opacity: 0; }
-  @media (prefers-reduced-motion) {
-    .cap { transition: none !important; }
+  .cap.is-hidden { opacity:0; }
+  .meta-right {
+    font-family:var(--font-display,"ClockMono",monospace);
+    font-size:1.3vmin; line-height:1.2; letter-spacing:0.20em; text-transform:uppercase;
+    color:var(--fg-muted); opacity:0.58; white-space:nowrap; text-align:right;
   }
-  /* Eink: hard contrast, no glow/blur/shadows */
-  [data-theme="eink"] #wrap { text-shadow: none; }
-  [data-theme="eink"] #wrap::before { display: none; }
-  [data-theme="eink"] .cap { opacity: 1; }
-  [data-theme="eink"] .cap.is-hidden { opacity: 0; }
+  @media (prefers-reduced-motion) { .cap { transition:none !important; } }
+  /* E-Ink: hard contrast, flat instrument */
+  [data-theme="eink"] .instrument { box-shadow:none; background:var(--surface); border:1px solid var(--fg); }
+  [data-theme="eink"] .instrument::before { border-color:color-mix(in srgb,var(--fg) 35%, transparent); }
+  [data-theme="eink"] #c { text-shadow:none; }
+  [data-theme="eink"] .rule, [data-theme="eink"] .ticks span { background:var(--fg-muted); opacity:1; }
+  [data-theme="eink"] .cap { opacity:1; }
+  [data-theme="eink"] .cap.is-hidden { opacity:0; }
   #setup { display:none; position:fixed; left:0; bottom:0; right:0; z-index:20; background:var(--surface); border-top:1px solid var(--border); font:14px/1.5 monospace; color:var(--fg); padding:8px; text-align:left; white-space:pre-wrap; word-break:break-all; }
   #dbg { display:none; position:fixed; left:0; top:0; z-index:30; background:var(--surface); border:1px solid var(--border); font:12px/1.35 monospace; color:var(--fg); padding:4px; text-align:left; white-space:pre; }
 </style>
 </head>
 <body>
-<div id="wrap"><span id="c">00:00:00</span><span class="cap" id="cap">&nbsp;</span></div>
+<div id="wrap">
+  <div class="instrument" data-clock="digital">
+    <div class="rail" aria-hidden="true"><span class="dot"></span><span class="label">Präzisionsuhr</span><span class="dot"></span></div>
+    <span id="c">00:00:00</span>
+    <div class="rule" aria-hidden="true"></div>
+    <div class="ticks" aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
+    <div class="meta">
+      <span class="cap" id="cap">&nbsp;</span>
+      <span class="meta-right">Local Time</span>
+    </div>
+  </div>
+</div>
 <div id="setup"></div>
 <div id="dbg"></div>
 <script src="kiosk-core.js"></script>
