@@ -7,20 +7,42 @@
 <link rel="stylesheet" href="kiosk-core.css">
 <style>
   html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--fg)}
-  body{display:grid;place-items:center;font-family:var(--font-ui)}
-  .stage{--nixie:var(--nixie);--nixie-soft:var(--nixie-soft);display:flex;flex-direction:column;align-items:center;gap:min(2.5vh,24px);transform:translate3d(calc(var(--kiosk-ox) + var(--burnin-x)),calc(var(--kiosk-oy) + var(--burnin-y)),0) scale(var(--kiosk-scale));}
+  body{display:grid;place-items:center;font-family:var(--font-ui,"Helvetica Neue",Arial,sans-serif)}
+  .stage{
+    --nixie:var(--accent, #ff9a52);
+    --nixie-soft:color-mix(in srgb, var(--nixie) 35%, transparent);
+    display:flex;flex-direction:column;align-items:center;gap:min(2.2vh,20px);
+    transform:translate3d(calc(var(--kiosk-ox) + var(--burnin-x)),calc(var(--kiosk-oy) + var(--burnin-y)),0) scale(var(--kiosk-scale));
+    -webkit-user-select:none;user-select:none;
+  }
   [data-theme="dark"] .stage,[data-theme="oled"] .stage,[data-theme="light"] .stage,[data-theme="blueprint"] .stage{--nixie:#ff9a52;--nixie-soft:rgba(255,140,60,.35)}
-  [data-theme="eink"] .stage{--nixie:#000;--nixie-soft:rgba(0,0,0,.15)}
+  [data-theme="eink"] .stage{--nixie:#111;--nixie-soft:rgba(0,0,0,.12)}
   [data-theme="amber"] .stage{--nixie:#ffb45a;--nixie-soft:rgba(255,180,90,.35)}
   [data-theme="phosphor"] .stage{--nixie:#7dff9a;--nixie-soft:rgba(125,255,154,.28)}
-  .row{display:flex;gap:min(1.2vw,16px);align-items:flex-end;padding:min(1.4vw,18px) min(1.2vw,16px) min(1vw,12px);border-radius:min(1vw,14px);background:linear-gradient(180deg,color-mix(in srgb,var(--surface) 55%, #000) 0%, color-mix(in srgb,var(--bg) 88%, #000) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.06), 0 18px 40px rgba(0,0,0,.35);}
+  .frame{
+    padding:min(2.2vw,28px) min(2.2vw,28px) min(1.4vw,18px);
+    border-radius:min(1.2vw,16px);
+    background:
+      linear-gradient(180deg, color-mix(in srgb,var(--surface) 72%, #fff 4%) 0%, color-mix(in srgb,var(--bg) 84%, #000) 100%);
+    border:1px solid color-mix(in srgb,var(--border) 80%, var(--fg-muted));
+    box-shadow:0 18px 40px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.08);
+  }
+  .nameplate{
+    display:flex;justify-content:space-between;align-items:center;gap:16px;
+    margin:0 0 min(1.2vw,14px); padding:0 min(.4vw,6px);
+    font-family:var(--font-display,"JetBrains Mono",monospace);
+    letter-spacing:.28em; text-transform:uppercase;
+    color:var(--fg-muted); font-size:clamp(9px,0.95vw,14px);
+  }
+  .nameplate .model{opacity:.75; letter-spacing:.18em}
+  .row{display:flex;gap:min(1.2vw,16px);align-items:flex-end;padding:min(1.4vw,18px) min(1.2vw,16px) min(1vw,12px);border-radius:min(1vw,14px);background:linear-gradient(180deg,color-mix(in srgb,var(--surface) 55%, #000) 0%, color-mix(in srgb,var(--bg) 88%, #000) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.06), 0 10px 24px rgba(0,0,0,.24);}
   .tube{position:relative;width:min(10.5vw,120px);height:min(18vw,210px);border-radius:44% 44% 12% 12%/16% 16% 8% 8%;background:
     radial-gradient(ellipse 70% 55% at 50% 38%, color-mix(in srgb,var(--nixie) 18%, transparent), transparent 72%),
     radial-gradient(ellipse 80% 30% at 50% 18%, rgba(255,220,180,.10), transparent 65%),
     linear-gradient(180deg,rgba(255,255,255,.10) 0%, rgba(255,255,255,.02) 22%, rgba(0,0,0,.06) 60%, rgba(0,0,0,.28) 100%),
     linear-gradient(90deg, rgba(0,0,0,.18), rgba(255,255,255,.03) 18%, rgba(255,255,255,.03) 82%, rgba(0,0,0,.18)),
     var(--surface);
-    border:1px solid color-mix(in srgb,var(--border) 70%, rgba(255,200,140,.35));box-shadow:var(--shadow-lg), inset 0 0 0 1px rgba(255,255,255,.10), inset 0 -22px 30px rgba(0,0,0,.28), 0 0 24px color-mix(in srgb,var(--nixie) 10%, transparent);overflow:hidden}
+    border:1px solid color-mix(in srgb,var(--border) 70%, rgba(255,200,140,.35));box-shadow:inset 0 0 0 1px rgba(255,255,255,.10), inset 0 -22px 30px rgba(0,0,0,.28), 0 0 24px color-mix(in srgb,var(--nixie) 10%, transparent);overflow:hidden}
   .tube:before{content:"";position:absolute;inset:8% 12% 16% 12%;border-radius:40% 40% 8% 8%;background:
     repeating-linear-gradient(180deg,transparent 0 7px,rgba(160,160,160,.10) 7px 8px),
     repeating-linear-gradient(90deg,transparent 0 9px,rgba(160,160,160,.07) 9px 10px);
@@ -40,9 +62,11 @@
   .base:before{left:18%}.base:after{right:18%}
   .pin-row{position:absolute;left:18%;right:18%;bottom:2%;height:4%;display:flex;justify-content:space-between;pointer-events:none}
   .pin-row i{width:8%;height:100%;background:#8a8278;border-radius:1px;display:block}
-  .sep{font-family:var(--font-display,monospace);font-size:min(5vw,72px);color:var(--nixie);align-self:center;margin:0 .2vw .8vw;text-shadow:0 0 8px var(--nixie),0 0 20px var(--nixie-soft);opacity:.9}
-  .cap{font-family:var(--font-display,monospace);font-size:clamp(10px,1.2vw,18px);letter-spacing:.28em;color:var(--fg-muted);text-transform:uppercase;margin-top:.4vh;min-height:1.2em}
-  .hidden{display:none!important}
+  .sep{font-family:var(--font-display,monospace);font-size:min(5vw,72px);color:var(--nixie);align-self:center;margin:0 .2vw .8vw;text-shadow:0 0 8px var(--nixie),0 0 20px var(--nixie-soft);opacity:.9;min-width:.5em;text-align:center}
+  .cap{font-family:var(--font-display,monospace);font-size:clamp(10px,1.2vw,18px);letter-spacing:.28em;color:var(--fg-muted);text-transform:uppercase;margin-top:.4vh;min-height:1.2em;text-align:center}
+  .hidden-vis{visibility:hidden !important; opacity:0 !important}
+  #setup{display:none;position:fixed;left:0;bottom:0;right:0;z-index:20;background:var(--surface);border-top:1px solid var(--border);font:14px/1.5 monospace;color:var(--fg);padding:8px;text-align:left;white-space:pre-wrap;word-break:break-all}
+  #dbg{display:none;position:fixed;left:0;top:0;z-index:30;background:var(--surface);border:1px solid var(--border);font:12px/1.35 monospace;color:var(--fg);padding:4px;text-align:left;white-space:pre}
   [data-theme="eink"] .digit.on{text-shadow:none;color:#000}
   [data-theme="eink"] .digit{color:rgba(0,0,0,.08);text-shadow:none}
   [data-theme="eink"] .tube{box-shadow:none;background:#f5f5f5;border-color:#111}
@@ -51,40 +75,77 @@
   [data-theme="eink"] .sep{color:#000;text-shadow:none;opacity:1}
   [data-theme="eink"] .base{background:#d8d8d8;box-shadow:none}
   [data-theme="eink"] .base:before,[data-theme="eink"] .base:after,[data-theme="eink"] .pin-row i{background:#888;box-shadow:none}
-  [data-theme="eink"] .row{box-shadow:none}
+  [data-theme="eink"] .row{box-shadow:none;background:#efefef}
+  [data-theme="eink"] .frame{box-shadow:none;background:#fff;border-color:#000}
+  [data-theme="eink"] .glass-top{display:none}
 </style>
 </head>
 <body>
-  <div class="stage">
-    <div class="row" id="row">
-      <div class="tube"><div class="ghost">8</div><div class="digit on" id="h1">0</div><div class="glass-top"></div><div class="base"></div><div class="pin-row"><i></i><i></i><i></i><i></i></div></div>
-      <div class="tube"><div class="ghost">8</div><div class="digit on" id="h2">0</div><div class="glass-top"></div><div class="base"></div><div class="pin-row"><i></i><i></i><i></i><i></i></div></div>
-      <div class="sep" id="sep1">:</div>
-      <div class="tube"><div class="ghost">8</div><div class="digit on" id="m1">0</div><div class="glass-top"></div><div class="base"></div><div class="pin-row"><i></i><i></i><i></i><i></i></div></div>
-      <div class="tube"><div class="ghost">8</div><div class="digit on" id="m2">0</div><div class="glass-top"></div><div class="base"></div><div class="pin-row"><i></i><i></i><i></i><i></i></div></div>
-      <div class="sep" id="sep2">:</div>
-      <div class="tube sec"><div class="ghost">8</div><div class="digit on" id="s1">0</div><div class="glass-top"></div><div class="base"></div><div class="pin-row"><i></i><i></i><i></i><i></i></div></div>
-      <div class="tube sec"><div class="ghost">8</div><div class="digit on" id="s2">0</div><div class="glass-top"></div><div class="base"></div><div class="pin-row"><i></i><i></i><i></i><i></i></div></div>
+  <div class="stage" id="stage">
+    <div class="frame">
+      <div class="nameplate"><span>NIXIE CHRONOMETER</span><span class="model">Z568M / 6-DIGIT</span></div>
+      <div class="row" id="row">
+        <div class="tube"><div class="ghost">8</div><div class="digit on" id="h1">0</div><div class="glass-top"></div><div class="base"></div><div class="pin-row"><i></i><i></i><i></i><i></i></div></div>
+        <div class="tube"><div class="ghost">8</div><div class="digit on" id="h2">0</div><div class="glass-top"></div><div class="base"></div><div class="pin-row"><i></i><i></i><i></i><i></i></div></div>
+        <div class="sep" id="sep1">:</div>
+        <div class="tube"><div class="ghost">8</div><div class="digit on" id="m1">0</div><div class="glass-top"></div><div class="base"></div><div class="pin-row"><i></i><i></i><i></i><i></i></div></div>
+        <div class="tube"><div class="ghost">8</div><div class="digit on" id="m2">0</div><div class="glass-top"></div><div class="base"></div><div class="pin-row"><i></i><i></i><i></i><i></i></div></div>
+        <div class="sep" id="sep2">:</div>
+        <div class="tube sec" id="s1t"><div class="ghost">8</div><div class="digit on" id="s1">0</div><div class="glass-top"></div><div class="base"></div><div class="pin-row"><i></i><i></i><i></i><i></i></div></div>
+        <div class="tube sec" id="s2t"><div class="ghost">8</div><div class="digit on" id="s2">0</div><div class="glass-top"></div><div class="base"></div><div class="pin-row"><i></i><i></i><i></i><i></i></div></div>
+      </div>
     </div>
-    <div class="cap" id="cap"></div>
+    <div class="cap" id="cap">&nbsp;</div>
   </div>
+  <div id="setup"></div>
+  <div id="dbg"></div>
 <script src="kiosk-core.js"></script>
 <script>
 (()=>{
   const ids=["h1","h2","m1","m2","s1","s2"].map(id=>document.getElementById(id));
   const cap=document.getElementById('cap');
-  const secTubes=[...document.querySelectorAll('.tube.sec')];
+  const secTubes=[document.getElementById('s1t'), document.getElementById('s2t')];
   const sep2=document.getElementById('sep2');
+  const setupBox=document.getElementById('setup');
+  const dbg=document.getElementById('dbg');
+  const qs=window.location.search||'';
+  const setup = /[?&]setup=1/.test(qs) || /[?&]setup(&|$)/.test(qs);
+  const debug = /[?&]debug=1/.test(qs) || /[?&]debug(&|$)/.test(qs);
   function p2(n){return (n<10?'0':'')+n;}
+
+  function showSetup(detail){
+    const u=(window.location.href||'').split('#')[0];
+    const cfg=(detail && detail.config) ? detail.config : {};
+    setupBox.style.display='block';
+    setupBox.textContent = [
+      '--- Nixie Uhr / Setup ---',
+      'URL: ' + u,
+      '',
+      'Optionen: ?theme=light|dark|oled|amber|phosphor|blueprint|eink  &font=...  &sec=0|1  &date=0|1|short|iso  &h12=1  &tz=...  &burnin=1  &scale=0.1..5  &anchor=left|center|right  &vanchor=top|middle|bottom  &ox=px  &oy=px  &src=local  &debug=1  &setup=1',
+      '',
+      'Status: src=' + ((detail&&detail.srcStatus)||'core') + ' sec=' + ((cfg.sec===0||cfg.sec==='0')?0:1) + ' date=' + (cfg.date ?? '1') + ' h12=' + (!!cfg.h12)
+    ].join('\n');
+  }
+
+  let ticks=0;
   window.addEventListener('kiosk:tick',(e)=>{
-    const d=e.detail; if(!d.secondChanged) return;
-    const h=d.config&&d.config.h12?d.hours12:d.hours24;
+    const d=e.detail || {};
+    if(!d.secondChanged && ticks>0) return;
+    ticks++;
+    const h=(d.config&&d.config.h12)?d.hours12:d.hours24;
     const s=p2(h)+p2(d.minutes)+p2(d.seconds);
     for(let i=0;i<6;i++) ids[i].textContent=s[i];
-    const showSec = !(d.config && d.config.sec===0);
-    secTubes.forEach(t=>t.classList.toggle('hidden',!showSec));
-    sep2.classList.toggle('hidden',!showSec);
-    cap.textContent = (d.config && d.config.date==='0') ? '' : (d.formattedDate||'');
+    const showSec = !(d.config && (d.config.sec===0 || d.config.sec==='0'));
+    secTubes.forEach(t=>{ if(t) t.classList.toggle('hidden-vis',!showSec); });
+    if(sep2) sep2.classList.toggle('hidden-vis',!showSec);
+    const showDate = !(d.config && (d.config.date===0 || d.config.date==='0'));
+    cap.textContent = showDate ? (d.formattedDate||'\u00A0') : '\u00A0';
+    cap.style.opacity = showDate ? '1' : '0';
+    if(setup) showSetup(d);
+    if(debug){
+      dbg.style.display='block';
+      dbg.textContent = 'tick=' + ticks + '\nsrc=' + (d.srcStatus||'') + '\noffset=' + (d.offsetMs||0) + 'ms';
+    }
   });
 })();
 </script>
