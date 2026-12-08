@@ -39,6 +39,7 @@ Statische, eigenständige HTML-Seiten für einen Kiosk / Digital-Signage-Bildsch
 | Radar | https://xxxn3m3s1sxxx.github.io/clock/radar.html | Radar/Polar-Uhr: Sweep-Sektor, konzentrische Ringe, Analogzeiger plus Digitalzeit. |
 | World Clock | https://xxxn3m3s1sxxx.github.io/clock/world.html | Mehrere Zeitzonen gleichzeitig (`?zones=UTC,America/New_York,Asia/Tokyo`), lokale Hauptzeit groß. |
 | Swiss Railway | https://xxxn3m3s1sxxx.github.io/clock/swiss.html | Schweizer Bahnhofsuhr: klare Indizes, Minuten-/Stundenzeiger und roter Sekundenzeiger, ruhiges Datum.
+| Regulator | https://xxxn3m3s1sxxx.github.io/clock/regulator.html | Klassische Regulator-Optik: zentrale Minutenanzeige, getrennte Stunden-/Sekunden-Subdials, ruhige Datumszeile.
 
 ## Gemeinsames Verhalten
 
@@ -101,3 +102,4 @@ Neue Uhren:
 - `radar.html` - Radar/Polar
 - `world.html` - World Clock (`?zones=UTC,America/New_York,Asia/Tokyo`)
 - `swiss.html` - Swiss Railway (Bahnhofsuhr, stabiler Datums-Toggle)
+- `regulator.html` - Regulator (Minuten-Hauptanzeige, getrennte Stunden-/Sekunden-Subdials)
