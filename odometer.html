@@ -16,7 +16,7 @@
   }
   html, body { margin:0; padding:0; width:100%; height:100%; background:var(--bg,#fff); overflow:hidden; }
   body { text-align:center; line-height:100vh; }
-  #wrap { perspective:1000px;
+  #wrap {
     display:inline-block;
     vertical-align:middle;
     line-height:0;
@@ -26,6 +26,46 @@
     -webkit-user-select:none;
     user-select:none;
   }
+  #frame {
+    display:inline-block;
+    padding: calc(var(--fs,120px) * 0.18) calc(var(--fs,120px) * 0.22);
+    border-radius: calc(var(--fs,120px) * 0.08);
+    background: linear-gradient(180deg, color-mix(in srgb,var(--surface-alt) 80%, #fff) 0%, color-mix(in srgb,var(--surface) 85%, #000) 100%);
+    border: 1px solid color-mix(in srgb,var(--border) 70%, #000);
+    box-shadow: 0 18px 40px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.18), inset 0 0 0 1px rgba(255,255,255,0.04);
+    position: relative;
+  }
+  #frame::before {
+    content:"";
+    position:absolute; inset: calc(var(--fs,120px)*0.07);
+    border-radius: calc(var(--fs,120px) * 0.05);
+    border: 1px solid color-mix(in srgb,var(--fg-subtle) 35%, transparent);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.12);
+    pointer-events:none;
+  }
+  #roller {
+    display:inline-block;
+    position:relative;
+    padding: calc(var(--fs,120px)*0.08) calc(var(--fs,120px)*0.10);
+    border-radius: calc(var(--fs,120px)*0.04);
+    background: linear-gradient(180deg, color-mix(in srgb,var(--bg) 88%, #000) 0%, color-mix(in srgb,var(--surface) 75%, #000) 100%);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05), inset 0 10px 24px rgba(0,0,0,0.35);
+  }
+  /* reading window */
+  #roller::after {
+    content:"";
+    position:absolute;
+    left: calc(var(--fs,120px)*0.06);
+    right: calc(var(--fs,120px)*0.06);
+    top: 50%;
+    height: 1.08em;
+    transform: translateY(-50%);
+    border-top: 1px solid rgba(255,255,255,0.18);
+    border-bottom: 1px solid rgba(0,0,0,0.35);
+    background: linear-gradient(180deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.0) 35%, rgba(0,0,0,0.0) 65%, rgba(0,0,0,0.10) 100%);
+    pointer-events:none;
+  }
+  .group { display:inline-block; vertical-align:top; white-space:nowrap; }
   .digit, .sep {
     display:inline-block;
     vertical-align:top;
@@ -37,85 +77,113 @@
     font-variant-numeric:tabular-nums;
     color:var(--fg,#1a1a1a);
   }
-  .digit { transform-style:preserve-3d;
-    width:0.60em;
+  .digit {
+    width:0.62em;
     overflow:hidden;
     position:relative;
-    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.06), inset 0 0.06em 0.10em rgba(0,0,0,0.06);
+    margin:0 0.035em;
+    border-radius: calc(var(--fs,120px)*0.025);
+    background: linear-gradient(180deg, color-mix(in srgb,var(--surface) 92%, #fff) 0%, color-mix(in srgb,var(--surface-alt) 88%, #000) 100%);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb,var(--border) 60%, #000),
+      inset 0 0.10em 0.16em rgba(0,0,0,0.22),
+      inset 0 -0.10em 0.16em rgba(0,0,0,0.18);
+  }
+  .digit::before{
+    content:"";
+    position:absolute; left:0; right:0; top:0; height:18%;
+    background: linear-gradient(180deg, rgba(0,0,0,0.18), rgba(0,0,0,0));
+    pointer-events:none; z-index:2;
   }
   .digit::after {
     content:'';
     position:absolute;
     left:0; top:0; right:0; bottom:0;
-    background:linear-gradient(to bottom, rgba(255,255,255,0.22), rgba(255,255,255,0) 30%, rgba(0,0,0,0) 68%, rgba(0,0,0,0.06));
+    background:
+      linear-gradient(180deg, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0.0) 22%, rgba(0,0,0,0.0) 72%, rgba(0,0,0,0.22) 100%),
+      linear-gradient(90deg, rgba(0,0,0,0.10), rgba(0,0,0,0) 18%, rgba(0,0,0,0) 82%, rgba(0,0,0,0.10));
     pointer-events:none;
+    z-index:2;
   }
-  .strip {
-    position:absolute;
-    left:0; top:0;
-    width:100%;
-    will-change:transform;
-  }
-  .strip.anim {
-    transition:transform 300ms cubic-bezier(0.2,0.85,0.25,1);
-  }
-  .n {
-    display:block;
-    height:1em;
-    line-height:1em;
-    text-align:center;
-  }
+  .strip { position:absolute; left:0; top:0; width:100%; will-change:transform; z-index:1; }
+  .strip.anim { transition:transform 300ms cubic-bezier(0.2,0.85,0.25,1); }
+  .n { display:block; height:1em; line-height:1em; text-align:center; }
   .sep {
     width:0.34em;
     text-align:center;
-    margin:0 0.12em;
+    margin:0 0.10em;
+    position:relative;
+    color: color-mix(in srgb, var(--fg-muted) 70%, var(--fg));
+  }
+  .sep .post{
+    position:absolute; left:50%; top:12%; bottom:12%; width:0.08em; transform:translateX(-50%);
+    border-radius:0.04em;
+    background: linear-gradient(180deg, color-mix(in srgb,var(--fg-subtle) 40%, var(--surface)) 0%, color-mix(in srgb,var(--fg-muted) 55%, #000) 100%);
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.25);
+    display:block;
   }
   .cap {
     display:block;
     font-family:var(--font-display,"ClockMono","Liberation Mono","Lucida Console","Courier New",monospace);
     font-weight:700;
-    font-size:calc(var(--fs, 120px) * 0.085);
+    font-size:calc(var(--fs, 120px) * 0.075);
     line-height:1.2;
     color:var(--fg-muted,#8f8f8f);
-    letter-spacing:0.22em;
-    padding-left:0.22em;
-    margin-top:calc(var(--fs, 120px) * 0.0238);
+    letter-spacing:0.20em;
+    padding-left:0.20em;
+    margin-top:calc(var(--fs, 120px) * 0.16);
     text-transform:uppercase;
     white-space:nowrap;
     text-align:center;
     -webkit-font-smoothing:antialiased;
   }
-  #setup {
-    display:none;
-    position:fixed; left:0; bottom:0; right:0; z-index:20;
-    background:var(--surface,#fff); border-top:1px solid var(--border,#000);
-    font:14px/1.5 monospace; color:var(--fg,#000); padding:8px; text-align:left;
-    white-space:pre-wrap; word-break:break-all;
-    line-height:1.5;
-  }
-  #dbg {
-    display:none;
-    position:fixed; left:0; top:0; z-index:30;
-    background:var(--surface,#fff); border:1px solid var(--border,#000);
-    font:12px/1.35 monospace; color:var(--fg,#000); padding:4px; text-align:left; white-space:pre;
-    line-height:1.35;
-  }
-  html[data-theme="eink"] .digit { box-shadow:none !important; }
-  html[data-theme="eink"] .digit::after { display:none !important; background:none !important; }
+  #setup { display:none; position:fixed; left:0; bottom:0; right:0; z-index:20; background:var(--surface,#fff); border-top:1px solid var(--border,#000); font:14px/1.5 monospace; color:var(--fg,#000); padding:8px; text-align:left; white-space:pre-wrap; word-break:break-all; line-height:1.5; }
+  #dbg { display:none; position:fixed; left:0; top:0; z-index:30; background:var(--surface,#fff); border:1px solid var(--border,#000); font:12px/1.35 monospace; color:var(--fg,#000); padding:4px; text-align:left; white-space:pre; line-height:1.35; }
+
+  [data-theme="oled"] #frame { background: linear-gradient(180deg,#1a1d22 0%, #07090c 100%); border-color:#2a2f38; }
+  [data-theme="oled"] #roller { background:#000; }
+  [data-theme="oled"] .digit { background: linear-gradient(180deg,#171a1f 0%, #050607 100%); }
+
+  [data-theme="amber"] #frame { background: linear-gradient(180deg,#3a240f 0%, #1a1008 100%); border-color:#6a4520; }
+  [data-theme="amber"] #roller { background:#120b05; }
+  [data-theme="amber"] .digit { background: linear-gradient(180deg,#2a1a0d 0%, #120b05 100%); color:#ffb35a; }
+  [data-theme="amber"] .cap { color:#d58a3a; }
+
+  html[data-theme="eink"] #frame,
+  html[data-theme="eink"] #roller,
+  html[data-theme="eink"] .digit,
+  html[data-theme="eink"] .sep .post { box-shadow:none !important; background:#fff !important; }
+  html[data-theme="eink"] #frame { border:1px solid #000 !important; }
+  html[data-theme="eink"] #frame::before,
+  html[data-theme="eink"] #roller::after,
+  html[data-theme="eink"] .digit::before,
+  html[data-theme="eink"] .digit::after { display:none !important; }
+  html[data-theme="eink"] #roller { border:1px solid #000 !important; }
+  html[data-theme="eink"] .digit { border:1px solid #000 !important; margin:0 1px !important; }
+  html[data-theme="eink"] .sep .post { background:#000 !important; border:0 !important; width:2px !important; }
   html[data-theme="eink"] .strip.anim { transition:none !important; }
-  html[data-theme="eink"] *, html[data-theme="eink"] *::before, html[data-theme="eink"] *::after { transition:none !important; animation:none !important; }
 </style>
 </head>
 <body>
 <div id="wrap" data-clock="odometer">
-  <span class="digit" data-digit="0"><span class="strip"><span class="n">0</span><span class="n">1</span><span class="n">2</span><span class="n">3</span><span class="n">4</span><span class="n">5</span><span class="n">6</span><span class="n">7</span><span class="n">8</span><span class="n">9</span><span class="n">0</span></span></span>
-  <span class="digit" data-digit="1"><span class="strip"><span class="n">0</span><span class="n">1</span><span class="n">2</span><span class="n">3</span><span class="n">4</span><span class="n">5</span><span class="n">6</span><span class="n">7</span><span class="n">8</span><span class="n">9</span><span class="n">0</span></span></span>
-  <span class="sep">:</span>
-  <span class="digit" data-digit="2"><span class="strip"><span class="n">0</span><span class="n">1</span><span class="n">2</span><span class="n">3</span><span class="n">4</span><span class="n">5</span><span class="n">6</span><span class="n">7</span><span class="n">8</span><span class="n">9</span><span class="n">0</span></span></span>
-  <span class="digit" data-digit="3"><span class="strip"><span class="n">0</span><span class="n">1</span><span class="n">2</span><span class="n">3</span><span class="n">4</span><span class="n">5</span><span class="n">6</span><span class="n">7</span><span class="n">8</span><span class="n">9</span><span class="n">0</span></span></span>
-  <span class="sep">:</span>
-  <span class="digit" data-digit="4"><span class="strip"><span class="n">0</span><span class="n">1</span><span class="n">2</span><span class="n">3</span><span class="n">4</span><span class="n">5</span><span class="n">6</span><span class="n">7</span><span class="n">8</span><span class="n">9</span><span class="n">0</span></span></span>
-  <span class="digit" data-digit="5"><span class="strip"><span class="n">0</span><span class="n">1</span><span class="n">2</span><span class="n">3</span><span class="n">4</span><span class="n">5</span><span class="n">6</span><span class="n">7</span><span class="n">8</span><span class="n">9</span><span class="n">0</span></span></span>
+  <div id="frame">
+    <div id="roller">
+      <span class="group">
+        <span class="digit" data-digit="0"><span class="strip"><span class="n">0</span><span class="n">1</span><span class="n">2</span><span class="n">3</span><span class="n">4</span><span class="n">5</span><span class="n">6</span><span class="n">7</span><span class="n">8</span><span class="n">9</span><span class="n">0</span></span></span>
+        <span class="digit" data-digit="1"><span class="strip"><span class="n">0</span><span class="n">1</span><span class="n">2</span><span class="n">3</span><span class="n">4</span><span class="n">5</span><span class="n">6</span><span class="n">7</span><span class="n">8</span><span class="n">9</span><span class="n">0</span></span></span>
+      </span>
+      <span class="sep" aria-hidden="true"><span class="post"></span></span>
+      <span class="group">
+        <span class="digit" data-digit="2"><span class="strip"><span class="n">0</span><span class="n">1</span><span class="n">2</span><span class="n">3</span><span class="n">4</span><span class="n">5</span><span class="n">6</span><span class="n">7</span><span class="n">8</span><span class="n">9</span><span class="n">0</span></span></span>
+        <span class="digit" data-digit="3"><span class="strip"><span class="n">0</span><span class="n">1</span><span class="n">2</span><span class="n">3</span><span class="n">4</span><span class="n">5</span><span class="n">6</span><span class="n">7</span><span class="n">8</span><span class="n">9</span><span class="n">0</span></span></span>
+      </span>
+      <span class="sep" aria-hidden="true"><span class="post"></span></span>
+      <span class="group">
+        <span class="digit" data-digit="4"><span class="strip"><span class="n">0</span><span class="n">1</span><span class="n">2</span><span class="n">3</span><span class="n">4</span><span class="n">5</span><span class="n">6</span><span class="n">7</span><span class="n">8</span><span class="n">9</span><span class="n">0</span></span></span>
+        <span class="digit" data-digit="5"><span class="strip"><span class="n">0</span><span class="n">1</span><span class="n">2</span><span class="n">3</span><span class="n">4</span><span class="n">5</span><span class="n">6</span><span class="n">7</span><span class="n">8</span><span class="n">9</span><span class="n">0</span></span></span>
+      </span>
+    </div>
+  </div>
   <div class="cap" id="cap">&nbsp;</div>
 </div>
 <div id="setup"></div>
@@ -247,12 +315,13 @@
   function pad2(n){ return (n<10?'0':'')+n; }
   function applySecVisibility(){
     var on = showSec();
-    var vis = on ? 'visible' : 'hidden';
-    if(digits[4]) digits[4].style.visibility = vis;
-    if(digits[5]) digits[5].style.visibility = vis;
+    if(digits[4]) digits[4].style.display = on ? '' : 'none';
+    if(digits[5]) digits[5].style.display = on ? '' : 'none';
     var seps = wrap.getElementsByTagName('span');
     var sepCount = 0;
-    for(var i=0;i<seps.length;i++){ if(seps[i].className==='sep'){ sepCount++; if(sepCount===2) seps[i].style.visibility = vis; } }
+    for(var i=0;i<seps.length;i++){ if(seps[i].className && seps[i].className.indexOf('sep')>-1 && seps[i].className.indexOf('group')===-1){ sepCount++; if(sepCount===2) seps[i].style.display = on ? '' : 'none'; } }
+    var groups = wrap.querySelectorAll ? wrap.querySelectorAll('.group') : [];
+    if(groups && groups.length>2){ groups[2].style.display = on ? '' : 'none'; }
   }
   function showTime(d) {
     var hh=d.getHours(), mm=d.getMinutes(), ss=d.getSeconds();
