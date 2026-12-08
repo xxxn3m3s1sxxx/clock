@@ -11,18 +11,26 @@
   html, body { width: 100%; height: 100%; margin: 0; padding: 0; background: var(--bg); overflow: hidden; }
   body { text-align: center; line-height: 100vh; white-space: nowrap; perspective: 1200px; perspective-origin: 50% 50%; color:var(--fg); }
   #wrap { display: inline-block; vertical-align: middle; line-height: 0; white-space: nowrap; transform: rotateX(6deg); transform-origin: center 60%; }
-  #stage { position: relative; display: inline-block; width: 100px; height: 100px; line-height: 0; background: radial-gradient(ellipse at center, var(--surface) 0%, color-mix(in srgb,var(--surface-alt) 70%, var(--surface)) 72%, var(--surface-alt) 100%); border-radius: 50%; }
-  .tick { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; border-radius: 50%; background: color-mix(in srgb,var(--fg-subtle) 80%, var(--surface)); pointer-events: none; }
-  .tick.five { background: color-mix(in srgb,var(--fg-muted) 55%, var(--surface)); }
-  .tick.on, .tick.five.on { background: var(--accent); }
-  #now { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; border: 2px solid var(--accent); border-radius: 50%; box-sizing: border-box; pointer-events: none; opacity: 0.85; transition: transform 140ms ease, opacity 140ms ease; box-shadow: 0 0 10px var(--accent-soft); }
+  #stage { position: relative; display: inline-block; width: 100px; height: 100px; line-height: 0; background: radial-gradient(ellipse at center, var(--surface) 0%, color-mix(in srgb,var(--surface-alt) 72%, var(--surface)) 70%, color-mix(in srgb,var(--surface-alt) 88%, var(--bg)) 100%); border-radius: 50%; border:1px solid color-mix(in srgb,var(--fg-subtle) 42%, transparent); box-shadow:0 1.4vmin 3.2vmin rgba(0,0,0,0.16), inset 0 1px 0 rgba(255,255,255,0.30), inset 0 0 0 1.2vmin color-mix(in srgb,var(--bg) 35%, transparent); }
+  .tick { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; border-radius: 50%; background: color-mix(in srgb,var(--fg-subtle) 75%, var(--surface)); pointer-events: none; opacity:0.75; }
+  .tick.five { background: color-mix(in srgb,var(--fg-muted) 62%, var(--surface)); opacity:0.95; }
+  .tick.on, .tick.five.on { background: var(--accent); opacity:1; }
+  #now { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; border: 2px solid var(--accent); border-radius: 50%; box-sizing: border-box; pointer-events: none; opacity: 0.9; transition: transform 140ms ease, opacity 140ms ease; box-shadow: 0 0 10px var(--accent-soft); }
   #now.pulse { transform: scale(1.35); opacity:1; }
   #now::after {
     content: ""; position: absolute; inset: -6px; border-radius: 50%;
     background: var(--accent); opacity: 0.14; filter: blur(6px); pointer-events: none;
   }
-  #clock { position: absolute; left: 50%; top: 50%; -webkit-transform: translate(-50%, -50%); transform: translate(-50%, -50%); line-height: 1; color: var(--fg); font-family: var(--font-display,"ClockMono","Liberation Mono","Lucida Console","Courier New",monospace); font-weight: 700; font-variant-numeric: tabular-nums; font-size: 100px; letter-spacing:-0.022em; white-space: nowrap; -webkit-user-select: none; user-select: none; }
-  #date { position: absolute; left: 50%; top: 94%; -webkit-transform: translate(-50%, -50%); transform: translate(-50%, -50%); line-height: 1.2; color: var(--fg-muted); font-family: var(--font-display,"ClockMono",monospace); font-weight: 700; font-size: 20px; letter-spacing:0.22em; text-transform:uppercase; white-space: nowrap; }
+  #clock { position: absolute; left: 50%; top: 50%; -webkit-transform: translate(-50%, -50%); transform: translate(-50%, -50%); line-height: 1; color: var(--fg); font-family: var(--font-display,"ClockMono","Liberation Mono","Lucida Console","Courier New",monospace); font-weight: 700; font-variant-numeric: tabular-nums; font-size: 100px; letter-spacing:-0.022em; white-space: nowrap; -webkit-user-select: none; user-select: none; text-shadow:0 0.012em 0.03em rgba(0,0,0,0.08); }
+  #date { position: absolute; left: 50%; top: 94%; -webkit-transform: translate(-50%, -50%); transform: translate(-50%, -50%); line-height: 1.2; min-height:1.2em; color: var(--fg-muted); font-family: var(--font-display,"ClockMono",monospace); font-weight: 700; font-size: 20px; letter-spacing:0.22em; text-transform:uppercase; white-space: nowrap; opacity:0.86; }
+  .studio-mark { position:absolute; left:50%; top:20%; transform:translate(-50%,-50%); font-family:var(--font-display,"ClockMono",monospace); font-size:10px; letter-spacing:0.32em; color:var(--fg-muted); opacity:0.45; text-transform:uppercase; white-space:nowrap; pointer-events:none; }
+  .qmark { position:absolute; background:color-mix(in srgb,var(--fg-muted) 55%, transparent); opacity:0.45; pointer-events:none; }
+  .qmark.q12, .qmark.q6 { width:2px; height:10px; left:50%; transform:translateX(-50%); }
+  .qmark.q12 { top:7%; }
+  .qmark.q6 { bottom:7%; }
+  .qmark.q3, .qmark.q9 { width:10px; height:2px; top:50%; transform:translateY(-50%); }
+  .qmark.q3 { right:7%; }
+  .qmark.q9 { left:7%; }
   #setup { display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 10020; background: color-mix(in srgb,var(--surface) 96%, transparent); border-top: 1px solid var(--border); font: 14px/1.5 monospace; color: var(--fg); padding: 8px; text-align: left; white-space: pre-wrap; word-break: break-all; }
   #dbg { display: none; position: fixed; left: 4px; top: 4px; z-index: 10030; background: color-mix(in srgb,var(--surface) 94%, transparent); border: 1px solid var(--border); font: 12px/1.35 monospace; color: var(--fg); padding: 4px 6px; text-align: left; white-space: pre; }
   #stage::before {
@@ -42,11 +50,18 @@
   [data-theme="eink"] .tick{background:#bbb}
   [data-theme="eink"] .tick.five{background:#777}
   [data-theme="eink"] #date{color:#111}
+  [data-theme="eink"] .studio-mark, [data-theme="eink"] .qmark { opacity:1; color:#333; background:#333; }
+  [data-theme="eink"] #clock { text-shadow:none; }
 </style>
 </head>
 <body>
 <div id="wrap">
   <div id="stage">
+    <div class="studio-mark" aria-hidden="true">Master Clock</div>
+    <div class="qmark q12" aria-hidden="true"></div>
+    <div class="qmark q3" aria-hidden="true"></div>
+    <div class="qmark q6" aria-hidden="true"></div>
+    <div class="qmark q9" aria-hidden="true"></div>
     <div id="now"></div>
     <div id="clock">00:00:00</div>
     <div id="date">----</div>
