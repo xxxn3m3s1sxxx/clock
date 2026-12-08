@@ -46,10 +46,14 @@
     pointer-events: none;
   }
   #face { display: block; width: 88vmin; height: 24.21vmin; max-width: 100%; }
-  .seg { fill: #7dff6a; opacity: 0.07; }
+  .seg { fill: var(--lcd-seg, #7dff6a); opacity: 0.07; }
   .seg.on { opacity: 1; filter: drop-shadow(0 0 0.35px rgba(125,255,106,0.35)); }
-  .colon { fill: #7dff6a; opacity: 0.10; }
+  .colon { fill: var(--lcd-seg, #7dff6a); opacity: 0.10; }
   .colon.on { opacity: 1; filter: drop-shadow(0 0 0.35px rgba(125,255,106,0.35)); }
+  [data-theme="eink"] .seg, [data-theme="eink"] .colon { fill: #111; opacity: 0.08; filter: none; }
+  [data-theme="eink"] .seg.on, [data-theme="eink"] .colon.on { fill: #000; opacity: 1; filter: none; }
+  [data-theme="eink"] #panel { background: #f5f5f5; box-shadow: none; border-color: #111; }
+  [data-theme="eink"] #panel::after { display: none; }
   #caption {
     display: block;
     margin-top: 1.4em;
