@@ -8,13 +8,13 @@ Statische, eigenständige HTML-Seiten für einen Kiosk / Digital-Signage-Bildsch
 
 | Preset | URL |
 |---|---|
-| OLED Night Control | https://xxxn3m3s1sxxx.github.io/clock/digital.html?theme=oled&burnin=1&font=mono |
-| E-Ink Desk | https://xxxn3m3s1sxxx.github.io/clock/analog.html?theme=eink&date=short&sec=0 |
-| Studio Broadcast | https://xxxn3m3s1sxxx.github.io/clock/studio.html?theme=dark&font=tech |
-| Retro Nixie | https://xxxn3m3s1sxxx.github.io/clock/nixie.html?theme=dark&burnin=1 |
-| Radar Control Room | https://xxxn3m3s1sxxx.github.io/clock/radar.html?theme=blueprint&font=mono |
-| World Wall | https://xxxn3m3s1sxxx.github.io/clock/world.html?theme=oled&zones=Europe/Berlin,UTC,America/New_York,Asia/Tokyo&date=short |
-| Cycle (Showcase) | https://xxxn3m3s1sxxx.github.io/clock/digital.html?cycle=30&modes=digital,studio,analog,radar,nixie,world,splitflap&theme=dark |
+| OLED Night Control (Klappuhr, Burn-in-Schutz) | https://xxxn3m3s1sxxx.github.io/clock/?theme=oled&font=grotesk&sec=0&date=1&burnin=1 |
+| E-Ink Desk & Lab (Studio, hoher Kontrast) | https://xxxn3m3s1sxxx.github.io/clock/studio.html?theme=eink&font=mono&sec=0&date=short |
+| Control Room Rotation (Cycle) | https://xxxn3m3s1sxxx.github.io/clock/?theme=amber&font=tech&cycle=30&modes=index,nixie,radar,splitflap,world&burnin=1 |
+| Broadcast & Ultra-Wide Bar (Phosphor) | https://xxxn3m3s1sxxx.github.io/clock/digital.html?theme=phosphor&font=mono&date=iso&scale=1.15 |
+| Global Ops Wall (World Clock, Blueprint) | https://xxxn3m3s1sxxx.github.io/clock/world.html?theme=blueprint&font=tech&sec=0&date=short&burnin=1 |
+
+> Hinweis: `?setup=1` zum visuellen Einrichten anhängen, für den Dauerbetrieb wieder entfernen. Bei Cache-Fenster (`max-age=600`) ggf. `&v=20261208` anhängen.
 
 ## Alle Uhren und Designs
 
