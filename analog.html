@@ -96,28 +96,28 @@
         .hand { transform-box: view-box; transform-origin: 50px 50px; }
       </style>
       <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#fff" stop-opacity="0.26"/>
-        <stop offset="45%" stop-color="#fff" stop-opacity="0.06"/>
-        <stop offset="100%" stop-color="#fff" stop-opacity="0"/>
+        <stop offset="0%" stop-color="var(--fg)" stop-opacity="0.10"/>
+        <stop offset="45%" stop-color="var(--fg)" stop-opacity="0.03"/>
+        <stop offset="100%" stop-color="var(--fg)" stop-opacity="0"/>
       </linearGradient>
       <radialGradient id="dialGrad" cx="35%" cy="28%" r="80%">
-        <stop offset="0%" stop-color="#ffffff"/>
-        <stop offset="100%" stop-color="#e8e8e8"/>
+        <stop offset="0%" stop-color="var(--surface)"/>
+        <stop offset="100%" stop-color="var(--bg)"/>
       </radialGradient>
       <radialGradient id="dialDepth" cx="50%" cy="85%" r="70%">
-        <stop offset="0%" stop-color="#000" stop-opacity="0.08"/>
-        <stop offset="100%" stop-color="#000" stop-opacity="0"/>
+        <stop offset="0%" stop-color="var(--fg)" stop-opacity="0.08"/>
+        <stop offset="100%" stop-color="var(--fg)" stop-opacity="0"/>
       </radialGradient>
     </defs>
     <circle cx="50" cy="50" r="47.5" fill="url(#dialGrad)" stroke="var(--fg)" stroke-width="1.2"/>
     <circle cx="50" cy="50" r="47.2" fill="url(#dialDepth)"/>
-    <g id="ticks" stroke="#111" stroke-linecap="butt"></g>
-    <g id="nums" fill="#111" font-family="'ClockMono','Liberation Mono','Lucida Console','Courier New',monospace" font-size="8" font-weight="700" text-anchor="middle"></g>
+    <g id="ticks" stroke="var(--fg)" stroke-linecap="butt"></g>
+    <g id="nums" fill="var(--fg)" font-family="'ClockMono','Liberation Mono','Lucida Console','Courier New',monospace" font-size="8" font-weight="700" text-anchor="middle"></g>
     <ellipse cx="43" cy="36" rx="28" ry="20" fill="url(#gloss)" opacity="0.55"/>
     <g id="hands">
-      <line id="hour" class="hand" x1="50" y1="54" x2="50" y2="28" stroke="#111" stroke-width="2.8" stroke-linecap="round"/>
-      <line id="minute" class="hand" x1="50" y1="56" x2="50" y2="16" stroke="#111" stroke-width="1.8" stroke-linecap="round"/>
-      <line id="sweep" class="hand" x1="50" y1="58" x2="50" y2="12" stroke="#c22" stroke-width="0.9" stroke-linecap="round"/>
+      <line id="hour" class="hand" x1="50" y1="54" x2="50" y2="28" stroke="var(--fg)" stroke-width="2.8" stroke-linecap="round"/>
+      <line id="minute" class="hand" x1="50" y1="56" x2="50" y2="16" stroke="var(--fg)" stroke-width="1.8" stroke-linecap="round"/>
+      <line id="sweep" class="hand" x1="50" y1="58" x2="50" y2="12" stroke="var(--accent)" stroke-width="0.9" stroke-linecap="round"/>
       <circle cx="50" cy="50" r="1.8" fill="var(--accent)"/>
       <circle cx="50" cy="50" r="0.7" fill="var(--surface)"/>
     </g>
@@ -181,11 +181,12 @@
   var useLocalOnly = /[?&]src=local/.test(qs);
   var _qs = (window.location.search||'');
   var _secP = /[?&]sec=0(?!\d)/.test(_qs);
+  var _secP1 = /[?&]sec=1(?!\d)/.test(_qs);
   var _dateP = /[?&]date=0(?!\d)/.test(_qs);
   var _h12P = /[?&]h12=(1|true)/.test(_qs);
-  var showSec = _secP ? false : ((coreCfg && typeof coreCfg.showSeconds==='boolean') ? coreCfg.showSeconds : !/[?&]sec=0(?!\d)/.test(_qs));
-  var showDate = _dateP ? false : ((coreCfg && typeof coreCfg.showDate==='boolean') ? coreCfg.showDate : !/[?&]date=0(?!\d)/.test(_qs));
-  var h12 = _h12P ? true : ((coreCfg && typeof coreCfg.h12==='boolean') ? coreCfg.h12 : /[?&]h12=(1|true)/.test(_qs));
+  var showSec = _secP ? false : (_secP1 ? true : !((coreCfg && coreCfg.sec === 0)));
+  var showDate = _dateP ? false : !((coreCfg && coreCfg.date === '0') || (coreCfg && coreCfg.date === 0));
+  var h12 = _h12P ? true : !!(coreCfg && (coreCfg.h12 === 1 || coreCfg.h12 === true));
 
   // --- time source -------------------------------------------------------
   var offsetMs = 0;
@@ -336,11 +337,20 @@
 
   function tick() {
     try {
+      var _q = window.location.search || '';
+      var _ss = /[?&]sec=0(?!\d)/.test(_q) ? false : (/[?&]sec=1(?!\d)/.test(_q) ? true : !((coreCfg && coreCfg.sec === 0)));
+      var _sd = /[?&]date=0(?!\d)/.test(_q) ? false : !((coreCfg && (coreCfg.date === '0' || coreCfg.date === 0)));
+      var _h12 = /[?&]h12=(1|true)/.test(_q) ? true : !!(coreCfg && (coreCfg.h12 === 1 || coreCfg.h12 === true));
+      if (sweepHand) sweepHand.style.display = _ss ? '' : 'none';
       var ms = (useCore() && core.getNowMs) ? core.getNowMs() : serverNowMs();
       var d = new Date(ms);
-      var hh = h12 ? ((d.getHours() % 12) || 12) : d.getHours();
-      digital.innerHTML = p2(hh) + ':' + p2(d.getMinutes()) + (showSec ? (':' + p2(d.getSeconds())) : '');
-      if (captionEl) captionEl.innerHTML = showDate ? (WD[d.getDay()] + ', ' + d.getDate() + '. ' + MO[d.getMonth()] + ' ' + d.getFullYear()) : '';
+      var hh = _h12 ? ((d.getHours() % 12) || 12) : d.getHours();
+      var ampm = _h12 ? (d.getHours() >= 12 ? ' PM' : ' AM') : '';
+      digital.innerHTML = p2(hh) + ':' + p2(d.getMinutes()) + (_ss ? (':' + p2(d.getSeconds())) : '') + ampm;
+      if (captionEl) {
+        var _dm = /[?&]date=short/.test(_q) ? 'short' : ((coreCfg && coreCfg.date === 'short') ? 'short' : 'full');
+        captionEl.innerHTML = _sd ? (_dm === 'short' ? (p2(d.getDate()) + '.' + p2(d.getMonth()+1) + '.' + d.getFullYear()) : (WD[d.getDay()] + ', ' + d.getDate() + '. ' + MO[d.getMonth()] + ' ' + d.getFullYear())) : '';
+      }
       applyStaticHands(ms);
       // keep sweep in sync even when rAF is throttled/hidden
       renderSweep();
