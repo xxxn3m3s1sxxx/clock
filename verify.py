@@ -483,10 +483,16 @@ LOLLIPOP_JS = """() => {
     const a = +l.getAttribute('y1'), b = +l.getAttribute('y2');
     return {lo: Math.min(a, b), hi: Math.max(a, b)};
   });
-  // a stroke crosses the interior if it starts above and ends below it
-  const crossing = lines.filter(l => l.lo < innerTop && l.hi > innerBottom).length;
-  // the tip is a separate stroke entirely beyond the ring, reaching past its rim
-  const tip = lines.some(l => l.hi <= innerTop + 0.01 && l.lo <= tipEdge + 0.25);
+  const polys = [...g.querySelectorAll('polygon,rect,path,ellipse')].map(el => {
+    const bb = el.getBBox();
+    return {lo: bb.y, hi: bb.y + bb.height};
+  });
+  const shapes = lines.concat(polys);
+  // any stroke/shape that overlaps the interior band at all is a crossing
+  const crossing = shapes.filter(l => l.lo < innerBottom - 0.001 &&
+                                      l.hi > innerTop + 0.001).length;
+  // the tip is a separate element entirely beyond the ring, reaching past its rim
+  const tip = shapes.some(l => l.hi <= innerTop + 0.01 && l.lo <= tipEdge + 0.25);
   const shaft = lines.filter(l => l.hi > innerBottom + 0.5);
   return {
     ringCenter: rc,
