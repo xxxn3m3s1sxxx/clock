@@ -21,15 +21,18 @@
     background: var(--bg);
     overflow: hidden;
   }
-  body { text-align: center; line-height: 100vh; color: var(--fg); }
+  body { color: var(--fg); }
+  /* fixed origin: keeps the unscaled layout box out of body flow (prevents scrollWidth/Height blow-up);
+     fit() measures at transform:none then applies viewport-relative translate+scale. */
   #wrap {
+    position: fixed;
+    left: 0;
+    top: 0;
     display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    vertical-align: middle;
     line-height: 0;
-    position: relative;
     color: var(--fg);
     text-align: center;
     -webkit-user-select: none;

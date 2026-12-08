@@ -9,8 +9,10 @@
 <style>
   @font-face { font-family:"ClockMono"; src:url("fonts/roboto-mono-700.woff2") format("woff2"); font-weight:700; font-style:normal; font-display:block; }
   html, body { margin:0; padding:0; width:100%; height:100%; background:var(--bg,#fff); overflow:hidden; }
-  body { text-align:center; line-height:100vh; }
-  #wrap { display:inline-block; vertical-align:middle; line-height:0; font-family:var(--font-display,"ClockMono","Liberation Mono","Lucida Console","Courier New",monospace); color:var(--fg,#111); }
+  body { background:var(--bg,#fff); }
+  /* fixed origin: keeps the unscaled layout width out of body flow (prevents scrollWidth blow-up);
+     fit() measures at transform:none then applies viewport-relative translate+scale. */
+  #wrap { position:fixed; left:0; top:0; display:inline-block; line-height:0; font-family:var(--font-display,"ClockMono","Liberation Mono","Lucida Console","Courier New",monospace); color:var(--fg,#111); }
   #clock { display:inline-block; white-space:nowrap; font-size:100px; line-height:1; transform:none; }
   .rowline { display:block; white-space:nowrap; line-height:0; }
   .rowline + .rowline { margin-top:0.08em; }
