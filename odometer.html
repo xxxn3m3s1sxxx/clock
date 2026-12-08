@@ -306,7 +306,6 @@
   function setStrip(i, val, animate) {
     var strip = strips[i];
     if (!strip) return;
-    var h = digits[i].offsetHeight || 1;
     if (animate) {
       if (strip.className.indexOf('anim') === -1) strip.className += ' anim';
     } else {
@@ -314,19 +313,21 @@
     }
     // Kaskade: Einer zuerst, dann nach links durchlaufend (nur transform)
     strip.style.transitionDelay = animate ? ((5 - i) * 20) + 'ms' : '0ms';
-    strip.style.transform = 'translateY(' + (-val * h) + 'px)';
+    // em statt px: jede Rolle ist exakt 1em hoch. offsetHeight rundet auf ganze
+    // Pixel und enthaelt den 1px-Rahmen, dadurch driften die Stellen sichtbar
+    // auf unterschiedliche Hoehen (bis ~2.5px pro Schritt).
+    strip.style.transform = 'translateY(-' + val + 'em)';
   }
 
   function onTransitionEnd(e) {
-    var i, strip, h;
+    var i, strip;
     for (i = 0; i < strips.length; i++) {
       if (e.target === strips[i] && curVal[i] === 10) {
         strip = strips[i];
         strip.className = strip.className.replace(/\s*anim\b/g, '');
         curVal[i] = 0;
-        h = digits[i].offsetHeight || 1;
         strip.style.transitionDelay = '0ms';
-        strip.style.transform = 'translateY(0px)';
+        strip.style.transform = 'translateY(0em)';
       }
     }
   }
