@@ -7,100 +7,368 @@
 <link rel="stylesheet" href="kiosk-core.css">
 <style>
   html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--fg)}
-  body{display:grid;place-items:center;font-family:var(--font-ui)}
-  .stage{display:flex;flex-direction:column;align-items:center;gap:min(2vh,20px);transform:translate3d(calc(var(--kiosk-ox) + var(--burnin-x)),calc(var(--kiosk-oy) + var(--burnin-y)),0) scale(var(--kiosk-scale));}
-  .wrap{position:relative;width:min(72vmin,720px);aspect-ratio:1/1}
+  body{display:grid;place-items:center;font-family:var(--font-ui,"Helvetica Neue",Arial,sans-serif)}
+
+  .stage{
+    display:flex;flex-direction:column;align-items:center;gap:min(2vh,18px);
+    transform:translate3d(calc(var(--kiosk-ox) + var(--burnin-x)),calc(var(--kiosk-oy) + var(--burnin-y)),0) scale(var(--kiosk-scale));
+    -webkit-user-select:none;user-select:none;
+  }
+
+  /* Instrument character */
+  .instrument{
+    position:relative;
+    width:min(74vmin,760px);
+    aspect-ratio:1/1;
+    border-radius:50%;
+    padding:min(2.2vmin,18px);
+    background:
+      radial-gradient(120% 120% at 30% 25%, color-mix(in srgb,var(--surface) 88%, #fff 6%) 0%, color-mix(in srgb,var(--bg) 82%, #000) 58%, color-mix(in srgb,var(--bg) 68%, #000) 100%);
+    box-shadow:
+      0 18px 44px rgba(0,0,0,.35),
+      inset 0 1px 0 rgba(255,255,255,.08),
+      inset 0 -10px 24px rgba(0,0,0,.35);
+    border:1px solid color-mix(in srgb,var(--border) 70%, var(--fg-muted));
+    box-sizing:border-box;
+  }
+  .instrument:before{
+    content:"";
+    position:absolute;inset:min(1.1vmin,9px);
+    border-radius:50%;
+    border:1px solid color-mix(in srgb,var(--fg-muted) 35%, transparent);
+    box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);
+    pointer-events:none;
+  }
+  .wrap{position:relative;width:100%;height:100%;border-radius:50%;overflow:hidden}
   svg{width:100%;height:100%;display:block;overflow:visible}
-  .ring{fill:none;stroke:var(--fg-subtle);stroke-width:1}
-  .ring2{fill:none;stroke:var(--border);stroke-width:1}
-  .label{fill:var(--fg-muted);font-size:10px;font-family:var(--font-display,monospace);text-anchor:middle;dominant-baseline:middle}
-  .hand-h,.hand-m,.hand-s,.sweep{transform-box:view-box;transform-origin:200px 200px}
-  .hand-h{stroke:var(--fg);stroke-width:4;stroke-linecap:round;opacity:0.9}
-  .hand-m{stroke:color-mix(in srgb,var(--fg) 45%, var(--bg));stroke-width:2;stroke-linecap:round;opacity:0.75}
-  .hand-s{stroke:var(--accent);stroke-width:1.5;stroke-linecap:round}
-  .hub{fill:var(--accent)}
-  .ping{fill:none;stroke:var(--accent);stroke-width:1.5;opacity:0;transform-origin:200px 200px}
-  .digital{font-family:var(--font-display,monospace);font-size:clamp(16px,3vw,34px);letter-spacing:.1em;color:var(--fg);font-variant-numeric:tabular-nums;font-weight:700}
-  .cap{font-size:clamp(11px,1.2vw,17px);letter-spacing:.24em;color:var(--fg-muted);text-transform:uppercase;min-height:1.2em}
-  .sec-off .hand-s,.sec-off .sweep{display:none}
-  .sec-off .hand-h{opacity:0.6}
-  .sec-off .hand-m{opacity:0.45}
-  .hidden{display:none!important}
-  [data-theme="eink"] .hand-s,[data-theme="eink"] .sweep,[data-theme="eink"] .ping{transition:none!important}
-  [data-theme="eink"] .hand-s,[data-theme="eink"] .sweep{opacity:0.9!important;stroke:var(--fg)!important}
-  [data-theme="eink"] .sweep{fill:var(--fg)!important;opacity:0.15!important}
-  [data-theme="eink"] .ping{opacity:0!important}
-  [data-theme="eink"] .hand-h{opacity:0.9!important}
-  [data-theme="eink"] .hand-m{opacity:0.8!important}
+
+  /* Dial */
+  .dial-bg{fill:var(--surface)}
+  .dial-bg-deep{fill:color-mix(in srgb,var(--bg) 84%, #000)}
+  .range-ring{fill:none;stroke:var(--fg-subtle);stroke-width:0.9}
+  .range-ring-major{fill:none;stroke:color-mix(in srgb,var(--fg-muted) 55%, transparent);stroke-width:1.1}
+  .cross{stroke:color-mix(in srgb,var(--fg-muted) 28%, transparent);stroke-width:0.8}
+  .bearing-label{fill:var(--fg-muted);font-size:9.5px;font-family:var(--font-display,ui-monospace,monospace);text-anchor:middle;dominant-baseline:middle;letter-spacing:.04em}
+  .range-label{fill:color-mix(in srgb,var(--fg-muted) 70%, transparent);font-size:5.2px;font-family:var(--font-display,ui-monospace,monospace);text-anchor:start;dominant-baseline:middle}
+
+  /* Sweep / hands */
+  .sweep,.hand-h,.hand-m,.hand-s,.ping{transform-box:view-box;transform-origin:200px 200px}
+  .sweep-beam{fill:var(--accent-soft);opacity:.42}
+  .sweep-edge{stroke:var(--accent);stroke-width:2.2;stroke-linecap:round}
+  .sweep-trail{fill:url(#sweepGrad);opacity:.9}
+  .hand-h{stroke:var(--fg);stroke-width:5.2;stroke-linecap:round;opacity:.95}
+  .hand-m{stroke:color-mix(in srgb,var(--fg) 72%, var(--bg));stroke-width:2.6;stroke-linecap:round;opacity:.9}
+  .hand-s{stroke:var(--accent);stroke-width:1.4;stroke-linecap:round;opacity:.95}
+  .hub-outer{fill:color-mix(in srgb,var(--fg) 85%, var(--bg))}
+  .hub-inner{fill:var(--accent)}
+
+  .ping{fill:none;stroke:var(--accent);stroke-width:1.4;opacity:0}
+
+  /* Readout */
+  .readout{display:flex;flex-direction:column;align-items:center;gap:.35em;min-width:100%}
+  .digital{
+    font-family:var(--font-display,ui-monospace,monospace);
+    font-size:clamp(18px,3.2vw,38px);
+    letter-spacing:.12em;
+    color:var(--fg);
+    font-variant-numeric:tabular-nums;
+    font-weight:700;
+    line-height:1.05;
+    min-height:1.05em;
+  }
+  .cap{
+    font-size:clamp(10px,1.1vw,16px);
+    letter-spacing:.26em;
+    color:var(--fg-muted);
+    text-transform:uppercase;
+    min-height:1.2em;
+    line-height:1.2;
+    text-align:center;
+  }
+  .status{
+    font-family:var(--font-display,ui-monospace,monospace);
+    font-size:clamp(8px,.8vw,11px);
+    letter-spacing:.22em;
+    color:color-mix(in srgb,var(--fg-muted) 78%, transparent);
+    text-transform:uppercase;
+    min-height:1.2em;
+  }
+
+  /* sec=0 / date=0: no layout jumps */
+  .sec-off .hand-s,.sec-off .sweep,.sec-off .ping{visibility:hidden;opacity:0}
+  .sec-off .hand-m{opacity:.72}
+  .sec-off .hand-h{opacity:.86}
+
+  #setup{display:none;position:fixed;left:0;bottom:0;right:0;z-index:20;background:var(--surface);border-top:1px solid var(--border);font:14px/1.5 monospace;color:var(--fg);padding:8px;text-align:left;white-space:pre-wrap;word-break:break-all}
+  #dbg{display:none;position:fixed;left:0;top:0;z-index:30;background:var(--surface);border:1px solid var(--border);font:12px/1.35 monospace;color:var(--fg);padding:4px;text-align:left;white-space:pre}
+
+  /* Theme character */
+  html[data-theme="oled"] .instrument{
+    background:radial-gradient(120% 120% at 30% 25%, #141414 0%, #050505 55%, #000 100%);
+    box-shadow:0 10px 28px rgba(0,0,0,.7), inset 0 0 0 1px rgba(255,255,255,.05);
+  }
+  html[data-theme="oled"] .dial-bg{fill:#050505}
+  html[data-theme="oled"] .range-ring{stroke:#2a2a2a}
+  html[data-theme="oled"] .range-ring-major{stroke:#3a3a3a}
+  html[data-theme="oled"] .cross{stroke:#242424}
+
+  html[data-theme="amber"] .instrument{
+    background:radial-gradient(120% 120% at 30% 25%, #2a1a06 0%, #140c03 58%, #0a0501 100%);
+    border-color:#6a4a1a;
+  }
+  html[data-theme="amber"] .dial-bg{fill:#160d03}
+  html[data-theme="amber"] .range-ring{stroke:#5a3e12}
+  html[data-theme="amber"] .range-ring-major{stroke:#8a5f1c}
+  html[data-theme="amber"] .cross{stroke:#4a320f}
+  html[data-theme="amber"] .bearing-label{fill:#d7a45a}
+  html[data-theme="amber"] .range-label{fill:#a97a3a}
+
+  /* E-ink: hard, flat, no motion/glow */
+  html[data-theme="eink"] .instrument{
+    background:#fff;
+    box-shadow:none;
+    border-color:#000;
+  }
+  html[data-theme="eink"] .instrument:before{box-shadow:none;border-color:#000}
+  html[data-theme="eink"] .dial-bg{fill:#fff}
+  html[data-theme="eink"] .range-ring{stroke:#666}
+  html[data-theme="eink"] .range-ring-major{stroke:#000}
+  html[data-theme="eink"] .cross{stroke:#888}
+  html[data-theme="eink"] .bearing-label, html[data-theme="eink"] .range-label{fill:#000}
+  html[data-theme="eink"] .sweep-beam, html[data-theme="eink"] .sweep-trail{fill:#000;opacity:.10}
+  html[data-theme="eink"] .sweep-edge{stroke:#000}
+  html[data-theme="eink"] .hand-h, html[data-theme="eink"] .hand-m, html[data-theme="eink"] .hand-s{stroke:#000;opacity:1}
+  html[data-theme="eink"] .hub-outer{fill:#000}
+  html[data-theme="eink"] .hub-inner{fill:#fff;stroke:#000;stroke-width:1}
+  html[data-theme="eink"] .ping{display:none}
 </style>
 </head>
 <body>
-  <div class="stage">
-    <div class="wrap">
-      <svg viewBox="0 0 400 400" aria-label="Radar Uhr">
-        <defs>
-        </defs>
-        <circle cx="200" cy="200" r="190" fill="var(--surface)" stroke="var(--border)"/>
-        <circle class="ring" cx="200" cy="200" r="150"/>
-        <circle class="ring" cx="200" cy="200" r="110"/>
-        <circle class="ring" cx="200" cy="200" r="70"/>
-        <circle class="ring2" cx="200" cy="200" r="30"/>
-        <g id="ticks"></g>
-        <g id="nums"></g>
-        <g class="sweep" id="sweep">
-          <path d="M200,200 L200,15 A185,185 0 0,1 360.2,107.5 Z" fill="var(--accent-soft)" opacity="0.35"/>
-          <line x1="200" y1="200" x2="200" y2="15" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round"/>
-        </g>
-        <circle class="ping" id="ping" cx="200" cy="200" r="30"/>
-        <line class="hand-h" id="hh" x1="200" y1="200" x2="200" y2="95"/>
-        <line class="hand-m" id="hm" x1="200" y1="200" x2="200" y2="55"/>
-        <line class="hand-s" id="hs" x1="200" y1="200" x2="200" y2="40" stroke-linecap="round"/>
-        <circle class="hub" cx="200" cy="200" r="5"/>
-      </svg>
+  <div class="stage" id="stage">
+    <div class="instrument">
+      <div class="wrap" id="wrap">
+        <svg viewBox="0 0 400 400" aria-label="Radar Uhr" role="img">
+          <defs>
+            <radialGradient id="dialGrad" cx="35%" cy="30%" r="85%">
+              <stop offset="0%" stop-color="color-mix(in srgb, var(--surface) 96%, #fff 4%)"/>
+              <stop offset="100%" stop-color="color-mix(in srgb, var(--bg) 88%, #000 12%)"/>
+            </radialGradient>
+            <radialGradient id="sweepGrad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.00"/>
+              <stop offset="100%" stop-color="var(--accent)" stop-opacity="0.28"/>
+            </radialGradient>
+          </defs>
+
+          <!-- Dial base -->
+          <circle cx="200" cy="200" r="196" class="dial-bg" fill="url(#dialGrad)"/>
+          <circle cx="200" cy="200" r="196" fill="none" stroke="color-mix(in srgb,var(--border) 80%, transparent)" stroke-width="1"/>
+
+          <!-- Range rings -->
+          <circle class="range-ring-major" cx="200" cy="200" r="170"/>
+          <circle class="range-ring" cx="200" cy="200" r="136"/>
+          <circle class="range-ring" cx="200" cy="200" r="102"/>
+          <circle class="range-ring" cx="200" cy="200" r="68"/>
+          <circle class="range-ring-major" cx="200" cy="200" r="34"/>
+
+          <!-- Crosshair -->
+          <line class="cross" x1="200" y1="18" x2="200" y2="382"/>
+          <line class="cross" x1="18" y1="200" x2="382" y2="200"/>
+          <line class="cross" x1="71" y1="71" x2="329" y2="329"/>
+          <line class="cross" x1="329" y1="71" x2="71" y2="329"/>
+
+          <!-- Ticks / labels -->
+          <g id="ticks"></g>
+          <g id="nums"></g>
+          <g id="ranges"></g>
+
+          <!-- Sweep (seconds) -->
+          <g class="sweep" id="sweep">
+            <path class="sweep-trail" d="M200,200 L200,28 A172,172 0 0,1 348.8,117.5 Z"/>
+            <line class="sweep-edge" x1="200" y1="200" x2="200" y2="28"/>
+          </g>
+
+          <circle class="ping" id="ping" cx="200" cy="200" r="34"/>
+
+          <!-- Hands: hour/minute secondary to digital/readout but precise -->
+          <line class="hand-h" id="hh" x1="200" y1="214" x2="200" y2="108"/>
+          <line class="hand-m" id="hm" x1="200" y1="222" x2="200" y2="62"/>
+          <line class="hand-s" id="hs" x1="200" y1="228" x2="200" y2="40"/>
+
+          <circle class="hub-outer" cx="200" cy="200" r="7"/>
+          <circle class="hub-inner" cx="200" cy="200" r="3.2"/>
+        </svg>
+      </div>
     </div>
-    <div class="digital" id="dig"></div>
-    <div class="cap" id="cap"></div>
+
+    <div class="readout">
+      <div class="digital" id="dig">00:00:00</div>
+      <div class="cap" id="cap">&nbsp;</div>
+      <div class="status" id="status">RANGE SCAN / 60s</div>
+    </div>
   </div>
+
+  <div id="setup"></div>
+  <div id="dbg"></div>
 <script src="kiosk-core.js"></script>
 <script>
 (()=>{
   const ticks=document.getElementById('ticks');
   const nums=document.getElementById('nums');
+  const ranges=document.getElementById('ranges');
+  const hh=document.getElementById('hh');
+  const hm=document.getElementById('hm');
+  const hs=document.getElementById('hs');
+  const sweep=document.getElementById('sweep');
+  const dig=document.getElementById('dig');
+  const cap=document.getElementById('cap');
+  const status=document.getElementById('status');
+  const ping=document.getElementById('ping');
+  const wrap=document.getElementById('wrap');
+  const setupBox=document.getElementById('setup');
+  const dbg=document.getElementById('dbg');
+
+  const NS='http://www.w3.org/2000/svg';
+  function el(name, attrs){
+    const n=document.createElementNS(NS,name);
+    for(const k in attrs) n.setAttribute(k, attrs[k]);
+    return n;
+  }
+
+  // 60 ticks (bearing/minute marks)
   for(let i=0;i<60;i++){
-    const a=i*6*Math.PI/180; const r1=i%5===0?168:178; const r2=186;
-    const l=document.createElementNS('http://www.w3.org/2000/svg','line');
-    l.setAttribute('x1',200+Math.sin(a)*r1); l.setAttribute('y1',200-Math.cos(a)*r1);
-    l.setAttribute('x2',200+Math.sin(a)*r2); l.setAttribute('y2',200-Math.cos(a)*r2);
-    l.setAttribute('stroke','var(--fg-muted)'); l.setAttribute('stroke-width',i%5===0?'2':'1'); l.setAttribute('opacity',i%5===0?'0.9':'0.45');
-    ticks.appendChild(l);
+    const a=i*6*Math.PI/180;
+    const major = (i%5===0);
+    const r1= major ? 156 : 164;
+    const r2= 176;
+    ticks.appendChild(el('line',{
+      x1:(200+Math.sin(a)*r1).toFixed(2), y1:(200-Math.cos(a)*r1).toFixed(2),
+      x2:(200+Math.sin(a)*r2).toFixed(2), y2:(200-Math.cos(a)*r2).toFixed(2),
+      stroke: major ? 'var(--fg)' : 'var(--fg-muted)',
+      'stroke-width': major ? '1.8' : '0.8',
+      opacity: major ? '0.9' : '0.55',
+      'stroke-linecap':'butt'
+    }));
   }
+
+  // Hour numerals 1..12
   for(let i=1;i<=12;i++){
-    const a=i*30*Math.PI/180; const t=document.createElementNS('http://www.w3.org/2000/svg','text');
-    t.setAttribute('x',200+Math.sin(a)*132); t.setAttribute('y',200-Math.cos(a)*132);
-    t.setAttribute('class','label'); t.textContent=String(i); nums.appendChild(t);
+    const a=i*30*Math.PI/180;
+    const t=el('text',{x:(200+Math.sin(a)*142).toFixed(2), y:(200-Math.cos(a)*142).toFixed(2), class:'bearing-label'});
+    t.textContent=String(i);
+    nums.appendChild(t);
   }
-  const hh=document.getElementById('hh'), hm=document.getElementById('hm'), hs=document.getElementById('hs'), sweep=document.getElementById('sweep');
-  const dig=document.getElementById('dig'), cap=document.getElementById('cap'), ping=document.getElementById('ping');
-  const wrap=document.querySelector('.wrap');
+
+  // Quiet range labels (instrument character)
+  [34,68,102,136,170].forEach((r,idx)=>{
+    const t=el('text',{x:(200+4).toFixed(1), y:(200-r+1.5).toFixed(1), class:'range-label'});
+    t.textContent = ['R1','R2','R3','R4','R5'][idx];
+    ranges.appendChild(t);
+  });
+
+  const qs=window.location.search||'';
+  const setup = /[?&]setup=1/.test(qs) || /[?&]setup(&|$)/.test(qs);
+  const debug = /[?&]debug=1/.test(qs) || /[?&]debug(&|$)/.test(qs);
+
   let lastSec=-1;
-  function setRot(el,deg){ el.style.transform='rotate('+deg+'deg)'; }
+  let ticksCount=0;
+  function setRot(node,deg){ node.style.transform='rotate('+deg+'deg)'; }
   function pad(n){return (n<10?'0':'')+n;}
+
+  function showSetup(detail){
+    const u=(window.location.href||'').split('#')[0];
+    const cfg=(detail && detail.config) ? detail.config : {};
+    setupBox.style.display='block';
+    setupBox.textContent = [
+      '--- Radar Uhr / Setup ---',
+      'URL: ' + u,
+      '',
+      'Optionen: ?theme=light|dark|oled|amber|phosphor|blueprint|eink  &font=...  &sec=0|1  &date=0|1|short|iso  &h12=1  &tz=...  &burnin=1  &scale=0.1..5  &anchor=left|center|right  &vanchor=top|middle|bottom  &ox=px  &oy=px  &src=local  &debug=1  &setup=1',
+      '',
+      'Status: src=' + ((detail&&detail.srcStatus)||'core') + ' sec=' + ((cfg.sec===0||cfg.sec==='0')?0:1) + ' date=' + (cfg.date ?? '1') + ' h12=' + (!!cfg.h12)
+    ].join('\n');
+  }
+
+  function isEink(){
+    return document.documentElement.getAttribute('data-theme') === 'eink';
+  }
+
   function render(d){
-    const ms=d.ms||0; const sec=d.seconds + ms/1000; const min=d.minutes + sec/60; const hr=((d.hours24%12)+min/60);
-    setRot(hh, hr*30); setRot(hm, min*6); setRot(hs, sec*6); setRot(sweep, sec*6);
-    const showSec=!(d.config&&d.config.sec===0);
-    if(showSec){ wrap.classList.remove('sec-off'); hs.style.display=''; sweep.style.display=''; }
-    else { wrap.classList.add('sec-off'); hs.style.display='none'; sweep.style.display='none'; }
-    const h = (d.config&&d.config.h12)?d.hours12:d.hours24;
+    if(!d) return;
+    const ms=d.ms||0;
+    const sec=d.seconds + ms/1000;
+    const min=d.minutes + sec/60;
+    const hr=((d.hours24%12)+min/60);
+
+    setRot(hh, hr*30);
+    setRot(hm, min*6);
+    setRot(hs, sec*6);
+    setRot(sweep, sec*6);
+
+    const showSec=!(d.config && (d.config.sec===0 || d.config.sec==='0'));
+    wrap.classList.toggle('sec-off', !showSec);
+
+    const h = (d.config && d.config.h12) ? d.hours12 : d.hours24;
     dig.textContent = pad(h)+':'+pad(d.minutes)+(showSec?':'+pad(d.seconds):'');
-    cap.textContent = (d.config&&d.config.date==='0')?'':(d.formattedDate||'');
-    if(d.secondChanged && d.seconds!==lastSec){
+
+    const showDate = !(d.config && (d.config.date===0 || d.config.date==='0'));
+    cap.textContent = showDate ? (d.formattedDate||'\u00A0') : '\u00A0';
+    cap.style.opacity = showDate ? '1' : '0';
+
+    status.textContent = showSec ? 'RANGE SCAN / 60s SWEEP' : 'RANGE SCAN / SWEEP OFF';
+
+    if(showSec && d.secondChanged && d.seconds!==lastSec && !isEink()){
       lastSec=d.seconds;
-      ping.style.transition='none'; ping.style.opacity='0.55'; ping.style.transform='scale(0.2)';
-      requestAnimationFrame(()=>{ ping.style.transition='opacity 900ms linear, transform 900ms linear'; ping.style.opacity='0'; ping.style.transform='scale(1.6)'; });
+      ping.style.transition='none';
+      ping.style.opacity='0.45';
+      ping.style.transform='scale(0.22)';
+      requestAnimationFrame(()=>{
+        ping.style.transition='opacity 900ms linear, transform 900ms linear';
+        ping.style.opacity='0';
+        ping.style.transform='scale(1.65)';
+      });
+    } else if (d.secondChanged) {
+      lastSec=d.seconds;
+      ping.style.transition='none';
+      ping.style.opacity='0';
+    }
+
+    ticksCount++;
+    if(setup) showSetup(d);
+    if(debug){
+      dbg.style.display='block';
+      dbg.textContent = 'tick=' + ticksCount + '\nsrc=' + (d.srcStatus||'') + '\noffset=' + (d.offsetMs||0) + 'ms\ntheme=' + (document.documentElement.getAttribute('data-theme')||'');
     }
   }
-  window.addEventListener('kiosk:tick',(e)=>{ render(e.detail); });
+
+  function fit(){
+    try{
+      const vw = window.innerWidth || document.documentElement.clientWidth || 320;
+      const vh = window.innerHeight || document.documentElement.clientHeight || 240;
+      const stage = document.getElementById('stage');
+      const inst = stage.querySelector('.instrument');
+      const readout = stage.querySelector('.readout');
+      // reset to measure
+      inst.style.width = '200px';
+      readout.style.width = '200px';
+      // available height for instrument after readout + gaps
+      const gap = Math.max(8, Math.min(vh*0.02, 18));
+      stage.style.gap = gap + 'px';
+      // estimate readout height
+      readout.style.width = Math.min(vw*0.92, 760) + 'px';
+      const rh = readout.getBoundingClientRect().height || (vh*0.18);
+      const availH = Math.max(120, vh*0.96 - rh - gap);
+      const availW = Math.max(120, vw*0.94);
+      const size = Math.floor(Math.max(120, Math.min(availW, availH, 760)));
+      inst.style.width = size + 'px';
+      readout.style.width = size + 'px';
+    }catch(e){}
+  }
+
+  fit();
+  window.addEventListener('resize', fit);
+  window.addEventListener('orientationchange', ()=>setTimeout(fit,150));
+  window.addEventListener('kiosk:tick',(e)=>{ render(e.detail); fit(); });
+  setTimeout(fit, 100); setTimeout(fit, 500);
 })();
 </script>
 </body>
