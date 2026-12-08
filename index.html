@@ -257,7 +257,7 @@
 <body>
   <div id="wrap">
     <div class="clock" id="clock" role="timer" aria-live="polite" aria-label="Uhr">
-      <div class="group" id="hh"></div><div class="separator">:</div><div class="group" id="mm"></div><div class="separator">:</div><div class="group" id="ss"></div>
+      <div class="group" id="hh"></div><div class="separator">:</div><div class="group" id="mm"></div><div class="separator" id="secSep">:</div><div class="group" id="ss"></div>
       </div>
       <div id="datecap" class="datecap"></div>
     <!-- overlays live inside #wrap: body is display:table, and a second
@@ -554,6 +554,8 @@
       return WD[p.day]+', '+p.date+'. '+MO[p.month]+' '+p.year;
     }
     function renderParts(p){
+      var _q = window.location.search || '';
+      var _ss = /[?&]sec=0(?!\d)/.test(_q) ? false : (/[?&]sec=1(?!\d)/.test(_q) ? true : !((cfg && cfg.sec === 0)));
       var hh24=p.hours24, hh12=p.hours12, mi=p.minutes, se=p.seconds;
       var h = h12 ? pad2(hh12) : pad2(hh24);
       var m = pad2(mi);
@@ -561,6 +563,10 @@
       setFlip(hh[0], h.charAt(0)); setFlip(hh[1], h.charAt(1));
       setFlip(mm[0], m.charAt(0)); setFlip(mm[1], m.charAt(1));
       setFlip(ss[0], s.charAt(0)); setFlip(ss[1], s.charAt(1));
+      var secSep = document.getElementById('secSep');
+      var ssGrp = document.getElementById('ss');
+      if (secSep) secSep.style.display = _ss ? '' : 'none';
+      if (ssGrp) ssGrp.style.display = _ss ? '' : 'none';
       if(dateEl){
         var dc = formatDateParts(p);
         dateEl.textContent = dc;
