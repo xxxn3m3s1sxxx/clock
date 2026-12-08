@@ -37,11 +37,11 @@
     transform-origin: 50% 60%;
   }
   #face { display: inline-block; vertical-align: middle; width: 72vmin; height: 72vmin; max-width: 100%; }
-  .track { fill: none; stroke: var(--fg-subtle); }
+  .track { fill: none; stroke: color-mix(in srgb, var(--fg-subtle) 35%, transparent); }
   .arc { fill: none; stroke-linecap: round; transform-box: view-box; transform-origin: 50px 50px; transform: rotate(-90deg); }
   #arc-hour { stroke: var(--fg); }
   #arc-min { stroke: var(--fg-muted); }
-  #arc-sec { stroke: color-mix(in srgb, var(--fg-muted) 55%, var(--bg)); }
+  #arc-sec { stroke: var(--accent); }
   #side { display: inline-block; vertical-align: middle; margin: 1.5vmin 2vmin; text-align: center; }
   #digital {
     font-family: "ClockMono", "Liberation Mono", "Lucida Console", "Courier New", monospace;
@@ -66,7 +66,7 @@
   .dot { display: inline-block; width: 1.6vmin; height: 1.6vmin; vertical-align: middle; margin-right: 0.7vmin; border-radius: 50%; }
   .dot-h { background: var(--fg); }
   .dot-m { background: var(--fg-muted); }
-  .dot-s { background: var(--fg-subtle); }
+  .dot-s { background: var(--accent); }
   #caption {
     display: block;
     margin-top: 0.28em;
