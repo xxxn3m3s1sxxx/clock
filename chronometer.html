@@ -76,24 +76,24 @@
         <rect x="68" y="46.5" width="10" height="7" rx="0.8" />
       </clipPath>
       <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#fff" stop-opacity="0.28"/>
-        <stop offset="45%" stop-color="#fff" stop-opacity="0.06"/>
-        <stop offset="100%" stop-color="#fff" stop-opacity="0"/>
+        <stop offset="0%" stop-color="var(--fg)" stop-opacity="0.10"/>
+        <stop offset="45%" stop-color="var(--fg)" stop-opacity="0.03"/>
+        <stop offset="100%" stop-color="var(--fg)" stop-opacity="0"/>
       </linearGradient>
       <radialGradient id="dialGrad" cx="35%" cy="28%" r="80%">
-        <stop offset="0%" stop-color="#ffffff"/>
-        <stop offset="100%" stop-color="#e8e8e8"/>
+        <stop offset="0%" stop-color="var(--surface)"/>
+        <stop offset="100%" stop-color="var(--bg)"/>
       </radialGradient>
       <radialGradient id="dialDepth" cx="50%" cy="85%" r="70%">
-        <stop offset="0%" stop-color="#000" stop-opacity="0.08"/>
-        <stop offset="100%" stop-color="#000" stop-opacity="0"/>
+        <stop offset="0%" stop-color="var(--fg)" stop-opacity="0.08"/>
+        <stop offset="100%" stop-color="var(--fg)" stop-opacity="0"/>
       </radialGradient>
     </defs>
 
     <!-- dial -->
     <circle cx="50" cy="50" r="47.2" fill="url(#dialGrad)" stroke="var(--fg)" stroke-width="1.1"/>
     <circle cx="50" cy="50" r="46.9" fill="url(#dialDepth)"/>
-    <circle cx="50" cy="50" r="45.2" fill="none" stroke="#b4b4b4" stroke-width="0.4"/>
+    <circle cx="50" cy="50" r="45.2" fill="none" stroke="var(--fg-subtle)" stroke-width="0.4"/>
 
     <!-- minute track -->
     <g id="ticks"></g>
@@ -101,15 +101,15 @@
 
     <!-- date window -->
     <g id="date-window">
-      <rect x="68" y="46.5" width="10" height="7" rx="0.8" fill="var(--surface)" stroke="#b4b4b4" stroke-width="0.4"/>
-      <rect x="68.3" y="46.8" width="9.4" height="0.8" rx="0.2" fill="#000" opacity="0.06"/>
+      <rect x="68" y="46.5" width="10" height="7" rx="0.8" fill="var(--surface)" stroke="var(--fg-subtle)" stroke-width="0.4"/>
+      <rect x="68.3" y="46.8" width="9.4" height="0.8" rx="0.2" fill="var(--fg)" opacity="0.06"/>
       <text id="date-text" x="73" y="51.6" text-anchor="middle" font-family="'ClockMono','Liberation Mono','Lucida Console','Courier New',monospace" font-size="4.6" font-weight="700" fill="var(--fg)" letter-spacing="-0.2">1</text>
     </g>
 
     <!-- moonphase aperture -->
     <g id="moonphase">
-      <rect x="41.5" y="58.8" width="17" height="16.4" rx="1.2" fill="var(--surface)" stroke="#b4b4b4" stroke-width="0.4"/>
-      <rect x="41.8" y="59.1" width="16.4" height="0.8" rx="0.2" fill="#000" opacity="0.06"/>
+      <rect x="41.5" y="58.8" width="17" height="16.4" rx="1.2" fill="var(--surface)" stroke="var(--fg-subtle)" stroke-width="0.4"/>
+      <rect x="41.8" y="59.1" width="16.4" height="0.8" rx="0.2" fill="var(--fg)" opacity="0.06"/>
       <circle cx="50" cy="67" r="7.2" fill="var(--fg)"/>
       <g clip-path="url(#moon-clip)">
         <circle id="moon-lit" cx="50" cy="67" r="7.2" fill="var(--surface-alt)"/>
@@ -263,7 +263,7 @@
       line.setAttribute('y1', y1.toFixed(3));
       line.setAttribute('x2', x2.toFixed(3));
       line.setAttribute('y2', y2.toFixed(3));
-      line.setAttribute('stroke', (i % 5 === 0) ? '#111' : '#8f8f8f');
+      line.setAttribute('stroke', (i % 5 === 0) ? 'var(--fg)' : 'var(--fg-subtle)');
       line.setAttribute('stroke-width', (i % 5 === 0) ? '0.9' : '0.45');
       line.setAttribute('stroke-linecap', 'butt');
       ticksG.appendChild(line);
@@ -280,7 +280,7 @@
       txt.setAttribute('font-family', "'ClockMono','Liberation Mono','Lucida Console','Courier New',monospace");
       txt.setAttribute('font-size', '6.4');
       txt.setAttribute('font-weight', '700');
-      txt.setAttribute('fill', '#1a1a1a');
+      txt.setAttribute('fill', 'var(--fg)');
       txt.textContent = String(i);
       numsG.appendChild(txt);
     }
