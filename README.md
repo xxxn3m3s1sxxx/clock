@@ -60,7 +60,7 @@ Theme, Zeit-/Datums-Optionen, `scale`, `anchor`, `vanchor`, `ox`, `oy`, `src`, `
 | `?setup=1` | Overlay mit Pfeiltasten (verschieben), `+`/`-` (Größe), `0` (Reset). Zeigt die fertige URL zum Kopieren. |
 | `?debug=1` | Status Overlay: `src`, `offset`, `rtt`, `tick`, Fenstergröße. |
 | `?scale=0.8` | Größe multiplizieren (0.1 .. 5.0). Werte über 1.0 vergrößern die Uhr proportional; bei randfüllenden Motiven (z. B. `radar`, `wortuhr`, `world`) ist die Vergrößerung durch die Bildschirmkante begrenzt bzw. wird beschnitten (kein Scrollbalken). |
-| `?font=mono|tech` | Schrift für Textbeschriftung. `tech` (Space Grotesk) ist nicht gebündelt und fällt auf die Systemschrift zurück — sichtbar anders als `default`, aber nicht die benannte Schrift. |
+| `?font=mono|tech|grotesk` | Schrift für Textbeschriftung. `tech` = Space Grotesk, `grotesk` = Inter, `mono` = System-Monospace. Space Grotesk (700) und Inter (400/700) liegen als WOFF2 unter `fonts/` bei (SIL OFL 1.1, Lizenztexte daneben); schlägt das Laden fehl, greift die jeweilige Fallback-Kette im CSS. |
 | `?anchor=left|center|right` | Horizontale Ausrichtung. |
 | `?vanchor=top|middle|bottom` | Vertikale Ausrichtung. |
 | `?ox=2.5`, `?oy=-1` | Feinverschiebung in Prozent der Fensterbreite/-höhe. |
