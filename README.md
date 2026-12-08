@@ -29,7 +29,7 @@ Statische, eigenständige HTML-Seiten für einen Kiosk / Digital-Signage-Bildsch
 Alle Seiten teilen sich denselben Vertrag:
 
 - **Zeitquelle:** HTTP-`Date`-Header der GitHub-Pages-Antwort (HEAD auf die eigene URL), nicht die Geräteuhr. RTT-Korrektur über die halbe Umlaufzeit, monoton laufende Anzeige, Resync alle 5 Minuten. `?src=local` erzwingt nur für Tests die Gerätezeit.
-- **Format:** `HH:mm:ss`, führende Null, weißer Hintergrund, keine Clipping- oder Layout-Sprünge.
+- **Format:** `HH:mm:ss`, führende Null, theme-abhängiger Hintergrund (`--bg`), keine Clipping- oder Layout-Sprünge.
 - **Raster/Optik:** gemeinsamer Safe-Area-Rahmen (ca. 82% Breite / 66% Höhe), optisch zentriert; Datumszeile unter der Uhr im Format `MONTAG, 7. DEZEMBER 2026` (ausgenommen `index.html` Klappuhr).
 - **Hardware:** Animationen/Effekte nur über `transform`/`opacity`; keine dauerhaften Layout-Jumps.
 - **Zeitzone:** die angezeigte Stunde folgt der Zeitzone des Kiosks. Die Zeit selbst kommt korrekt vom Server.
@@ -42,7 +42,7 @@ Alle Parameter funktionieren auf allen Seiten:
 |---|---|
 | `?setup=1` | Overlay mit Pfeiltasten (verschieben), `+`/`-` (Größe), `0` (Reset). Zeigt die fertige URL zum Kopieren. |
 | `?debug=1` | Status Overlay: `src`, `offset`, `rtt`, `tick`, Fenstergröße. |
-| `?scale=0.8` | Größe multiplizieren (0.1 .. 1.0). Werte über 1.0 werden auf 1.0 gedeckelt, damit die Anzeige nie angeschnitten wird. |
+| `?scale=0.8` | Größe multiplizieren (0.1 .. 5.0). Werte über 1.0 vergrößern die Uhr proportional. |
 | `?anchor=left|center|right` | Horizontale Ausrichtung. |
 | `?vanchor=top|middle|bottom` | Vertikale Ausrichtung. |
 | `?ox=2.5`, `?oy=-1` | Feinverschiebung in Prozent der Fensterbreite/-höhe. |
@@ -61,7 +61,7 @@ python -m http.server 8900 --bind 127.0.0.1
 # http://127.0.0.1:8900/digital.html  usw.
 ```
 
-Danach: `node --check` auf dem extrahierten `<script>` jeder Seite, visuelle Prüfung auf 320x240, 800x300, 400x800 und 1920x1080, Sync über `?debug=1` (`src=github`), Resync über eine Testkopie mit `setInterval(syncTime,3000)`. `index.html` bleibt unberührt.
+Danach: `node --check` auf dem extrahierten `<script>` jeder Seite, visuelle Prüfung auf 320x240, 800x300, 400x800, 1920x1080 und 3840x2160, Sync über `?debug=1` (`src=github`). Alle Seiten (inkl. `index.html`) nutzen `kiosk-core.css`/`kiosk-core.js`.
 
 
 ## Kiosk-Core (Enterprise Upgrade)

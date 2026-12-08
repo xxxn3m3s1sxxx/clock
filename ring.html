@@ -13,8 +13,8 @@
     font-style: normal;
     font-display: block;
   }
-  html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #fff; overflow: hidden; }
-  body { text-align: center; line-height: 100vh; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: var(--bg); overflow: hidden; }
+  body { text-align: center; line-height: 100vh; color: var(--fg); }
     #wrap {
     display: inline-flex;
     flex-direction: column;
@@ -40,7 +40,7 @@
   .track { fill: none; stroke: var(--fg-subtle); }
   .arc { fill: none; stroke-linecap: round; transform-box: view-box; transform-origin: 50px 50px; transform: rotate(-90deg); }
   #arc-hour { stroke: var(--fg); }
-  #arc-min { stroke: #5f5f5f; }
+  #arc-min { stroke: var(--fg-muted); }
   #arc-sec { stroke: color-mix(in srgb, var(--fg-muted) 55%, var(--bg)); }
   #side { display: inline-block; vertical-align: middle; margin: 1.5vmin 2vmin; text-align: center; }
   #digital {
@@ -64,9 +64,9 @@
   }
   #labels span { display: block; margin: 0.5vmin 0; }
   .dot { display: inline-block; width: 1.6vmin; height: 1.6vmin; vertical-align: middle; margin-right: 0.7vmin; border-radius: 50%; }
-  .dot-h { background: #111; }
-  .dot-m { background: #5f5f5f; }
-  .dot-s { background: #a8a8a8; }
+  .dot-h { background: var(--fg); }
+  .dot-m { background: var(--fg-muted); }
+  .dot-s { background: var(--fg-subtle); }
   #caption {
     display: block;
     margin-top: 0.28em;
