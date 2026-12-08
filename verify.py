@@ -456,21 +456,23 @@ LOLLIPOP_JS = """() => {
   if (!ring) return null;
   const m = ring.getScreenCTM();
   const rc = {x: m.a * 50 + m.c * 19 + m.e, y: m.b * 50 + m.d * 19 + m.f};
-  const shaft = g.querySelector('line');
+  const near = circles.filter(c => Math.abs(+c.getAttribute('cy') - 19) < 0.01);
+  const filled = near.filter(c => (c.getAttribute('fill') || 'none') !== 'none');
+  const dot = filled.find(c => +c.getAttribute('r') <= 1.2);
   const mh = document.querySelector('#mHand polygon');
   const hit = document.elementsFromPoint(rc.x, rc.y).map(e => {
-    const g = e.closest && e.closest('#mHand, #hHand, #sHand');
-    return g ? g.id : null;
+    const gg = e.closest && e.closest('#mHand, #hHand, #sHand');
+    return gg ? gg.id : null;
   }).filter(Boolean);
   return {
     ringCenter: rc,
     unitPx: Math.hypot(m.a, m.b),
     ringR: +ring.getAttribute('r'),
     ringCy: +ring.getAttribute('cy'),
-    shaftY2: +shaft.getAttribute('y2'),
+    shaftY2: +g.querySelector('line').getAttribute('y2'),
     masked: circles.some(c => (c.getAttribute('fill') || '').includes('swiss-dial')),
-    innerDot: circles.filter(c => c !== ring &&
-               +c.getAttribute('r') < 1.2 && c.getAttribute('cy') === '19.0').length,
+    opaqueDisc: filled.some(c => +c.getAttribute('r') > 1.2),
+    dotR: dot ? +dot.getAttribute('r') : null,
     minuteFill: mh ? getComputedStyle(mh).fill : null,
     hitStack: hit,
     transform: g.getAttribute('transform')
@@ -479,7 +481,13 @@ LOLLIPOP_JS = """() => {
 
 
 def check_lollipop(page, base, findings):
-    """The swiss lollipop must stay an open ring: the minute hand shows through."""
+    """The swiss lollipop keeps its tip and centre dot, but no dial-coloured mask.
+
+    Contract (user requirement 2026-12-08): a minute hand passing under the ring
+    must stay visible beside the thin shaft, so nothing dial-coloured may cover
+    the interior - while the shaft still runs through the ring to its tip and the
+    ring keeps its centre dot.
+    """
     fails, detail = [], {}
     try:
         from PIL import Image  # soft dependency, only used for the pixel cut
@@ -513,47 +521,54 @@ def check_lollipop(page, base, findings):
                 if d["masked"]:
                     fails.append({"theme": theme, "case": name,
                                   "kind": "dial-mask-in-ring"})
-                if d["innerDot"]:
-                    fails.append({"theme": theme, "case": name, "kind": "inner-dot"})
-                if d["shaftY2"] < near_edge - 1.0:
-                    fails.append({"theme": theme, "case": name, "kind": "shaft-crosses-ring",
-                                  "detail": {"shaftY2": d["shaftY2"], "ringNearEdge": near_edge}})
-                # stacking: at the ring centre the minute hand must be the top clock layer
-                want = "mHand" if expect == "hand" else None
-                if want and want not in d["hitStack"]:
-                    fails.append({"theme": theme, "case": name, "kind": "minute-hand-not-on-top",
-                                  "detail": d["hitStack"]})
+                if d["opaqueDisc"]:
+                    fails.append({"theme": theme, "case": name,
+                                  "kind": "opaque-disc-in-ring"})
+                if d["shaftY2"] > d["ringCy"] - 1.5:
+                    fails.append({"theme": theme, "case": name, "kind": "tip-missing",
+                                  "detail": {"shaftY2": d["shaftY2"],
+                                             "ringCy": d["ringCy"]}})
+                if d["dotR"] is None:
+                    fails.append({"theme": theme, "case": name,
+                                  "kind": "centre-dot-missing"})
                 rec = {"shaftY2": d["shaftY2"], "ringNearEdge": near_edge,
-                       "masked": d["masked"], "innerDot": d["innerDot"],
+                       "ringCy": d["ringCy"], "masked": d["masked"],
+                       "opaqueDisc": d["opaqueDisc"], "dotR": d["dotR"],
                        "hitStack": d["hitStack"], "transform": d["transform"]}
                 if Image is not None:
                     shot = tab.screenshot(animations="disabled")
                     im = Image.open(_io.BytesIO(shot)).convert("RGB")
                     px = im.load()
                     u, cx, cy = d["unitPx"], d["ringCenter"]["x"], d["ringCenter"]["y"]
+
                     def rgb(txt):
                         txt = txt.replace("rgba(", "").replace("rgb(", "").replace(")", "")
                         return tuple(int(float(v)) for v in txt.split(",")[:3])
-                    hand = rgb(d["minuteFill"])
-                    dial = px[int(cx + 4 * u), int(cy + 5 * u)]
+
                     def dist(a, b):
                         return sum((a[i] - b[i]) ** 2 for i in range(3)) ** 0.5
-                    cut = [px[int(round(cx + t / 10 * u)), int(round(cy))]
-                           for t in range(-25, 26)]
-                    hand_px = sum(1 for c in cut if dist(c, hand) < 45)
-                    run = best = 0
-                    for c in cut:
-                        run = run + 1 if dist(c, hand) < 45 else 0
-                        best = max(best, run)
-                    rec.update({"hand_px_in_ring": hand_px, "longest_run": best})
-                    if expect == "hand" and best < 6:
+
+                    hand = rgb(d["minuteFill"])
+                    cut = [(t / 20.0, px[int(round(cx + t / 20.0 * u)), int(round(cy))])
+                           for t in range(-50, 51)]
+                    # band inside the ring, outside the shaft and the centre dot:
+                    # the ring stroke starts at r = 3.25 - 1.05/2 = 2.725
+                    band = [(t, c) for t, c in cut if 0.75 <= abs(t) <= 2.4]
+                    hits = [(t, c) for t, c in band if dist(c, hand) < 45]
+                    hand_px = len(hits)
+                    left = sum(1 for t, _ in hits if t < 0)
+                    right = sum(1 for t, _ in hits if t > 0)
+                    rec.update({"hand_px_in_band": hand_px, "hand_left": left,
+                                "hand_right": right})
+                    if expect == "hand" and hand_px < 2:
                         fails.append({"theme": theme, "case": name,
                                       "kind": "minute-hand-not-visible-through-ring",
-                                      "detail": {"longest_run": best, "hand_px": hand_px}})
-                    if expect == "dial" and hand_px > 2:
+                                      "detail": {"hand_px_in_band": hand_px,
+                                                 "hand_left": left, "hand_right": right}})
+                    if expect == "dial" and hand_px > 1:
                         fails.append({"theme": theme, "case": name,
                                       "kind": "ring-interior-not-empty",
-                                      "detail": {"hand_px": hand_px}})
+                                      "detail": {"hand_px_in_band": hand_px}})
                 detail[theme][name] = rec
             except Exception as exc:  # noqa: BLE001
                 fails.append({"theme": theme, "case": name, "kind": "load",
