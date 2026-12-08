@@ -8,25 +8,52 @@
 <style>
   html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--fg)}
   body{display:grid;place-items:center;font-family:var(--font-ui)}
-  .stage{width:min(92vw,1200px);display:flex;flex-direction:column;align-items:center;gap:min(3vh,28px);transform:translate3d(calc(var(--kiosk-ox) + var(--burnin-x)),calc(var(--kiosk-oy) + var(--burnin-y)),0) scale(var(--kiosk-scale));}
-  .main{ text-align:center; }
-  .label{font-size:clamp(12px,1.4vw,20px);letter-spacing:.28em;color:var(--fg-muted);text-transform:uppercase;margin-bottom:.4em}
-  .time{font-family:var(--font-display,monospace);font-size:clamp(48px,10vw,170px);line-height:0.95;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--fg)}
-  .date{margin-top:.8em;font-size:clamp(11px,1.2vw,18px);letter-spacing:.22em;color:var(--fg-muted);text-transform:uppercase;min-height:1.2em}
-  .zoffset{font-size:10px;letter-spacing:.06em;color:var(--fg-subtle);margin-top:2px}
-  [data-theme="eink"] .zone{box-shadow:none!important;border:1px solid var(--border)!important}
-  .zones{width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:min(2vw,24px);margin-top:min(2vh,16px)}
-  .zone{background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-sm);padding:14px 16px;border-radius:12px;min-width:0}
-  [data-theme="eink"] .zone{background:var(--surface-alt)!important;border:2px solid var(--fg)!important;box-shadow:none!important}
+  .stage{width:min(92vw,1240px);display:flex;flex-direction:column;align-items:center;gap:min(2.6vh,24px);transform:translate3d(calc(var(--kiosk-ox) + var(--burnin-x)),calc(var(--kiosk-oy) + var(--burnin-y)),0) scale(var(--kiosk-scale));}
+  .board{
+    width:100%;
+    padding: clamp(14px,2.2vw,28px);
+    border-radius: 20px;
+    background: linear-gradient(180deg, color-mix(in srgb,var(--surface) 92%, #fff) 0%, color-mix(in srgb,var(--surface-alt) 92%, #000) 100%);
+    border: 1px solid var(--border);
+    box-shadow: 0 18px 40px rgba(0,0,0,0.16);
+  }
+  .board-head{
+    display:flex; align-items:flex-end; justify-content:space-between; gap:16px;
+    padding: 0 4px 14px; margin-bottom: 14px;
+    border-bottom: 1px solid color-mix(in srgb,var(--fg-subtle) 35%, transparent);
+  }
+  .board-title{
+    font-size: clamp(10px,0.9vw,13px); letter-spacing:.34em; text-transform:uppercase; color:var(--fg-muted);
+  }
+  .board-meta{
+    font-size: clamp(9px,0.8vw,11px); letter-spacing:.18em; text-transform:uppercase; color:var(--fg-subtle); white-space:nowrap;
+  }
+  .main{ text-align:center; padding: clamp(8px,1.6vw,18px) 8px clamp(10px,1.8vw,20px); }
+  .label{font-size:clamp(12px,1.2vw,18px);letter-spacing:.30em;color:var(--fg-muted);text-transform:uppercase;margin-bottom:.45em}
+  .time{font-family:var(--font-display,monospace);font-size:clamp(48px,9.6vw,164px);line-height:0.92;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--fg)}
+  .date{margin-top:.7em;font-size:clamp(11px,1.1vw,17px);letter-spacing:.22em;color:var(--fg-muted);text-transform:uppercase;min-height:1.2em}
+  .zoffset{font-size:10px;letter-spacing:.08em;color:var(--fg-subtle);margin-top:4px;text-transform:uppercase}
+  .zones{width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:min(1.6vw,20px);margin-top:min(1.6vh,14px)}
+  .zone{background:linear-gradient(180deg,color-mix(in srgb,var(--surface-alt) 86%, #fff) 0%, var(--surface) 100%);border:1px solid var(--border);box-shadow:0 6px 16px rgba(0,0,0,0.08);padding:14px 16px 12px;border-radius:14px;min-width:0;position:relative;overflow:hidden}
+  .zone::before{content:"";position:absolute;left:14px;right:14px;top:0;height:2px;background:color-mix(in srgb,var(--accent) 55%, transparent);opacity:.7}
+  .zone .zname{font-size:11px;letter-spacing:.16em;color:var(--fg-muted);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:8px}
+  .zone .ztime{margin-top:10px;font-family:var(--font-display,monospace);font-size:clamp(22px,2.8vw,40px);font-variant-numeric:tabular-nums;color:var(--fg);line-height:1}
+  .zone .zdate{margin-top:8px;font-size:10px;color:var(--fg-muted);letter-spacing:.10em;min-height:1.2em;text-transform:uppercase}
+  [data-theme="eink"] .board{background:#fff !important;box-shadow:none !important;border:2px solid #000 !important}
+  [data-theme="eink"] .board-head{border-bottom:1px solid #000 !important}
+  [data-theme="eink"] .zone{background:#fff !important;border:1px solid #000 !important;box-shadow:none !important}
+  [data-theme="eink"] .zone::before{background:#000 !important;opacity:1 !important}
   [data-theme="eink"] .zone .ztime{color:var(--fg)!important}
   [data-theme="eink"] .zone .zname,[data-theme="eink"] .zone .zdate,[data-theme="eink"] .zone .zoffset{color:var(--fg-muted)!important}
-  [data-theme="oled"] .zone{background:var(--surface-alt)!important;border:1px solid var(--border)!important}
+  [data-theme="oled"] .board{background:linear-gradient(180deg,#12151a 0%, #050607 100%);border-color:#2a2f38}
+  [data-theme="oled"] .zone{background:#0a0c10 !important;border:1px solid #242a33 !important;box-shadow:none}
   [data-theme="oled"] .zone .ztime{color:var(--fg)!important}
-  .zone .zname{font-size:12px;letter-spacing:.14em;color:var(--fg-muted);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .zone .ztime{margin-top:8px;font-family:var(--font-display,monospace);font-size:clamp(22px,3vw,42px);font-variant-numeric:tabular-nums;color:var(--fg)}
-  .zone .zdate{margin-top:6px;font-size:11px;color:var(--fg-muted);letter-spacing:.08em}
+  [data-theme="amber"] .board{background:linear-gradient(180deg,#2a1a0d 0%, #120b05 100%);border-color:#6a4520}
+  [data-theme="amber"] .zone{background:#1a1108 !important;border-color:#5a3a1a !important}
   @media (max-height: 340px), (max-width: 480px) {
     .stage{width:100vw !important;height:100vh !important;max-height:100vh !important;gap:4px !important;padding-top:0 !important;overflow:hidden !important}
+    .board{padding:10px !important;border-radius:10px !important;box-shadow:none !important}
+    .board-head{display:none !important}
     .label{display:none !important}
     .time{font-size:clamp(22px, 9vw, 44px) !important;line-height:1 !important}
     .date{display:none !important}
@@ -37,12 +64,18 @@
 </head>
 <body>
   <div class="stage">
-    <div class="main">
-      <div class="label" id="mainLabel">Lokalzeit</div>
-      <div class="time" id="mainTime">00:00:00</div>
-      <div class="date" id="mainDate"></div>
+    <div class="board">
+      <div class="board-head">
+        <div class="board-title">World Time</div>
+        <div class="board-meta">Local / Global</div>
+      </div>
+      <div class="main">
+        <div class="label" id="mainLabel">Lokalzeit</div>
+        <div class="time" id="mainTime">00:00:00</div>
+        <div class="date" id="mainDate"></div>
+      </div>
+      <div class="zones" id="zones"></div>
     </div>
-    <div class="zones" id="zones"></div>
   </div>
 <script src="kiosk-core.js"></script>
 <script>
