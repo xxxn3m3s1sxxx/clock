@@ -8,16 +8,19 @@
 <link rel="stylesheet" href="kiosk-core.css">
 <style>
   html, body { margin:0; padding:0; width:100%; height:100%; background:var(--bg,#fff); overflow:hidden; }
-  body { text-align:center; line-height:100vh; }
+  body { text-align:center; line-height:100vh; color:var(--fg,#111); }
   #wrap { display:inline-block; vertical-align:middle; line-height:0; }
   #clock { display:inline-block; white-space:nowrap; }
   .glyph { display:inline-block; vertical-align:top; margin:0 var(--gm,2px); }
   .row { display:block; height:var(--stepY,22px); line-height:0; }
-  .cell { display:inline-block; width:var(--cellW,10px); height:var(--cellH,20px); margin:var(--gapY,1px) var(--gapX,1px); background:#d8d8d8; border-radius:40%; vertical-align:top; position:relative; }
-  .cell::after { content:''; position:absolute; left:0; top:0; right:0; bottom:0; border-radius:inherit; background:radial-gradient(circle at 35% 35%, #5a5a5a 0%, var(--fg,#1a1a1a) 78%); opacity:0; transition:opacity 150ms linear; }
+  .cell { display:inline-block; width:var(--cellW,10px); height:var(--cellH,20px); margin:var(--gapY,1px) var(--gapX,1px); background:color-mix(in srgb,var(--fg-subtle) 22%, var(--surface)); border-radius:40%; vertical-align:top; position:relative; }
+  .cell::after { content:''; position:absolute; left:0; top:0; right:0; bottom:0; border-radius:inherit; background:radial-gradient(circle at 35% 35%, color-mix(in srgb,var(--fg) 70%, var(--surface)) 0%, var(--fg,#1a1a1a) 78%); opacity:0; transition:opacity 150ms linear; }
   .cell.on::after { opacity:1; }
   .colon .cell { visibility:hidden; }
   .colon .cell.on { visibility:visible; }
+  [data-theme="eink"] .cell{background:#d8d8d8}
+  [data-theme="eink"] .cell::after{background:#000;transition:none !important}
+  [data-theme="eink"] .cell.on::after{opacity:1}
   .cap {
     display:block;
     font-family:"ClockMono","Liberation Mono","Lucida Console","Courier New",monospace;
