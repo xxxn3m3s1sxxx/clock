@@ -120,6 +120,15 @@
     vshift -= H * 0.010;
     stage.style.left = shift.toFixed(1) + 'px';
     stage.style.top = vshift.toFixed(1) + 'px';
+    var cr = clock.getBoundingClientRect();
+    var sr = stage.getBoundingClientRect();
+    var dateTop = (cr.bottom - sr.top) + Math.max(10, chh * 0.22);
+    var maxDateTop = (sr.height) - Math.max(18, fs * 0.12);
+    if (dateTop > maxDateTop) dateTop = maxDateTop;
+    dateEl.style.position = 'absolute';
+    dateEl.style.top = dateTop.toFixed(1) + 'px';
+    dateEl.style.left = '50%';
+    dateEl.style.transform = 'translate(-50%, 0)';
     if (setup) renderSetup();
     if (lastSec >= 0) placeNow(lastSec);
   }
