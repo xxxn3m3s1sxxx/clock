@@ -247,7 +247,10 @@
       caption.style.fontSize = Math.max(10, Math.round(w*0.034)) + 'px';
       var r = wrap.getBoundingClientRect();
       var ww = r.width || 1; var wh = r.height || 1;
-      var s = min((vw()*0.96)/ww, (vh()*0.96)/wh) * min(1, userScale);
+      // 0.90 statt 0.96: 2% Luft je Seite lagen bei Browser-Chrome/Zoom auf der
+      // Kante und schnitten den oberen Rand an. 5% Luft je Seite halten den
+      // Rahmen sichtbar (gleiche Korrektur wie regulator.html, PR #28).
+      var s = min((vw()*0.96)/ww, (vh()*0.90)/wh) * min(1, userScale);
       if (!isFinite(s) || s <= 0) s = 1;
       var tx = 0, ty = 0;
       if (anchor === 'left') tx = -((vw()-ww*s)/2) + vw()*0.02;
@@ -257,6 +260,14 @@
       var bx = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--burnin-x')) || 0;
       var by = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--burnin-y')) || 0;
       wrap.style.transform = 'translate(' + Math.round(tx+offX+bx) + 'px,' + Math.round(ty+offY+by) + 'px) scale(' + s.toFixed(4) + ')';
+      // Harte Untergrenze: nach dem Transform messen und bei zu wenig Luft
+      // nach unten schieben (faengt Rundung/Overlays ab).
+      var fr = wrap.getBoundingClientRect();
+      var minTop = Math.max(6, vh()*0.025);
+      if (vAnchor !== 'bottom' && fr.top < minTop) {
+        ty += (minTop - fr.top);
+        wrap.style.transform = 'translate(' + Math.round(tx+offX+bx) + 'px,' + Math.round(ty+offY+by) + 'px) scale(' + s.toFixed(4) + ')';
+      }
     } catch(e){ err = String(e && e.message ? e.message : e); }
   }
 
