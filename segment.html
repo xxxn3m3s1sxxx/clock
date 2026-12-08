@@ -310,9 +310,9 @@
     for (var i = 0; i < digitEls.length && i < 6; i++) setDigit(digitEls[i], str.charAt(i));
     // hide seconds if requested
     var secEls = [digitEls[4], digitEls[5]];
-    for (var j=0;j<secEls.length;j++){ if(secEls[j]) secEls[j].style.opacity = showSec ? '' : '0'; }
+    for (var j=0;j<secEls.length;j++){ if(secEls[j]) { secEls[j].style.opacity = showSec ? '' : '0'; secEls[j].style.display = showSec ? '' : 'none'; } }
     var seps = wrap.getElementsByClassName ? wrap.getElementsByClassName('sep') : [];
-    if (seps && seps[1]) seps[1].style.opacity = showSec ? '' : '0';
+    if (seps && seps[1]) { seps[1].style.opacity = showSec ? '' : '0'; seps[1].style.display = showSec ? '' : 'none'; }
       if (captionEl) {
         var _q = window.location.search || '';
         var _dm = /[?&]date=short/.test(_q) ? 'short' : ((coreCfg && coreCfg.date === 'short') ? 'short' : 'full');
