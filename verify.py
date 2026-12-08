@@ -22,12 +22,12 @@ Checks
                 on the pages that document them (frozen clock, animations off)
     fonts       bundled Space Grotesk / Inter load with HTTP 200 and ?font=tech
                 and ?font=grotesk change the measured text width
-    lollipop    swiss second hand keeps its shaft tip and centre dot, but the
-                ring interior must not be painted with the dial colour: hiding
-                the minute hand must visibly change the ring interior when both
-                hands align (needs Pillow, otherwise skipped)
+    lollipop    swiss second hand: the shaft never crosses the ring interior, a
+                separate short tip sits beyond the ring, the centre dot stays and
+                nothing is painted in the dial colour; proven by hiding the
+                minute hand and requiring a visible change inside the ring
+                (needs Pillow, otherwise skipped)
 """
-from __future__ import annotations
 
 import argparse
 import contextlib
@@ -464,8 +464,6 @@ LOLLIPOP_JS = """() => {
   const dot = near.find(c => +c.getAttribute('r') <= 1.2 &&
                              getComputedStyle(c).fill !== 'none');
   const face = document.getElementById('face');
-  // resolve the dial colour through an element inside #face, so var(--surface)
-  // inherits the same custom properties the dial really uses
   const probe = (v) => {
     const e = document.createElement('span');
     e.style.color = v; e.style.display = 'none';
@@ -478,14 +476,30 @@ LOLLIPOP_JS = """() => {
   const painted = [...g.querySelectorAll('circle,rect,path,polygon,ellipse')]
     .map(e => getComputedStyle(e).fill)
     .filter(f => f && f !== 'none');
+  const innerTop = ringCy - ringR + ringStroke / 2;
+  const innerBottom = ringCy + ringR - ringStroke / 2;
+  const tipEdge = ringCy - ringR - ringStroke / 2;
+  const lines = [...g.querySelectorAll('line')].map(l => {
+    const a = +l.getAttribute('y1'), b = +l.getAttribute('y2');
+    return {lo: Math.min(a, b), hi: Math.max(a, b)};
+  });
+  // a stroke crosses the interior if it starts above and ends below it
+  const crossing = lines.filter(l => l.lo < innerTop && l.hi > innerBottom).length;
+  // the tip is a separate stroke entirely beyond the ring, reaching past its rim
+  const tip = lines.some(l => l.hi <= innerTop + 0.01 && l.lo <= tipEdge + 0.25);
+  const shaft = lines.filter(l => l.hi > innerBottom + 0.5);
   return {
     ringCenter: rc,
     unitPx: Math.hypot(m.a, m.b),
     ringR: ringR,
     ringCy: ringCy,
     ringStroke: ringStroke,
-    tipEdge: ringCy - ringR - ringStroke / 2,
-    shaftY2: +g.querySelector('line').getAttribute('y2'),
+    tipEdge: tipEdge,
+    innerTop: innerTop,
+    innerBottom: innerBottom,
+    crossing: crossing,
+    tip: tip,
+    shaftEnd: shaft.length ? Math.min(...shaft.map(l => l.lo)) : null,
     dialFill: painted.filter(f => f === dial).length,
     dotR: dot ? +dot.getAttribute('r') : null,
     minuteFill: getComputedStyle(document.querySelector('#mHand polygon')).fill,
@@ -495,13 +509,13 @@ LOLLIPOP_JS = """() => {
 
 
 def check_lollipop(page, base, findings):
-    """Swiss lollipop: shaft tip and centre dot stay, the interior is not masked.
+    """Swiss lollipop: tip and centre dot stay, the shaft never crosses the ring.
 
-    Contract (owner, 2026-12-08): the ring keeps its tip and centre dot, but no
-    shape inside #sHand may be painted in the dial colour. The decisive test is
-    differential: hide #mHand and the ring interior must visibly change when the
-    minute hand sits under the ring. That avoids judging a 2 px sliver against a
-    threshold; a dial-coloured disc changes nothing (0 px), an open ring does.
+    Contract (owner, 2026-12-08): the shaft stops at the ring, the tip is a short
+    separate stroke beyond the ring, the centre dot stays, and nothing inside the
+    ring is painted in the dial colour. The decisive test is differential: hide
+    #mHand and the ring interior must visibly change when the minute hand sits
+    under the ring. A dial-coloured disc or a shaft across the interior hides it.
     """
     fails, detail = [], {}
     try:
@@ -537,19 +551,23 @@ def check_lollipop(page, base, findings):
                         fails.append({"theme": theme, "case": name,
                                       "kind": "dial-coloured-fill-in-ring",
                                       "detail": {"shapes": d["dialFill"]}})
-                    # the tip must reach past the ring's outer edge, not just its centre
-                    if d["shaftY2"] > d["tipEdge"] + 0.25:
+                    if d["crossing"]:
+                        fails.append({"theme": theme, "case": name,
+                                      "kind": "shaft-crosses-ring-interior",
+                                      "detail": {"crossing_strokes": d["crossing"],
+                                                 "shaftEnd": d["shaftEnd"]}})
+                    if not d["tip"]:
                         fails.append({"theme": theme, "case": name, "kind": "tip-missing",
-                                      "detail": {"shaftY2": d["shaftY2"],
-                                                 "tipEdge": round(d["tipEdge"], 3)}})
+                                      "detail": {"tipEdge": round(d["tipEdge"], 3)}})
                     if d["dotR"] is None:
                         fails.append({"theme": theme, "case": name,
                                       "kind": "centre-dot-missing"})
-                    rec = {"shaftY2": d["shaftY2"], "tipEdge": round(d["tipEdge"], 3),
-                           "ringCy": d["ringCy"], "shaftCrossesRing":
-                           d["shaftY2"] < d["ringCy"],
-                           "dialFill": d["dialFill"], "dotR": d["dotR"],
-                           "transform": d["transform"]}
+                    rec = {"ringCy": d["ringCy"], "ringR": d["ringR"],
+                           "tipEdge": round(d["tipEdge"], 3),
+                           "interior": [round(d["innerTop"], 3), round(d["innerBottom"], 3)],
+                           "crossing": d["crossing"], "tip": d["tip"],
+                           "shaftEnd": d["shaftEnd"], "dialFill": d["dialFill"],
+                           "dotR": d["dotR"], "transform": d["transform"]}
                     if Image is not None:
                         before = Image.open(_io.BytesIO(
                             tab.screenshot(animations="disabled"))).convert("RGB")
