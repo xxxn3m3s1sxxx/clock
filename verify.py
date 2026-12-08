@@ -488,14 +488,20 @@ def check_lollipop(page, base, findings):
         Image = None
     cases = (("over_minute_hand", "2026-12-08T12:00:00Z", "hand"),
              ("over_empty_dial", "2026-12-08T12:00:30Z", "dial"))
+    # Freeze the browser zone as well as the instant. The page draws the local
+    # time, so on a +05:30 host the frozen 12:00Z would put the minute hand at
+    # 17:30 and the ring next to an empty dial: the check would report a false
+    # failure there. Measured 2026-12-08: ?tz does not move the hands, the
+    # browser zone does, so pin the context.
+    ctx = page.context.browser.new_context(
+        timezone_id="UTC", viewport={"width": 1074, "height": 672})
     for theme in ("dark", "light", "eink"):
         detail[theme] = {}
         for name, iso, expect in cases:
-            tab = page.context.new_page()
-            tab.set_viewport_size({"width": 1074, "height": 672})
+            tab = ctx.new_page()
             tab.add_init_script(f"({FREEZE_AT_JS})('{iso}')")
             try:
-                tab.goto(f"{base}/swiss.html?src=local&theme={theme}",
+                tab.goto(f"{base}/swiss.html?src=local&tz=UTC&theme={theme}",
                          wait_until="load", timeout=20000)
                 tab.add_style_tag(content=STATIC_CSS)
                 tab.wait_for_timeout(700)
@@ -554,6 +560,7 @@ def check_lollipop(page, base, findings):
                               "detail": str(exc)[:160]})
             finally:
                 tab.close()
+    ctx.close()
     findings["lollipop"] = {"status": "failed" if fails else "passed",
                             "failures": fails[:20], "failure_count": len(fails),
                             "details": detail}
