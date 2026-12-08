@@ -33,11 +33,41 @@
     flex-wrap: wrap;
     justify-content: center;
     align-items: center;
-    transform: rotateX(6deg);
-    transform-origin: 50% 60%;
+    transform: none;
   }
   #face { display: inline-block; vertical-align: middle; width: 72vmin; height: 72vmin; max-width: 100%; }
   .track { fill: none; stroke: color-mix(in srgb, var(--fg-subtle) 35%, transparent); }
+
+  /* Bezel / aussenring mit material-tiefe */
+  .bezel-outer {
+    fill: none;
+    stroke: var(--border);
+    stroke-width: 3;
+    opacity: 0.85;
+  }
+  .bezel-inner {
+    fill: none;
+    stroke: color-mix(in srgb, var(--surface-alt) 50%, transparent);
+    stroke-width: 1;
+  }
+  .bezel-highlight {
+    fill: none;
+    stroke: linear-gradient(to bottom right, rgba(255,255,255,0.4), rgba(255,255,255,0));
+    stroke-width: 2;
+    opacity: 0.6;
+  }
+
+  /* Theme-Charakter */
+  [data-theme="eink"] .bezel-outer { stroke: var(--fg); stroke-width: 4 !important; opacity: 1 !important; }
+  [data-theme="eink"] .bezel-inner { stroke: var(--fg) !important; stroke-width: 2 !important; }
+  [data-theme="amber"] .bezel-outer { stroke: color-mix(in srgb, var(--fg) 65%, var(--accent) 35%) !important; }
+  [data-theme="oled"] .bezel-outer { stroke: var(--fg-subtle) !important; opacity: 0.7 !important; }
+
+  /* sec=0: sekundenring dimmen, nicht loch */
+  [data-sec-off] #arc-sec { opacity: 0.2 !important; }
+
+  /* date=0: caption bleibt im platz */
+  [data-date-off] #caption { color: transparent !important; visibility: hidden !important; }
   .arc { fill: none; stroke-linecap: round; transform-box: view-box; transform-origin: 50px 50px; transform: rotate(-90deg); }
   #arc-hour { stroke: var(--fg); }
   #arc-min { stroke: var(--fg-muted); }
@@ -102,6 +132,11 @@
         .arc { transition: none; }
       </style>
     </defs>
+    <!-- bezel / aussenring um die buehne -->
+    <circle class="bezel-outer" cx="50" cy="50" r="47"/>
+    <circle class="bezel-inner" cx="50" cy="50" r="45"/>
+    <circle class="bezel-highlight" cx="50" cy="50" r="47"/>
+
     <!-- hours outer, minutes middle, seconds inner -->
     <circle class="track" cx="50" cy="50" r="43" stroke-width="7" />
     <circle class="track" cx="50" cy="50" r="33" stroke-width="5.5" />
@@ -109,7 +144,7 @@
     <circle id="arc-hour" class="arc" cx="50" cy="50" r="43" stroke-width="7" />
     <circle id="arc-min"  class="arc" cx="50" cy="50" r="33" stroke-width="5.5" />
     <circle id="arc-sec"  class="arc" cx="50" cy="50" r="23" stroke-width="4" />
-  </svg><div id="side"><div id="digital">00:00:00</div><div id="labels"><span><i class="dot dot-h"></i>STUNDE</span><span><i class="dot dot-m"></i>MINUTE</span><span><i class="dot dot-s"></i>SEKUNDE</span></div></div>
+  </svg><div id="side"><div id="digital">00:00:00</div><div id="labels"><span><i class="dot dot-h"></i>STUNDE</span><span><i class="dot dot-m"></i>MINUTEN</span><span><i class="dot dot-s"></i>SEKUNDEN</span></div></div>
   </div>
   <div id="caption">&nbsp;</div>
 </div>
@@ -137,6 +172,8 @@
   var showSec=_secP?false:(_secP1?true:!((coreCfg && coreCfg.sec === 0)));
   var showDate=_dateP?false:!((coreCfg && (coreCfg.date === '0' || coreCfg.date === 0)));
   var h12=_h12P?true:!!(coreCfg && (coreCfg.h12 === 1 || coreCfg.h12 === true));
+  if (!showSec) wrap.setAttribute('data-sec-off', '1'); else wrap.removeAttribute('data-sec-off');
+  if (!showDate) wrap.setAttribute('data-date-off', '1'); else wrap.removeAttribute('data-date-off');
   var arcHour = document.getElementById('arc-hour');
   var arcMin = document.getElementById('arc-min');
   var arcSec = document.getElementById('arc-sec');
