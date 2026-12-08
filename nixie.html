@@ -8,31 +8,56 @@
 <style>
   html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--fg)}
   body{display:grid;place-items:center;font-family:var(--font-ui)}
-  .stage{display:flex;flex-direction:column;align-items:center;gap:min(2.5vh,24px);transform:translate3d(calc(var(--kiosk-ox) + var(--burnin-x)),calc(var(--kiosk-oy) + var(--burnin-y)),0) scale(var(--kiosk-scale));}
-  .row{display:flex;gap:min(1.2vw,16px);align-items:flex-end}
-  .tube{position:relative;width:min(10.5vw,120px);height:min(18vw,210px);border-radius:44% 44% 10% 10%/18% 18% 8% 8%;background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.01) 30%,rgba(0,0,0,.18) 100%),radial-gradient(ellipse at 50% 20%,rgba(255,190,120,.14),transparent 55%),var(--surface);border:1px solid rgba(255,255,255,.35);box-shadow:var(--shadow-lg), inset 0 0 0 1px rgba(255,255,255,.14), inset 0 -18px 30px rgba(0,0,0,.25);overflow:hidden}
-  .tube:before{content:"";position:absolute;inset:6% 10% 10% 10%;border-radius:40% 40% 8% 8%;background:repeating-linear-gradient(180deg,transparent 0 8px,rgba(120,120,120,.10) 8px 9px),repeating-linear-gradient(90deg,transparent 0 10px,rgba(120,120,120,.07) 10px 11px);opacity:.35;pointer-events:none}
-  .tube:after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.28),transparent 28%,transparent 65%,rgba(255,255,255,.08));mix-blend-mode:screen;pointer-events:none}
-  .digit{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--font-display,"JetBrains Mono",monospace);font-size:min(10vw,150px);line-height:1;color:rgba(255,160,80,.12);text-shadow:0 0 2px rgba(255,120,40,.10);font-variant-numeric:tabular-nums;font-feature-settings:"zero" 0}
-  .digit.on{color:var(--accent);text-shadow:0 0 6px var(--accent-soft),0 0 18px var(--accent-soft),0 0 36px rgba(255,120,40,.35);opacity:1}
-  .base{position:absolute;left:10%;right:10%;bottom:0;height:10%;background:linear-gradient(180deg,#4a3a2a,#1a1410);border-radius:2px 2px 4px 4px}
-  .sep{font-family:var(--font-display,monospace);font-size:min(5vw,72px);color:var(--accent);align-self:center;margin:0 .2vw .8vw;text-shadow:0 0 10px var(--accent-soft)}
+  .stage{--nixie:var(--nixie);--nixie-soft:var(--nixie-soft);display:flex;flex-direction:column;align-items:center;gap:min(2.5vh,24px);transform:translate3d(calc(var(--kiosk-ox) + var(--burnin-x)),calc(var(--kiosk-oy) + var(--burnin-y)),0) scale(var(--kiosk-scale));}
+  [data-theme="dark"] .stage,[data-theme="oled"] .stage,[data-theme="light"] .stage,[data-theme="blueprint"] .stage,[data-theme="eink"] .stage{--nixie:#ff9a52;--nixie-soft:rgba(255,140,60,.35)}
+  [data-theme="amber"] .stage{--nixie:#ffb45a;--nixie-soft:rgba(255,180,90,.35)}
+  [data-theme="phosphor"] .stage{--nixie:#7dff9a;--nixie-soft:rgba(125,255,154,.28)}
+  .row{display:flex;gap:min(1.2vw,16px);align-items:flex-end;padding:min(1.4vw,18px) min(1.2vw,16px) min(1vw,12px);border-radius:min(1vw,14px);background:linear-gradient(180deg,color-mix(in srgb,var(--surface) 55%, #000) 0%, color-mix(in srgb,var(--bg) 88%, #000) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.06), 0 18px 40px rgba(0,0,0,.35);}
+  .tube{position:relative;width:min(10.5vw,120px);height:min(18vw,210px);border-radius:44% 44% 12% 12%/16% 16% 8% 8%;background:
+    radial-gradient(ellipse 70% 55% at 50% 38%, color-mix(in srgb,var(--nixie) 18%, transparent), transparent 72%),
+    radial-gradient(ellipse 80% 30% at 50% 18%, rgba(255,220,180,.10), transparent 65%),
+    linear-gradient(180deg,rgba(255,255,255,.10) 0%, rgba(255,255,255,.02) 22%, rgba(0,0,0,.06) 60%, rgba(0,0,0,.28) 100%),
+    linear-gradient(90deg, rgba(0,0,0,.18), rgba(255,255,255,.03) 18%, rgba(255,255,255,.03) 82%, rgba(0,0,0,.18)),
+    var(--surface);
+    border:1px solid color-mix(in srgb,var(--border) 70%, rgba(255,200,140,.35));box-shadow:var(--shadow-lg), inset 0 0 0 1px rgba(255,255,255,.10), inset 0 -22px 30px rgba(0,0,0,.28), 0 0 24px color-mix(in srgb,var(--nixie) 10%, transparent);overflow:hidden}
+  .tube:before{content:"";position:absolute;inset:8% 12% 16% 12%;border-radius:40% 40% 8% 8%;background:
+    repeating-linear-gradient(180deg,transparent 0 7px,rgba(160,160,160,.10) 7px 8px),
+    repeating-linear-gradient(90deg,transparent 0 9px,rgba(160,160,160,.07) 9px 10px);
+    opacity:.42;pointer-events:none;box-shadow:inset 0 0 18px rgba(0,0,0,.25)}
+  .tube:after{content:"";position:absolute;inset:0;background:
+    linear-gradient(115deg,rgba(255,255,255,.30) 0%, rgba(255,255,255,.06) 18%, transparent 34%, transparent 72%, rgba(255,255,255,.10) 100%);
+    pointer-events:none}
+  .glass-top{position:absolute;left:18%;right:18%;top:2%;height:10%;border-radius:50%;background:radial-gradient(ellipse at 50% 30%, rgba(255,255,255,.35), rgba(255,255,255,0) 70%);pointer-events:none}
+  .ghost,.digit{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--font-display,"JetBrains Mono",monospace);font-size:min(10vw,150px);line-height:1;font-variant-numeric:tabular-nums;font-feature-settings:"zero" 0}
+  .ghost{color:color-mix(in srgb,var(--nixie) 18%, rgba(255,150,90,.12));text-shadow:0 0 1px rgba(255,120,40,.08);opacity:.35;transform:translateY(1%);filter:blur(.2px);}
+  .digit{color:rgba(255,160,80,.10);text-shadow:0 0 2px rgba(255,120,40,.10)}
+  .digit.on{color:var(--nixie);text-shadow:0 0 2px #fff6e8,0 0 8px var(--nixie),0 0 18px var(--nixie-soft),0 0 36px color-mix(in srgb,var(--nixie) 45%, transparent),0 0 60px color-mix(in srgb,var(--nixie) 20%, transparent);opacity:1}
+  .base{position:absolute;left:8%;right:8%;bottom:0;height:13%;background:
+    linear-gradient(180deg,#6a5642 0%, #3a2d22 18%, #1a1410 55%, #0c0a08 100%);
+    border-radius:2px 2px 5px 5px;box-shadow:inset 0 1px 0 rgba(255,220,180,.25), inset 0 -2px 4px rgba(0,0,0,.5)}
+  .base:before,.base:after{content:"";position:absolute;bottom:10%;width:10%;height:55%;background:linear-gradient(180deg,#8a7a6a,#3a332c);border-radius:1px}
+  .base:before{left:18%}.base:after{right:18%}
+  .pin-row{position:absolute;left:18%;right:18%;bottom:2%;height:4%;display:flex;justify-content:space-between;pointer-events:none}
+  .pin-row i{width:8%;height:100%;background:#8a8278;border-radius:1px;display:block}
+  .sep{font-family:var(--font-display,monospace);font-size:min(5vw,72px);color:var(--nixie);align-self:center;margin:0 .2vw .8vw;text-shadow:0 0 8px var(--nixie),0 0 20px var(--nixie-soft);opacity:.9}
   .cap{font-family:var(--font-display,monospace);font-size:clamp(10px,1.2vw,18px);letter-spacing:.28em;color:var(--fg-muted);text-transform:uppercase;margin-top:.4vh;min-height:1.2em}
   .hidden{display:none!important}
   [data-theme="eink"] .digit.on{text-shadow:none}
+  [data-theme="eink"] .tube{box-shadow:none;background:var(--surface)}
+  [data-theme="eink"] .ghost{opacity:.15}
 </style>
 </head>
 <body>
   <div class="stage">
     <div class="row" id="row">
-      <div class="tube"><div class="digit on" id="h1">0</div><div class="base"></div></div>
-      <div class="tube"><div class="digit on" id="h2">0</div><div class="base"></div></div>
+      <div class="tube"><div class="ghost">8</div><div class="digit on" id="h1">0</div><div class="glass-top"></div><div class="base"></div><div class="pin-row"><i></i><i></i><i></i><i></i></div></div>
+      <div class="tube"><div class="ghost">8</div><div class="digit on" id="h2">0</div><div class="glass-top"></div><div class="base"></div><div class="pin-row"><i></i><i></i><i></i><i></i></div></div>
       <div class="sep" id="sep1">:</div>
-      <div class="tube"><div class="digit on" id="m1">0</div><div class="base"></div></div>
-      <div class="tube"><div class="digit on" id="m2">0</div><div class="base"></div></div>
+      <div class="tube"><div class="ghost">8</div><div class="digit on" id="m1">0</div><div class="glass-top"></div><div class="base"></div><div class="pin-row"><i></i><i></i><i></i><i></i></div></div>
+      <div class="tube"><div class="ghost">8</div><div class="digit on" id="m2">0</div><div class="glass-top"></div><div class="base"></div><div class="pin-row"><i></i><i></i><i></i><i></i></div></div>
       <div class="sep" id="sep2">:</div>
-      <div class="tube sec"><div class="digit on" id="s1">0</div><div class="base"></div></div>
-      <div class="tube sec"><div class="digit on" id="s2">0</div><div class="base"></div></div>
+      <div class="tube sec"><div class="ghost">8</div><div class="digit on" id="s1">0</div><div class="glass-top"></div><div class="base"></div><div class="pin-row"><i></i><i></i><i></i><i></i></div></div>
+      <div class="tube sec"><div class="ghost">8</div><div class="digit on" id="s2">0</div><div class="glass-top"></div><div class="base"></div><div class="pin-row"><i></i><i></i><i></i><i></i></div></div>
     </div>
     <div class="cap" id="cap"></div>
   </div>
