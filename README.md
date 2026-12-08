@@ -98,7 +98,7 @@ Geprüft wird:
 - `invariants` — `matrix`/`splitflap` bleiben einzeilig; `eink` ohne `box-shadow`, `filter`, Blur und laufende Animation
 - `params` — `?scale`, `?ox`, `?oy`, `?anchor` und `?vanchor` verändern das Bild sichtbar (eingefrorene Uhr, Animationen aus) und `scale=0.7` skaliert messbar auf ~70 %
 - `fonts` – die gebündelten Webfonts (Space Grotesk, Inter) laden mit HTTP 200 und `?font=tech` / `?font=grotesk` ändern das gerenderte Bild
-- `lollipop` – der Swiss-Sekundenzeiger behält Wellenspitze und Innenpunkt, aber nichts im Ring darf zifferblattfarben gefüllt sein; entscheidend ist ein Differenzbild: Minutenzeiger ausblenden muss das Ringinnere sichtbar verändern, wenn beide Zeiger übereinanderstehen (ohne Pillow übersprungen)
+- `lollipop` – Swiss-Sekundenzeiger: die Welle endet am Ring und überquert das Ringinnere nicht, die Spitze ist ein eigener kurzer Strich jenseits des Rings, in der Mitte bleibt der Punkt, und nichts im Ring ist zifferblattfarben gefüllt; entscheidend ist ein Differenzbild: Minutenzeiger ausblenden muss das Ringinnere sichtbar verändern (ohne Pillow übersprungen)
 
 Exit-Code 0 nur wenn alle gewählten Checks grün sind. Nicht abgedeckt: Geschmacksurteile, echte Geräte/Screenshots und `?cycle`-Rotationen über mehrere Minuten.
 
