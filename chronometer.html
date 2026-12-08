@@ -31,7 +31,7 @@
     width: 78vmin;
     height: 78vmin;
     max-width: 100%;
-    transform: rotateX(7deg);
+    transform: none;
     transform-origin: 50% 55%;
   }
   #caption {
@@ -60,6 +60,14 @@
     background: var(--surface); border: 1px solid var(--border);
     font: 12px/1.35 monospace; color: var(--fg); padding: 4px; text-align: left; white-space: pre;
   }
+
+  /* Theme-Praezision: oled = echtes Schwarz, keine Glanz-Schleier */
+  [data-theme="oled"] #gloss-overlay { opacity: 0.12 !important; }
+  [data-theme="eink"] #gloss-overlay { opacity: 0 !important; }
+
+  /* date=0 / sec=0: konsequentes Ausblenden ohne Layout-Loch */
+  [data-date-off] #date-window,
+  [data-sec-off] #sweep { display: none !important; }
 </style>
 </head>
 <body>
@@ -124,7 +132,7 @@
     <text x="50" y="35.2" text-anchor="middle" font-family="'ClockMono','Liberation Mono','Lucida Console','Courier New',monospace" font-size="1.8" font-weight="700" fill="var(--fg-muted)" letter-spacing="0.8">AUTOMATIC</text>
 
     <!-- gloss overlay (static) -->
-    <ellipse cx="43" cy="36" rx="28" ry="20" fill="url(#gloss)" opacity="0.55"/>
+    <ellipse id="gloss-overlay" cx="43" cy="36" rx="28" ry="20" fill="url(#gloss)" opacity="0.55"/>
     <!-- hands -->
     <g id="hands">
       <line id="hour" class="hand" x1="50" y1="54" x2="50" y2="28.5" stroke="var(--fg)" stroke-width="2.6" stroke-linecap="round"/>
@@ -152,6 +160,8 @@
   var sweepHand = document.getElementById('sweep');
   var dateText = document.getElementById('date-text');
   var moonShadow = document.getElementById('moon-shadow');
+  var dateWindow = document.getElementById('date-window');
+  var moonPhase = document.getElementById('moonphase');
   var ticksG = document.getElementById('ticks');
   var numsG = document.getElementById('nums');
   var qs = window.location.search || '';
@@ -190,6 +200,8 @@
   var showSec=_secP?false:(_secP1?true:!((coreCfg && coreCfg.sec === 0)));
   var showDate=_dateP?false:!((coreCfg && (coreCfg.date === '0' || coreCfg.date === 0)));
   var h12=_h12P?true:!!(coreCfg && (coreCfg.h12 === 1 || coreCfg.h12 === true));
+  if (!showSec) wrap.setAttribute('data-sec-off', '1'); else wrap.removeAttribute('data-sec-off');
+  if (!showDate) wrap.setAttribute('data-date-off', '1'); else wrap.removeAttribute('data-date-off');
 
   var offsetMs = 0;
   var rttMs = -1;
@@ -316,7 +328,7 @@
     hourHand.style.transform = 'rotate(' + (h * 30).toFixed(3) + 'deg)';
     minuteHand.style.transform = 'rotate(' + (m * 6).toFixed(3) + 'deg)';
     // 1 effect: smooth sweep second hand (transform only)
-    sweepHand.style.opacity = showSec ? '1' : '0';
+    sweepHand.style.display = showSec ? '' : 'none';
     sweepHand.style.transform = 'rotate(' + (s * 6).toFixed(3) + 'deg)';
     dateText.textContent = String(now.getDate());
     updateMoon(now);
