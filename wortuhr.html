@@ -36,13 +36,13 @@
 
     .wortuhr-case {
       position: relative;
-      width: min(76vmin, 680px);
+      width: min(76vmin, 700px);
       aspect-ratio: 1 / 1;
-      padding: clamp(22px, 4.2vmin, 48px);
-      border-radius: clamp(18px, 3vmin, 34px);
-      background: var(--surface);
-      border: 1px solid var(--border);
-      box-shadow: var(--shadow-lg);
+      padding: clamp(24px, 4.6vmin, 54px);
+      border-radius: clamp(14px, 2.2vmin, 24px);
+      background: linear-gradient(180deg,color-mix(in srgb,var(--surface) 96%, #fff 4%) 0%, color-mix(in srgb,var(--surface-alt) 80%, var(--bg)) 100%);
+      border: 1px solid color-mix(in srgb,var(--fg-subtle) 45%, transparent);
+      box-shadow: 0 1.6vmin 3.6vmin rgba(0,0,0,0.16), inset 0 1px 0 rgba(255,255,255,0.35), inset 0 -1.4vmin 2.4vmin rgba(0,0,0,0.07);
       display: grid;
       place-items: center;
       overflow: hidden;
@@ -51,9 +51,11 @@
     .wortuhr-case::before {
       content: "";
       position: absolute;
-      inset: 0;
+      inset: clamp(8px, 1.2vmin, 14px);
+      border: 1px solid color-mix(in srgb,var(--fg-muted) 20%, transparent);
+      border-radius: clamp(10px, 1.6vmin, 18px);
       pointer-events: none;
-      background: var(--glass-highlight);
+      background: transparent;
       z-index: 2;
     }
     .wortuhr-case::after {
@@ -71,11 +73,12 @@
 
     .corner-dot {
       position: absolute;
-      width: clamp(8px, 1.45vmin, 14px);
-      height: clamp(8px, 1.45vmin, 14px);
+      width: clamp(7px, 1.2vmin, 12px);
+      height: clamp(7px, 1.2vmin, 12px);
       border-radius: 50%;
-      background: var(--fg-subtle);
-      opacity: 0.35;
+      background: color-mix(in srgb,var(--fg-subtle) 70%, var(--surface));
+      opacity: 0.45;
+      box-shadow: inset 0 1px 1px rgba(255,255,255,0.25);
       transform: translate3d(0, 0, 0);
       transition:
         background-color var(--anim-duration) ease,
@@ -93,8 +96,8 @@
     .corner-dot.is-active {
       background: var(--accent);
       opacity: 1;
-      transform: translate3d(0, 0, 0) scale(1.15);
-      box-shadow: 0 0 12px var(--accent-soft);
+      transform: translate3d(0, 0, 0) scale(1.1);
+      box-shadow: 0 0 10px var(--accent-soft);
     }
 
     [data-theme="eink"] .corner-dot.is-active {
@@ -116,7 +119,7 @@
 
     .wortuhr-cell {
       font-family: var(--font-display);
-      font-size: clamp(11px, 3.6vmin, 34px);
+      font-size: clamp(11px, 3.5vmin, 32px);
       font-weight: 500;
       line-height: 1;
       letter-spacing: 0.04em;
@@ -170,6 +173,12 @@
     }
 
     .is-hidden { display: none !important; }
+
+    [data-theme="eink"] .wortuhr-case { box-shadow:none; background:var(--surface); border:1px solid var(--fg); }
+    [data-theme="eink"] .wortuhr-case::after { display:none; }
+    [data-theme="eink"] .corner-dot { box-shadow:none; background:var(--fg-subtle); opacity:0.35; }
+    [data-theme="eink"] .corner-dot.is-active { background:var(--fg); }
+    [data-theme="eink"] .wortuhr-cell.is-active { text-shadow:none; }
   </style>
 </head>
 <body>
