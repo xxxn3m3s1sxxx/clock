@@ -9,36 +9,105 @@
   html, body { margin:0; padding:0; width:100%; height:100%; background:var(--bg); overflow:hidden; }
   body { text-align:center; line-height:100vh; color:var(--fg); background:var(--bg); }
   #wrap { display:inline-block; vertical-align:middle; line-height:0; position:relative; -webkit-user-select:none; user-select:none; }
-  #face { display:block; width:min(78vmin,720px); height:min(78vmin,720px); max-width:100%; }
-  #caption { display:block; margin-top:2.2vmin; font-family:var(--font-ui,"Helvetica Neue",Arial,sans-serif); font-size:clamp(12px,1.8vmin,24px); line-height:1.2; min-height:1.2em; letter-spacing:0.22em; font-weight:500; color:var(--fg-muted); text-transform:uppercase; text-align:center; opacity:1; }
+  #face { display:block; width:min(80vmin,760px); height:min(80vmin,760px); max-width:100%; }
+  #caption {
+    display:block; margin-top:2.4vmin;
+    font-family:var(--font-ui,"Helvetica Neue",Arial,sans-serif);
+    font-size:clamp(12px,1.8vmin,24px); line-height:1.2; min-height:1.2em;
+    letter-spacing:0.22em; font-weight:500; color:var(--fg-muted);
+    text-transform:uppercase; text-align:center; opacity:1;
+  }
   #setup { display:none; position:fixed; left:0; bottom:0; right:0; z-index:20; background:var(--surface); border-top:1px solid var(--border); font:14px/1.5 monospace; color:var(--fg); padding:8px; text-align:left; white-space:pre-wrap; word-break:break-all; }
   #dbg { display:none; position:fixed; left:0; top:0; z-index:30; background:var(--surface); border:1px solid var(--border); font:12px/1.35 monospace; color:var(--fg); padding:4px; text-align:left; white-space:pre; }
+
+  /* Theme character (static, no animation) */
+  :root {
+    --swiss-dial: var(--surface);
+    --swiss-dial-edge: color-mix(in srgb, var(--bg) 82%, var(--fg));
+    --swiss-bezel: color-mix(in srgb, var(--fg) 88%, var(--bg));
+    --swiss-bezel-inner: color-mix(in srgb, var(--bg) 88%, var(--fg));
+    --swiss-mark: var(--fg);
+    --swiss-hand: var(--fg);
+    --swiss-sec: var(--accent);
+    --swiss-date-bg: color-mix(in srgb, var(--surface) 96%, var(--bg));
+  }
+  html[data-theme="oled"] {
+    --swiss-dial: #050505;
+    --swiss-dial-edge: #0a0a0a;
+    --swiss-bezel: #f2f2f2;
+    --swiss-bezel-inner: #2a2a2a;
+    --swiss-date-bg: #0b0b0b;
+  }
+  html[data-theme="amber"] {
+    --swiss-dial: #1a1206;
+    --swiss-dial-edge: #120c04;
+    --swiss-bezel: #ffbf66;
+    --swiss-bezel-inner: #6b4a18;
+    --swiss-mark: #ffcf8a;
+    --swiss-hand: #ffd89a;
+    --swiss-sec: #ff9a3c;
+    --swiss-date-bg: #1d1407;
+  }
+  html[data-theme="eink"] {
+    --swiss-dial: #ffffff;
+    --swiss-dial-edge: #ffffff;
+    --swiss-bezel: #000000;
+    --swiss-bezel-inner: #000000;
+    --swiss-mark: #000000;
+    --swiss-hand: #000000;
+    --swiss-sec: #000000;
+    --swiss-date-bg: #ffffff;
+  }
 </style>
 </head>
 <body>
 <div id="wrap">
   <svg id="face" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-label="Swiss Uhr" role="img">
     <defs>
-      <radialGradient id="dialG" cx="35%" cy="30%" r="75%">
-        <stop offset="0%" stop-color="var(--surface)"/>
-        <stop offset="100%" stop-color="color-mix(in srgb, var(--bg) 88%, var(--fg))"/>
+      <radialGradient id="dialG" cx="35%" cy="30%" r="78%">
+        <stop offset="0%" stop-color="var(--swiss-dial)"/>
+        <stop offset="100%" stop-color="var(--swiss-dial-edge)"/>
       </radialGradient>
+      <filter id="softShadow" x="-5%" y="-5%" width="110%" height="115%" color-interpolation-filters="sRGB">
+        <feDropShadow dx="0" dy="0.6" stdDeviation="0.6" flood-color="#000" flood-opacity="0.18"/>
+      </filter>
     </defs>
-    <circle cx="50" cy="50" r="47.5" fill="url(#dialG)" stroke="var(--fg)" stroke-width="0.8"/>
+
+    <!-- Case / bezel (Swiss station clock: bold ring) -->
+    <circle cx="50" cy="50" r="48.6" fill="none" stroke="var(--swiss-bezel)" stroke-width="2.2"/>
+    <circle cx="50" cy="50" r="47.2" fill="none" stroke="var(--swiss-bezel-inner)" stroke-width="0.5" opacity="0.9"/>
+    <circle cx="50" cy="50" r="46.2" fill="url(#dialG)" stroke="var(--swiss-mark)" stroke-width="0.35" opacity="1"/>
+
+    <!-- Minute track / marks -->
     <g id="marks"></g>
-    <g id="hands">
-      <rect id="hHand" x="47.8" y="28" width="4.4" height="26" rx="0.6" fill="var(--fg)" transform="rotate(0 50 50)"/>
-      <rect id="mHand" x="48.4" y="16" width="3.2" height="38" rx="0.5" fill="var(--fg)" transform="rotate(0 50 50)"/>
-      <g id="sHand" transform="rotate(0 50 50)">
-        <line x1="50" y1="56" x2="50" y2="14" stroke="var(--accent)" stroke-width="1.1" stroke-linecap="square"/>
-        <circle cx="50" cy="50" r="2.1" fill="var(--accent)"/>
-        <circle cx="50" cy="18.5" r="1.6" fill="var(--accent)"/>
-      </g>
-      <circle cx="50" cy="50" r="1.2" fill="var(--surface)" stroke="var(--accent)" stroke-width="0.5"/>
+
+    <!-- Date window (integrated, quiet) -->
+    <g id="dateWin" opacity="1">
+      <rect x="65.6" y="46.1" width="12.6" height="7.8" rx="0.5" fill="var(--swiss-date-bg)" stroke="var(--fg-muted)" stroke-width="0.45"/>
+      <line x1="65.6" y1="47.0" x2="78.2" y2="47.0" stroke="color-mix(in srgb, var(--fg) 12%, transparent)" stroke-width="0.25"/>
+      <text id="dateNum" x="71.9" y="51.6" text-anchor="middle" font-size="4.7" font-family="Helvetica Neue,Arial,sans-serif" font-weight="700" fill="var(--fg)">1</text>
     </g>
-    <g id="dateWin">
-      <rect x="67" y="46.8" width="11.5" height="6.4" rx="0.4" fill="var(--surface)" stroke="var(--fg-muted)" stroke-width="0.35"/>
-      <text id="dateNum" x="72.75" y="51.2" text-anchor="middle" font-size="4.2" font-family="Helvetica Neue,Arial,sans-serif" font-weight="600" fill="var(--fg)">1</text>
+
+    <!-- Hands (Swiss Federal Railway style) -->
+    <g id="hands" filter="url(#softShadow)">
+      <!-- Hour: bold tapered baton -->
+      <g id="hHand" transform="rotate(0 50 50)">
+        <polygon points="47.4,50.5 48.6,28.2 50,26.0 51.4,28.2 52.6,50.5 51.2,53.2 48.8,53.2" fill="var(--swiss-hand)"/>
+      </g>
+      <!-- Minute: long tapered baton -->
+      <g id="mHand" transform="rotate(0 50 50)">
+        <polygon points="48.0,50.8 49.0,16.2 50,13.8 51.0,16.2 52.0,50.8 51.0,53.8 49.0,53.8" fill="var(--swiss-hand)"/>
+      </g>
+      <!-- Second: red lollipop with counterweight (iconic) -->
+      <g id="sHand" transform="rotate(0 50 50)">
+        <line x1="50" y1="58.5" x2="50" y2="22.2" stroke="var(--swiss-sec)" stroke-width="1.05" stroke-linecap="butt"/>
+        <line x1="50" y1="58.5" x2="50" y2="63.5" stroke="var(--swiss-sec)" stroke-width="1.25" stroke-linecap="butt"/>
+        <circle cx="50" cy="19.0" r="3.25" fill="none" stroke="var(--swiss-sec)" stroke-width="1.05"/>
+        <circle cx="50" cy="19.0" r="0.35" fill="var(--swiss-sec)"/>
+        <circle cx="50" cy="50" r="2.0" fill="var(--swiss-sec)"/>
+      </g>
+      <!-- center cap -->
+      <circle cx="50" cy="50" r="0.9" fill="var(--swiss-dial)" stroke="none"/>
     </g>
   </svg>
   <div id="caption"></div>
@@ -88,26 +157,25 @@
   function vh(){ return window.innerHeight || document.documentElement.clientHeight || 240; }
   function min(a,b){ return a<b?a:b; }
 
+  function mkRect(x,y,w,h,fill){
+    var r = document.createElementNS('http://www.w3.org/2000/svg','rect');
+    r.setAttribute('x',x.toFixed(3)); r.setAttribute('y',y.toFixed(3));
+    r.setAttribute('width',w.toFixed(3)); r.setAttribute('height',h.toFixed(3));
+    r.setAttribute('fill',fill);
+    return r;
+  }
+
   function buildMarks(){
     var frag = document.createDocumentFragment();
     for (var i=0;i<60;i++){
       var isHour = (i%5===0);
-      var rOuter = 45.8;
-      var len = isHour ? 5.2 : 2.2;
-      var w = isHour ? 1.2 : 0.45;
-      var rInner = rOuter - len;
-      var a = (i*6) * Math.PI/180;
-      var x1 = 50 + Math.sin(a)*rInner;
-      var y1 = 50 - Math.cos(a)*rInner;
-      var x2 = 50 + Math.sin(a)*rOuter;
-      var y2 = 50 - Math.cos(a)*rOuter;
-      var line = document.createElementNS('http://www.w3.org/2000/svg','line');
-      line.setAttribute('x1', x1.toFixed(3)); line.setAttribute('y1', y1.toFixed(3));
-      line.setAttribute('x2', x2.toFixed(3)); line.setAttribute('y2', y2.toFixed(3));
-      line.setAttribute('stroke','var(--fg)');
-      line.setAttribute('stroke-width', String(w));
-      line.setAttribute('stroke-linecap','butt');
-      frag.appendChild(line);
+      var outer = 45.2;
+      var inner = isHour ? 36.2 : 42.6;
+      var w = isHour ? 2.35 : 0.72;
+      var g = document.createElementNS('http://www.w3.org/2000/svg','g');
+      g.setAttribute('transform','rotate(' + (i*6) + ' 50 50)');
+      g.appendChild(mkRect(50 - w/2, 50 - outer, w, outer-inner, 'var(--swiss-mark)'));
+      frag.appendChild(g);
     }
     marks.appendChild(frag);
   }
@@ -171,11 +239,11 @@
     try {
       wrap.style.transform = 'none';
       wrap.style.width = 'auto';
-      var aw = min(vw()*0.82, 980);
+      var aw = min(vw()*0.84, 980);
       var w = min(aw, min(vh()*0.82, 980));
       var face = document.getElementById('face');
       face.style.width = w + 'px'; face.style.height = w + 'px';
-      caption.style.fontSize = Math.max(10, Math.round(w*0.035)) + 'px';
+      caption.style.fontSize = Math.max(10, Math.round(w*0.034)) + 'px';
       var r = wrap.getBoundingClientRect();
       var ww = r.width || 1; var wh = r.height || 1;
       var s = min((vw()*0.96)/ww, (vh()*0.96)/wh) * min(1, userScale);
@@ -185,7 +253,9 @@
       if (anchor === 'right') tx = ((vw()-ww*s)/2) - vw()*0.02;
       if (vAnchor === 'top') ty = -((vh()-wh*s)/2) + vh()*0.02;
       if (vAnchor === 'bottom') ty = ((vh()-wh*s)/2) - vh()*0.02;
-      wrap.style.transform = 'translate(' + Math.round(tx+offX) + 'px,' + Math.round(ty+offY) + 'px) scale(' + s.toFixed(4) + ')';
+      var bx = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--burnin-x')) || 0;
+      var by = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--burnin-y')) || 0;
+      wrap.style.transform = 'translate(' + Math.round(tx+offX+bx) + 'px,' + Math.round(ty+offY+by) + 'px) scale(' + s.toFixed(4) + ')';
     } catch(e){ err = String(e && e.message ? e.message : e); }
   }
 
@@ -215,7 +285,7 @@
     m.push('--- Swiss Uhr / Setup ---');
     m.push('URL: ' + u);
     m.push('');
-    m.push('Optionen: ?theme=light|dark&oled&amber&phosphor&blueprint&eink  &font=...  &sec=0|1  &date=0|1|short|iso  &h12=1  &burnin=1  &scale=0.1..5  &anchor=left|center|right  &vanchor=top|middle|bottom  &ox=px  &oy=px  &src=local  &debug=1  &setup=1');
+    m.push('Optionen: ?theme=light|dark|oled|amber|phosphor|blueprint|eink  &font=...  &sec=0|1  &date=0|1|short|iso  &h12=1  &burnin=1  &scale=0.1..5  &anchor=left|center|right  &vanchor=top|middle|bottom  &ox=px  &oy=px  &src=local  &debug=1  &setup=1');
     m.push('');
     m.push('Status: src=' + (useCore() ? (core.getState?core.getState().srcStatus:'core') : timeSrc) + ' sec=' + showSec + ' date=' + dateMode + ' h12=' + h12);
     setupBox.textContent = m.join('\n');
@@ -225,7 +295,7 @@
   function boot(){
     buildMarks();
     tick(); fit();
-    if (useCore()) { window.addEventListener('kiosk:tick', function(){ tick(); }); }
+    if (useCore()) { window.addEventListener('kiosk:tick', function(){ tick(); fit(); }); }
     else { syncTime(); setInterval(tick, 250); setInterval(syncTime, 300000); }
     setInterval(fit, 4000);
     window.addEventListener('resize', fit);
