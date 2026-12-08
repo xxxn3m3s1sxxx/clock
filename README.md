@@ -97,7 +97,8 @@ Geprüft wird:
 - `sweep` — alle Uhren x Themes x Viewports: keine Seiten-/Konsolenfehler, kein Scrollbalken, kein abgeschnittenes Uhr-Element
 - `invariants` — `matrix`/`splitflap` bleiben einzeilig; `eink` ohne `box-shadow`, `filter`, Blur und laufende Animation
 - `params` — `?scale`, `?ox`, `?oy`, `?anchor` und `?vanchor` verändern das Bild sichtbar (eingefrorene Uhr, Animationen aus) und `scale=0.7` skaliert messbar auf ~70 %
-- `fonts` — die gebündelten Webfonts (Space Grotesk, Inter) laden mit HTTP 200 und `?font=tech` / `?font=grotesk` ändern das gerenderte Bild
+- `fonts` – die gebündelten Webfonts (Space Grotesk, Inter) laden mit HTTP 200 und `?font=tech` / `?font=grotesk` ändern das gerenderte Bild
+- `lollipop` – der Ring des Swiss-Sekundenzeigers bleibt offen: keine zifferblattfarbene Maske, kein Innenpunkt, die Welle endet am Ring, und bei 12:00:00 (Minutenzeiger unter dem Ring) ist der Minutenzeiger durch den Ring hindurch sichtbar
 
 Exit-Code 0 nur wenn alle gewählten Checks grün sind. Nicht abgedeckt: Geschmacksurteile, echte Geräte/Screenshots und `?cycle`-Rotationen über mehrere Minuten.
 
