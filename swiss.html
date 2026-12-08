@@ -233,8 +233,8 @@
   var userScale = readParamNumber('scale', 1, 0.1, 5);
   var anchor = readParamStr('anchor', 'center');
   var vAnchor = readParamStr('vanchor', 'middle');
-  var offX = readParamNumber('ox', 0, -100000, 100000);
-  var offY = readParamNumber('oy', 0, -100000, 100000);
+  var offX = readParamNumber('ox', 0, -100, 100);
+  var offY = readParamNumber('oy', 0, -100, 100);
 
   function fit(){
     try {
@@ -259,14 +259,16 @@
       if (vAnchor === 'bottom') ty = ((vh()-wh*s)/2) - vh()*0.02;
       var bx = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--burnin-x')) || 0;
       var by = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--burnin-y')) || 0;
-      wrap.style.transform = 'translate(' + Math.round(tx+offX+bx) + 'px,' + Math.round(ty+offY+by) + 'px) scale(' + s.toFixed(4) + ')';
+      // ox/oy sind Prozent der Fensterbreite/-hoehe (README-Vertrag).
+      var offPx = (vw()*offX)/100, offPy = (vh()*offY)/100;
+      wrap.style.transform = 'translate(' + Math.round(tx+offPx+bx) + 'px,' + Math.round(ty+offPy+by) + 'px) scale(' + s.toFixed(4) + ')';
       // Harte Untergrenze: nach dem Transform messen und bei zu wenig Luft
       // nach unten schieben (faengt Rundung/Overlays ab).
       var fr = wrap.getBoundingClientRect();
       var minTop = Math.max(6, vh()*0.025);
       if (vAnchor !== 'bottom' && fr.top < minTop) {
         ty += (minTop - fr.top);
-        wrap.style.transform = 'translate(' + Math.round(tx+offX+bx) + 'px,' + Math.round(ty+offY+by) + 'px) scale(' + s.toFixed(4) + ')';
+        wrap.style.transform = 'translate(' + Math.round(tx+offPx+bx) + 'px,' + Math.round(ty+offPy+by) + 'px) scale(' + s.toFixed(4) + ')';
       }
     } catch(e){ err = String(e && e.message ? e.message : e); }
   }
@@ -297,7 +299,7 @@
     m.push('--- Swiss Uhr / Setup ---');
     m.push('URL: ' + u);
     m.push('');
-    m.push('Optionen: ?theme=light|dark|oled|amber|phosphor|blueprint|eink  &font=...  &sec=0|1  &date=0|1|short|iso  &h12=1  &burnin=1  &scale=0.1..5  &anchor=left|center|right  &vanchor=top|middle|bottom  &ox=px  &oy=px  &src=local  &debug=1  &setup=1');
+    m.push('Optionen: ?theme=light|dark|oled|amber|phosphor|blueprint|eink  &font=...  &sec=0|1  &date=0|1|short|iso  &h12=1  &burnin=1  &scale=0.1..5  &anchor=left|center|right  &vanchor=top|middle|bottom  &ox=%  &oy=%  &src=local  &debug=1  &setup=1');
     m.push('');
     m.push('Status: src=' + (useCore() ? (core.getState?core.getState().srcStatus:'core') : timeSrc) + ' sec=' + showSec + ' date=' + dateMode + ' h12=' + h12);
     setupBox.textContent = m.join('\n');

@@ -46,7 +46,7 @@
     display:block;
     font-family:var(--font-display,"ClockMono","Liberation Mono","Lucida Console","Courier New",monospace);
     font-weight:700;
-    font-size:min(18vw, 22vmin);
+    font-size:calc(min(18vw, 22vmin) * var(--kiosk-scale, 1));
     line-height:0.95;
     letter-spacing:-0.035em;
     margin-right:-0.035em;

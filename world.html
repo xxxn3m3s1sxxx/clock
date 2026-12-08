@@ -8,7 +8,10 @@
 <style>
   html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--fg)}
   body{display:grid;place-items:center;font-family:var(--font-ui)}
-  .stage{width:min(calc(92vw / var(--kiosk-scale, 1)),1240px);max-width:calc(100vw / var(--kiosk-scale, 1));display:flex;flex-direction:column;align-items:center;gap:min(2.6vh,24px);transform:translate3d(calc(var(--kiosk-ox) + var(--burnin-x)),calc(var(--kiosk-oy) + var(--burnin-y)),0) scale(var(--kiosk-scale));transform-origin:center center;}
+  /* max(1, scale): scale<1 verkleinert sichtbar, scale>1 bleibt eingepasst
+     (sonst schneidet das Brett oben/unten aus dem Viewport - gleiches Muster
+     wie radar.html). */
+  .stage{width:min(calc(92vw / max(1, var(--kiosk-scale, 1))),1240px);max-width:calc(100vw / max(1, var(--kiosk-scale, 1)));display:flex;flex-direction:column;align-items:center;gap:min(2.6vh,24px);transform:translate3d(calc(var(--kiosk-ox) + var(--stage-anchor-x,0px) + var(--burnin-x)),calc(var(--kiosk-oy) + var(--stage-anchor-y,0px) + var(--burnin-y)),0) scale(var(--kiosk-scale));transform-origin:center center;}
   .board{
     width:100%;
     padding: clamp(14px,2.2vw,28px);
@@ -51,7 +54,7 @@
   [data-theme="amber"] .board{background:linear-gradient(180deg,#2a1a0d 0%, #120b05 100%);border-color:#6a4520}
   [data-theme="amber"] .zone{background:#1a1108 !important;border-color:#5a3a1a !important}
   @media (max-height: 340px) {
-    .stage{width:calc(100vw / var(--kiosk-scale, 1)) !important;height:calc(100vh / var(--kiosk-scale, 1)) !important;max-height:calc(100vh / var(--kiosk-scale, 1)) !important;max-width:calc(100vw / var(--kiosk-scale, 1)) !important;gap:4px !important;padding-top:0 !important;overflow:hidden !important}
+    .stage{width:calc(100vw / max(1, var(--kiosk-scale, 1))) !important;height:calc(100vh / max(1, var(--kiosk-scale, 1))) !important;max-height:calc(100vh / max(1, var(--kiosk-scale, 1))) !important;max-width:calc(100vw / max(1, var(--kiosk-scale, 1))) !important;gap:4px !important;padding-top:0 !important;overflow:hidden !important}
     .board{padding:10px !important;border-radius:10px !important;box-shadow:none !important}
     .board-head{display:none !important}
     .label{display:none !important}
@@ -148,6 +151,34 @@
       card.querySelector('.zoffset').textContent=zoneOffset(z);
     });
   });
+})();
+</script>
+<script>
+(function(){
+  function applyAnchor(){
+    var stage=document.querySelector('.stage'); if(!stage) return;
+    var cfg=(window.KioskCore&&window.KioskCore.config)||{};
+    var vw=window.innerWidth||document.documentElement.clientWidth||800;
+    var vh=window.innerHeight||document.documentElement.clientHeight||600;
+    stage.style.setProperty('--stage-anchor-x','0px');
+    stage.style.setProperty('--stage-anchor-y','0px');
+    var r=stage.getBoundingClientRect();
+    var dx=0,dy=0;
+    if(cfg.anchor==='left') dx=vw*0.025-(vw-r.width)/2;
+    else if(cfg.anchor==='right') dx=(vw-r.width-vw*0.025)-(vw-r.width)/2;
+    if(cfg.vanchor==='top') dy=vh*0.02-(vh-r.height)/2;
+    else if(cfg.vanchor==='bottom') dy=(vh-r.height-vh*0.02)-(vh-r.height)/2;
+    // Rand-Clamp: nicht aus dem Viewport schieben, wenn der Rand nicht passt.
+    var maxDx=Math.max(0,(vw-r.width)/2), maxDy=Math.max(0,(vh-r.height)/2);
+    if(dx>maxDx) dx=maxDx; if(dx<-maxDx) dx=-maxDx;
+    if(dy>maxDy) dy=maxDy; if(dy<-maxDy) dy=-maxDy;
+    stage.style.setProperty('--stage-anchor-x',dx.toFixed(1)+'px');
+    stage.style.setProperty('--stage-anchor-y',dy.toFixed(1)+'px');
+  }
+  applyAnchor();
+  setTimeout(applyAnchor,100); setTimeout(applyAnchor,500);
+  window.addEventListener('resize',applyAnchor);
+  window.addEventListener('orientationchange',function(){setTimeout(applyAnchor,150);});
 })();
 </script>
 </body>

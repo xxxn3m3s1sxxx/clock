@@ -137,7 +137,7 @@ body {
 
 .kiosk-stage {
   transform:
-    translate3d(calc(var(--kiosk-ox) + var(--burnin-x)), calc(var(--kiosk-oy) + var(--burnin-y)), 0)
+    translate3d(calc(var(--kiosk-ox) + var(--kiosk-anchor-x, 0px) + var(--burnin-x)), calc(var(--kiosk-oy) + var(--kiosk-anchor-y, 0px) + var(--burnin-y)), 0)
     scale(var(--kiosk-scale));
   transform-origin: center center;
   font-variant-numeric: var(--num-variant);
