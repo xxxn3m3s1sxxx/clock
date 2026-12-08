@@ -22,9 +22,10 @@ Checks
                 on the pages that document them (frozen clock, animations off)
     fonts       bundled Space Grotesk / Inter load with HTTP 200 and ?font=tech
                 and ?font=grotesk change the measured text width
-    lollipop    swiss second hand: ring interior stays open (no dial-coloured
-                mask, shaft stops at the ring) and the minute hand is visible
-                through it when both hands align
+    lollipop    swiss second hand keeps its shaft tip and centre dot, but the
+                ring interior must not be painted with the dial colour: hiding
+                the minute hand must visibly change the ring interior when both
+                hands align (needs Pillow, otherwise skipped)
 """
 from __future__ import annotations
 
@@ -454,35 +455,57 @@ LOLLIPOP_JS = """() => {
   const circles = [...g.querySelectorAll('circle')];
   const ring = circles.find(c => c.getAttribute('fill') === 'none');
   if (!ring) return null;
+  const ringCy = +ring.getAttribute('cy');
+  const ringR = +ring.getAttribute('r');
+  const ringStroke = +(ring.getAttribute('stroke-width') || 0);
   const m = ring.getScreenCTM();
-  const rc = {x: m.a * 50 + m.c * 19 + m.e, y: m.b * 50 + m.d * 19 + m.f};
-  const shaft = g.querySelector('line');
-  const mh = document.querySelector('#mHand polygon');
-  const hit = document.elementsFromPoint(rc.x, rc.y).map(e => {
-    const g = e.closest && e.closest('#mHand, #hHand, #sHand');
-    return g ? g.id : null;
-  }).filter(Boolean);
+  const rc = {x: m.a * 50 + m.c * ringCy + m.e, y: m.b * 50 + m.d * ringCy + m.f};
+  const near = circles.filter(c => Math.abs(+c.getAttribute('cy') - ringCy) < 0.01);
+  const dot = near.find(c => +c.getAttribute('r') <= 1.2 &&
+                             getComputedStyle(c).fill !== 'none');
+  const face = document.getElementById('face');
+  // resolve the dial colour through an element inside #face, so var(--surface)
+  // inherits the same custom properties the dial really uses
+  const probe = (v) => {
+    const e = document.createElement('span');
+    e.style.color = v; e.style.display = 'none';
+    face.appendChild(e);
+    const c = getComputedStyle(e).color;
+    e.remove();
+    return c;
+  };
+  const dial = probe(getComputedStyle(face).getPropertyValue('--swiss-dial'));
+  const painted = [...g.querySelectorAll('circle,rect,path,polygon,ellipse')]
+    .map(e => getComputedStyle(e).fill)
+    .filter(f => f && f !== 'none');
   return {
     ringCenter: rc,
     unitPx: Math.hypot(m.a, m.b),
-    ringR: +ring.getAttribute('r'),
-    ringCy: +ring.getAttribute('cy'),
-    shaftY2: +shaft.getAttribute('y2'),
-    masked: circles.some(c => (c.getAttribute('fill') || '').includes('swiss-dial')),
-    innerDot: circles.filter(c => c !== ring &&
-               +c.getAttribute('r') < 1.2 && c.getAttribute('cy') === '19.0').length,
-    minuteFill: mh ? getComputedStyle(mh).fill : null,
-    hitStack: hit,
+    ringR: ringR,
+    ringCy: ringCy,
+    ringStroke: ringStroke,
+    tipEdge: ringCy - ringR - ringStroke / 2,
+    shaftY2: +g.querySelector('line').getAttribute('y2'),
+    dialFill: painted.filter(f => f === dial).length,
+    dotR: dot ? +dot.getAttribute('r') : null,
+    minuteFill: getComputedStyle(document.querySelector('#mHand polygon')).fill,
     transform: g.getAttribute('transform')
   };
 }"""
 
 
 def check_lollipop(page, base, findings):
-    """The swiss lollipop must stay an open ring: the minute hand shows through."""
+    """Swiss lollipop: shaft tip and centre dot stay, the interior is not masked.
+
+    Contract (owner, 2026-12-08): the ring keeps its tip and centre dot, but no
+    shape inside #sHand may be painted in the dial colour. The decisive test is
+    differential: hide #mHand and the ring interior must visibly change when the
+    minute hand sits under the ring. That avoids judging a 2 px sliver against a
+    threshold; a dial-coloured disc changes nothing (0 px), an open ring does.
+    """
     fails, detail = [], {}
     try:
-        from PIL import Image  # soft dependency, only used for the pixel cut
+        from PIL import Image  # optional: only the differential pixel test needs it
         import io as _io
     except ImportError:  # noqa: N818 - optional
         Image = None
@@ -495,75 +518,82 @@ def check_lollipop(page, base, findings):
     # browser zone does, so pin the context.
     ctx = page.context.browser.new_context(
         timezone_id="UTC", viewport={"width": 1074, "height": 672})
-    for theme in ("dark", "light", "eink"):
-        detail[theme] = {}
-        for name, iso, expect in cases:
-            tab = ctx.new_page()
-            tab.add_init_script(f"({FREEZE_AT_JS})('{iso}')")
-            try:
-                tab.goto(f"{base}/swiss.html?src=local&tz=UTC&theme={theme}",
-                         wait_until="load", timeout=20000)
-                tab.add_style_tag(content=STATIC_CSS)
-                tab.wait_for_timeout(700)
-                d = tab.evaluate(LOLLIPOP_JS)
-                if not d:
-                    fails.append({"theme": theme, "case": name, "kind": "no-sHand"})
-                    continue
-                near_edge = d["ringCy"] + d["ringR"]
-                if d["masked"]:
-                    fails.append({"theme": theme, "case": name,
-                                  "kind": "dial-mask-in-ring"})
-                if d["innerDot"]:
-                    fails.append({"theme": theme, "case": name, "kind": "inner-dot"})
-                if d["shaftY2"] < near_edge - 1.0:
-                    fails.append({"theme": theme, "case": name, "kind": "shaft-crosses-ring",
-                                  "detail": {"shaftY2": d["shaftY2"], "ringNearEdge": near_edge}})
-                # stacking: at the ring centre the minute hand must be the top clock layer
-                want = "mHand" if expect == "hand" else None
-                if want and want not in d["hitStack"]:
-                    fails.append({"theme": theme, "case": name, "kind": "minute-hand-not-on-top",
-                                  "detail": d["hitStack"]})
-                rec = {"shaftY2": d["shaftY2"], "ringNearEdge": near_edge,
-                       "masked": d["masked"], "innerDot": d["innerDot"],
-                       "hitStack": d["hitStack"], "transform": d["transform"]}
-                if Image is not None:
-                    shot = tab.screenshot(animations="disabled")
-                    im = Image.open(_io.BytesIO(shot)).convert("RGB")
-                    px = im.load()
-                    u, cx, cy = d["unitPx"], d["ringCenter"]["x"], d["ringCenter"]["y"]
-                    def rgb(txt):
-                        txt = txt.replace("rgba(", "").replace("rgb(", "").replace(")", "")
-                        return tuple(int(float(v)) for v in txt.split(",")[:3])
-                    hand = rgb(d["minuteFill"])
-                    dial = px[int(cx + 4 * u), int(cy + 5 * u)]
-                    def dist(a, b):
-                        return sum((a[i] - b[i]) ** 2 for i in range(3)) ** 0.5
-                    cut = [px[int(round(cx + t / 10 * u)), int(round(cy))]
-                           for t in range(-25, 26)]
-                    hand_px = sum(1 for c in cut if dist(c, hand) < 45)
-                    run = best = 0
-                    for c in cut:
-                        run = run + 1 if dist(c, hand) < 45 else 0
-                        best = max(best, run)
-                    rec.update({"hand_px_in_ring": hand_px, "longest_run": best})
-                    if expect == "hand" and best < 6:
+    try:
+        for theme in ("dark", "light", "eink"):
+            detail[theme] = {}
+            for name, iso, expect in cases:
+                tab = ctx.new_page()
+                try:
+                    tab.add_init_script(f"({FREEZE_AT_JS})('{iso}')")
+                    tab.goto(f"{base}/swiss.html?src=local&tz=UTC&theme={theme}",
+                             wait_until="load", timeout=20000)
+                    tab.add_style_tag(content=STATIC_CSS)
+                    tab.wait_for_timeout(700)
+                    d = tab.evaluate(LOLLIPOP_JS)
+                    if not d:
+                        fails.append({"theme": theme, "case": name, "kind": "no-sHand"})
+                        continue
+                    if d["dialFill"]:
                         fails.append({"theme": theme, "case": name,
-                                      "kind": "minute-hand-not-visible-through-ring",
-                                      "detail": {"longest_run": best, "hand_px": hand_px}})
-                    if expect == "dial" and hand_px > 2:
+                                      "kind": "dial-coloured-fill-in-ring",
+                                      "detail": {"shapes": d["dialFill"]}})
+                    # the tip must reach past the ring's outer edge, not just its centre
+                    if d["shaftY2"] > d["tipEdge"] + 0.25:
+                        fails.append({"theme": theme, "case": name, "kind": "tip-missing",
+                                      "detail": {"shaftY2": d["shaftY2"],
+                                                 "tipEdge": round(d["tipEdge"], 3)}})
+                    if d["dotR"] is None:
                         fails.append({"theme": theme, "case": name,
-                                      "kind": "ring-interior-not-empty",
-                                      "detail": {"hand_px": hand_px}})
-                detail[theme][name] = rec
-            except Exception as exc:  # noqa: BLE001
-                fails.append({"theme": theme, "case": name, "kind": "load",
-                              "detail": str(exc)[:160]})
-            finally:
-                tab.close()
-    ctx.close()
-    findings["lollipop"] = {"status": "failed" if fails else "passed",
-                            "failures": fails[:20], "failure_count": len(fails),
-                            "details": detail}
+                                      "kind": "centre-dot-missing"})
+                    rec = {"shaftY2": d["shaftY2"], "tipEdge": round(d["tipEdge"], 3),
+                           "ringCy": d["ringCy"], "shaftCrossesRing":
+                           d["shaftY2"] < d["ringCy"],
+                           "dialFill": d["dialFill"], "dotR": d["dotR"],
+                           "transform": d["transform"]}
+                    if Image is not None:
+                        before = Image.open(_io.BytesIO(
+                            tab.screenshot(animations="disabled"))).convert("RGB")
+                        tab.add_style_tag(content="#mHand{visibility:hidden}")
+                        tab.wait_for_timeout(150)
+                        after = Image.open(_io.BytesIO(
+                            tab.screenshot(animations="disabled"))).convert("RGB")
+                        a, b = before.load(), after.load()
+                        u, cx, cy = d["unitPx"], d["ringCenter"]["x"], d["ringCenter"]["y"]
+                        rad = 2.4 * u               # inside the ring stroke (2.725)
+                        changed = 0
+                        for yy in range(int(cy - rad), int(cy + rad) + 1):
+                            for xx in range(int(cx - rad), int(cx + rad) + 1):
+                                if (xx - cx) ** 2 + (yy - cy) ** 2 > rad * rad:
+                                    continue
+                                if max(abs(a[xx, yy][i] - b[xx, yy][i]) for i in range(3)) > 25:
+                                    changed += 1
+                        rec["minute_hand_px_in_ring"] = changed
+                        if expect == "hand" and changed < 8:
+                            fails.append({"theme": theme, "case": name,
+                                          "kind": "minute-hand-not-visible-through-ring",
+                                          "detail": {"changed_px": changed}})
+                        if expect == "dial" and changed > 2:
+                            fails.append({"theme": theme, "case": name,
+                                          "kind": "ring-interior-not-empty",
+                                          "detail": {"changed_px": changed}})
+                    detail[theme][name] = rec
+                except Exception as exc:  # noqa: BLE001
+                    fails.append({"theme": theme, "case": name, "kind": "load",
+                                  "detail": str(exc)[:160]})
+                finally:
+                    tab.close()
+    finally:
+        ctx.close()
+    if fails:
+        findings["lollipop"] = {"status": "failed", "failures": fails[:20],
+                                "failure_count": len(fails), "details": detail}
+    elif Image is None:
+        findings["lollipop"] = {"status": "skipped", "details": detail,
+                                "reason": "Pillow missing: the differential pixel test "
+                                          "did not run, transparency is unproven"}
+    else:
+        findings["lollipop"] = {"status": "passed", "failures": [],
+                                "failure_count": 0, "details": detail}
 
 
 def main(argv=None):
