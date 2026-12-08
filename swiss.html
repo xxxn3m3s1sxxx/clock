@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Swiss Uhr</title>
+<link rel="stylesheet" href="kiosk-core.css">
+<style>
+  html, body { margin:0; padding:0; width:100%; height:100%; background:var(--bg); overflow:hidden; }
+  body { text-align:center; line-height:100vh; color:var(--fg); background:var(--bg); }
+  #wrap { display:inline-block; vertical-align:middle; line-height:0; position:relative; -webkit-user-select:none; user-select:none; }
+  #face { display:block; width:min(78vmin,720px); height:min(78vmin,720px); max-width:100%; }
+  #caption { display:block; margin-top:2.2vmin; font-family:var(--font-ui,"Helvetica Neue",Arial,sans-serif); font-size:clamp(12px,1.8vmin,24px); line-height:1.2; min-height:1.2em; letter-spacing:0.22em; font-weight:500; color:var(--fg-muted); text-transform:uppercase; text-align:center; opacity:1; }
+  #setup { display:none; position:fixed; left:0; bottom:0; right:0; z-index:20; background:var(--surface); border-top:1px solid var(--border); font:14px/1.5 monospace; color:var(--fg); padding:8px; text-align:left; white-space:pre-wrap; word-break:break-all; }
+  #dbg { display:none; position:fixed; left:0; top:0; z-index:30; background:var(--surface); border:1px solid var(--border); font:12px/1.35 monospace; color:var(--fg); padding:4px; text-align:left; white-space:pre; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <svg id="face" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-label="Swiss Uhr" role="img">
+    <defs>
+      <radialGradient id="dialG" cx="35%" cy="30%" r="75%">
+        <stop offset="0%" stop-color="var(--surface)"/>
+        <stop offset="100%" stop-color="color-mix(in srgb, var(--bg) 88%, var(--fg))"/>
+      </radialGradient>
+    </defs>
+    <circle cx="50" cy="50" r="47.5" fill="url(#dialG)" stroke="var(--fg)" stroke-width="0.8"/>
+    <g id="marks"></g>
+    <g id="hands">
+      <rect id="hHand" x="47.8" y="28" width="4.4" height="26" rx="0.6" fill="var(--fg)" transform="rotate(0 50 50)"/>
+      <rect id="mHand" x="48.4" y="16" width="3.2" height="38" rx="0.5" fill="var(--fg)" transform="rotate(0 50 50)"/>
+      <g id="sHand" transform="rotate(0 50 50)">
+        <line x1="50" y1="56" x2="50" y2="14" stroke="var(--accent)" stroke-width="1.1" stroke-linecap="square"/>
+        <circle cx="50" cy="50" r="2.1" fill="var(--accent)"/>
+        <circle cx="50" cy="18.5" r="1.6" fill="var(--accent)"/>
+      </g>
+      <circle cx="50" cy="50" r="1.2" fill="var(--surface)" stroke="var(--accent)" stroke-width="0.5"/>
+    </g>
+    <g id="dateWin">
+      <rect x="67" y="46.8" width="11.5" height="6.4" rx="0.4" fill="var(--surface)" stroke="var(--fg-muted)" stroke-width="0.35"/>
+      <text id="dateNum" x="72.75" y="51.2" text-anchor="middle" font-size="4.2" font-family="Helvetica Neue,Arial,sans-serif" font-weight="600" fill="var(--fg)">1</text>
+    </g>
+  </svg>
+  <div id="caption"></div>
+</div>
+<div id="setup"></div>
+<div id="dbg"></div>
+<script src="kiosk-core.js"></script>
+<script>
+(function () {
+  var wrap = document.getElementById('wrap');
+  var marks = document.getElementById('marks');
+  var hHand = document.getElementById('hHand');
+  var mHand = document.getElementById('mHand');
+  var sHand = document.getElementById('sHand');
+  var dateWin = document.getElementById('dateWin');
+  var dateNum = document.getElementById('dateNum');
+  var caption = document.getElementById('caption');
+  var setupBox = document.getElementById('setup');
+  var dbg = document.getElementById('dbg');
+
+  var core = window.KioskCore;
+  var coreCfg = (core && core.config) ? core.config : null;
+  function useCore(){ return !!(core && core.config); }
+
+  var qs = window.location.search || '';
+  var _qs = qs;
+  var _secP = /[?&]sec=0(?!\d)/.test(_qs);
+  var _dateP = /[?&]date=0(?!\d)/.test(_qs);
+  var _h12P = /[?&]h12=(1|true)/.test(_qs);
+  var showSec = _secP ? false : ((coreCfg && typeof coreCfg.sec !== 'undefined') ? (coreCfg.sec !== 0 && coreCfg.sec !== '0') : true);
+  var showDate = _dateP ? false : ((coreCfg && typeof coreCfg.date !== 'undefined') ? (coreCfg.date !== 0 && coreCfg.date !== '0') : true);
+  var h12 = _h12P ? true : ((coreCfg && typeof coreCfg.h12 !== 'undefined') ? !!coreCfg.h12 : false);
+  var dateMode = (coreCfg && coreCfg.date) ? String(coreCfg.date) : ((/[?&]date=short/.test(_qs)) ? 'short' : ((/[?&]date=iso/.test(_qs)) ? 'iso' : '1'));
+  if (_dateP) dateMode = '0';
+
+  var setup = /[?&]setup=1/.test(qs) || /[?&]setup(&|$)/.test(qs);
+  var debug = /[?&]debug=1/.test(qs) || /[?&]debug(&|$)/.test(qs);
+  var useLocalOnly = /[?&]src=local/.test(qs);
+
+  var offsetMs = 0; var timeSrc = useLocalOnly ? 'local' : 'init'; var rttMs = -1; var ticks = 0; var err = '';
+  var syncInFlight = false;
+  var WD = ['SONNTAG','MONTAG','DIENSTAG','MITTWOCH','DONNERSTAG','FREITAG','SAMSTAG'];
+  var MO = ['JANUAR','FEBRUAR','M\u00c4RZ','APRIL','MAI','JUNI','JULI','AUGUST','SEPTEMBER','OKTOBER','NOVEMBER','DEZEMBER'];
+
+  function pad2(n){ return (n<10?'0':'')+n; }
+  function vw(){ return window.innerWidth || document.documentElement.clientWidth || 320; }
+  function vh(){ return window.innerHeight || document.documentElement.clientHeight || 240; }
+  function min(a,b){ return a<b?a:b; }
+
+  function buildMarks(){
+    var frag = document.createDocumentFragment();
+    for (var i=0;i<60;i++){
+      var isHour = (i%5===0);
+      var rOuter = 45.8;
+      var len = isHour ? 5.2 : 2.2;
+      var w = isHour ? 1.2 : 0.45;
+      var rInner = rOuter - len;
+      var a = (i*6) * Math.PI/180;
+      var x1 = 50 + Math.sin(a)*rInner;
+      var y1 = 50 - Math.cos(a)*rInner;
+      var x2 = 50 + Math.sin(a)*rOuter;
+      var y2 = 50 - Math.cos(a)*rOuter;
+      var line = document.createElementNS('http://www.w3.org/2000/svg','line');
+      line.setAttribute('x1', x1.toFixed(3)); line.setAttribute('y1', y1.toFixed(3));
+      line.setAttribute('x2', x2.toFixed(3)); line.setAttribute('y2', y2.toFixed(3));
+      line.setAttribute('stroke','var(--fg)');
+      line.setAttribute('stroke-width', String(w));
+      line.setAttribute('stroke-linecap','butt');
+      frag.appendChild(line);
+    }
+    marks.appendChild(frag);
+  }
+
+  function serverNowMs(){
+    if (useCore() && core.getNowMs) return core.getNowMs();
+    return Date.now() + offsetMs;
+  }
+
+  function formatCaption(d){
+    if (!showDate) return '';
+    if (dateMode === 'short') return pad2(d.getDate()) + '.' + pad2(d.getMonth()+1) + '.' + d.getFullYear();
+    if (dateMode === 'iso') return d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' + pad2(d.getDate());
+    return WD[d.getDay()] + ', ' + d.getDate() + '. ' + MO[d.getMonth()] + ' ' + d.getFullYear();
+  }
+
+  function tick(){
+    try {
+      var d = new Date(serverNowMs());
+      var s = d.getSeconds() + d.getMilliseconds()/1000;
+      var m = d.getMinutes() + s/60;
+      var hr = d.getHours();
+      var h = ((h12 ? (hr%12||12) : (hr%12)) + m/60);
+      hHand.setAttribute('transform','rotate(' + (h*30).toFixed(2) + ' 50 50)');
+      mHand.setAttribute('transform','rotate(' + (m*6).toFixed(2) + ' 50 50)');
+      sHand.setAttribute('transform','rotate(' + (s*6).toFixed(2) + ' 50 50)');
+      sHand.style.opacity = showSec ? '1' : '0';
+      dateNum.textContent = String(d.getDate());
+      dateWin.style.opacity = showDate ? '1' : '0';
+      var capText = formatCaption(d);
+      caption.textContent = capText || '\u00A0';
+      caption.style.opacity = showDate ? '1' : '0';
+      ticks++;
+    } catch (e) { err = String(e && e.message ? e.message : e); }
+    if (debug) {
+      dbg.style.display = 'block';
+      var srcDbg = (useCore() && core.getState) ? core.getState().srcStatus : (timeSrc + ' offset=' + offsetMs + 'ms rtt=' + rttMs);
+      dbg.innerHTML = 'tick=' + ticks + '\nw=' + vw() + ' h=' + vh() + '\nsrc=' + srcDbg + (err ? '\nerr=' + err : '');
+    }
+  }
+
+  function readParamNumber(name, fallback, minV, maxV) {
+    var re = new RegExp('[?&]' + name + '=([^&]+)');
+    var m = re.exec(qs); if (!m) return fallback;
+    var v = parseFloat(decodeURIComponent(m[1]).replace(',', '.'));
+    if (!isFinite(v)) return fallback;
+    if (v < minV) v = minV; if (v > maxV) v = maxV; return v;
+  }
+  function readParamStr(name, fallback) {
+    var re = new RegExp('[?&]' + name + '=([^&]+)');
+    var m = re.exec(qs); if (!m) return fallback;
+    return String(decodeURIComponent(m[1] || '')).toLowerCase();
+  }
+  var userScale = readParamNumber('scale', 1, 0.1, 5);
+  var anchor = readParamStr('anchor', 'center');
+  var vAnchor = readParamStr('vanchor', 'middle');
+  var offX = readParamNumber('ox', 0, -100000, 100000);
+  var offY = readParamNumber('oy', 0, -100000, 100000);
+
+  function fit(){
+    try {
+      wrap.style.transform = 'none';
+      wrap.style.width = 'auto';
+      var aw = min(vw()*0.82, 980);
+      var w = min(aw, min(vh()*0.82, 980));
+      var face = document.getElementById('face');
+      face.style.width = w + 'px'; face.style.height = w + 'px';
+      caption.style.fontSize = Math.max(10, Math.round(w*0.035)) + 'px';
+      var r = wrap.getBoundingClientRect();
+      var ww = r.width || 1; var wh = r.height || 1;
+      var s = min((vw()*0.96)/ww, (vh()*0.96)/wh) * min(1, userScale);
+      if (!isFinite(s) || s <= 0) s = 1;
+      var tx = 0, ty = 0;
+      if (anchor === 'left') tx = -((vw()-ww*s)/2) + vw()*0.02;
+      if (anchor === 'right') tx = ((vw()-ww*s)/2) - vw()*0.02;
+      if (vAnchor === 'top') ty = -((vh()-wh*s)/2) + vh()*0.02;
+      if (vAnchor === 'bottom') ty = ((vh()-wh*s)/2) - vh()*0.02;
+      wrap.style.transform = 'translate(' + Math.round(tx+offX) + 'px,' + Math.round(ty+offY) + 'px) scale(' + s.toFixed(4) + ')';
+    } catch(e){ err = String(e && e.message ? e.message : e); }
+  }
+
+  function syncTime(){
+    if (useCore() || useLocalOnly || syncInFlight) return;
+    syncInFlight = true;
+    var t0 = Date.now();
+    try {
+      var xhr = new XMLHttpRequest();
+      xhr.open('HEAD', window.location.pathname + '?_cb=' + t0, true);
+      xhr.onreadystatechange = function(){
+        if (xhr.readyState !== 4) return;
+        var t1 = Date.now();
+        if (xhr.status >= 200 && xhr.status < 400) {
+          var dh = xhr.getResponseHeader('Date');
+          if (dh) { var srv = Date.parse(dh); if (isFinite(srv)) { rttMs = t1-t0; offsetMs = Math.round(srv + rttMs/2 + 500 - t1); timeSrc='http-date'; } }
+        }
+        syncInFlight = false;
+      };
+      xhr.send(null);
+    } catch(e){ syncInFlight = false; }
+  }
+
+  function showSetupBox() {
+    var u = (window.location.href || '').split('#')[0];
+    var m = [];
+    m.push('--- Swiss Uhr / Setup ---');
+    m.push('URL: ' + u);
+    m.push('');
+    m.push('Optionen: ?theme=light|dark&oled&amber&phosphor&blueprint&eink  &font=...  &sec=0|1  &date=0|1|short|iso  &h12=1  &burnin=1  &scale=0.1..5  &anchor=left|center|right  &vanchor=top|middle|bottom  &ox=px  &oy=px  &src=local  &debug=1  &setup=1');
+    m.push('');
+    m.push('Status: src=' + (useCore() ? (core.getState?core.getState().srcStatus:'core') : timeSrc) + ' sec=' + showSec + ' date=' + dateMode + ' h12=' + h12);
+    setupBox.textContent = m.join('\n');
+    setupBox.style.display = 'block';
+  }
+
+  function boot(){
+    buildMarks();
+    tick(); fit();
+    if (useCore()) { window.addEventListener('kiosk:tick', function(){ tick(); }); }
+    else { syncTime(); setInterval(tick, 250); setInterval(syncTime, 300000); }
+    setInterval(fit, 4000);
+    window.addEventListener('resize', fit);
+    window.addEventListener('orientationchange', function(){ setTimeout(fit,150); });
+    setTimeout(fit, 200); setTimeout(fit, 900);
+    if (setup) showSetupBox();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+</script>
+</body>
+</html>
