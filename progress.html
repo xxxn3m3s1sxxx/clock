@@ -19,6 +19,7 @@
   #date { margin-top:2.0vmin; font-size:3.0vmin; line-height:1.2; min-height:1.2em; color:var(--fg-muted); font-weight:700; letter-spacing:0.24em; text-transform:uppercase; white-space:nowrap; opacity:0.82; }
   #date.is-hidden { opacity:0; }
   .bars { margin-top:3.0vmin; width:76vmin; max-width:88vw; display:inline-block; text-align:left; }
+  [data-sec="0"] .bars { width:58vmin; }
   .bar-row { margin:1.6vmin 0 0; }
   .bar-label { font-size:1.75vmin; line-height:1.2; color:var(--fg-muted); margin-bottom:0.7vmin; display:flex; justify-content:space-between; gap:1em; letter-spacing:0.12em; text-transform:uppercase; }
   .bar-pct { color:var(--fg); font-variant-numeric:tabular-nums; display:inline-block; transition:transform 160ms ease, opacity 160ms ease; opacity:0.92; }
@@ -101,6 +102,7 @@
   var setup=hasFlag('setup')||!!cfg.setup;
   var debug=hasFlag('debug')||!!cfg.debug;
   var showSec = !(readParam('sec',(cfg.sec===0?'0':'1'))==='0');
+  if (!showSec) document.documentElement.dataset.sec = '0';
   var dateMode = readParam('date', cfg.date || '1');
   var h12 = hasFlag('h12') || !!cfg.h12;
   var useLocalOnly = readParam('src','')==='local';

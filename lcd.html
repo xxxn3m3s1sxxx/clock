@@ -414,6 +414,7 @@
       // blink colons softly via opacity toggle (opacity-only change, no layout)
       var on = (d.getSeconds() % 2) === 0 ? 'colon on' : 'colon';
       for (var c = 0; c < colonEls.length; c++) {
+        if (!showSec && c === 1) continue;
         colonEls[c][0].setAttribute('class', on);
         colonEls[c][1].setAttribute('class', on);
       }
@@ -447,6 +448,21 @@
 
   function boot() {
     buildDigits();
+    if (!showSec) {
+      var kids = Array.prototype.slice.call(digitsG.children);
+      // order: d0,d1,colon0,d2,d3,colon1,d4,d5
+      var hide = [kids[5], kids[6], kids[7]].filter(Boolean);
+      var removedW = 0;
+      if (hide.length) {
+        var b0 = hide[0].getBBox();
+        var bN = hide[hide.length - 1].getBBox();
+        removedW = (bN.x + bN.width) - b0.x;
+      }
+      hide.forEach(function(el){ el.style.display = 'none'; });
+      if (removedW > 0) {
+        digitsG.setAttribute('transform', 'translate(' + (removedW / 2).toFixed(1) + ',0)');
+      }
+    }
     tick(); fit();
     if (useCore()) { window.addEventListener('kiosk:tick', function(){ tick(); }); }
     else { syncTime(); setInterval(tick,250); setInterval(syncTime,300000); }
