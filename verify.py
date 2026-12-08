@@ -113,9 +113,14 @@ LAYOUT_JS = """(SEL) => {
   return {
     sw: de.scrollWidth, cw: de.clientWidth,
     sh: de.scrollHeight, ch: de.clientHeight,
+    bodySw: b.scrollWidth, bodyCw: b.clientWidth,
+    bodySh: b.scrollHeight, bodyCh: b.clientHeight,
     htmlScrollX: canScroll(csH.overflowX), htmlScrollY: canScroll(csH.overflowY),
     bodyOverX: b.scrollWidth > b.clientWidth + 1 && canScroll(csB.overflowX),
     bodyOverY: b.scrollHeight > b.clientHeight + 1 && canScroll(csB.overflowY),
+    // hidden overflow is also a defect: content wider/taller than viewport gets clipped silently
+    overflowX: de.scrollWidth > de.clientWidth + 2 || b.scrollWidth > b.clientWidth + 2,
+    overflowY: de.scrollHeight > de.clientHeight + 2 || b.scrollHeight > b.clientHeight + 2,
     sel: el ? SEL.find(s => document.querySelector(s)) : null,
     box: r ? {l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height} : null,
   };
@@ -270,18 +275,11 @@ def check_sweep(page, base, root, themes, views, findings):
                     fails.append({"case": tag, "kind": "load", "detail": str(exc)[:160]})
                     tab.close()
                     continue
-                # A scrollbar can only appear when <html> itself may scroll.
-                html_scroll = (
-                    (d["htmlScrollX"] and d["sw"] > d["cw"] + 1)
-                    or (d["htmlScrollY"] and d["sh"] > d["ch"] + 1)
-                )
-                body_scroll = (
-                    (d["bodyOverX"] and d["htmlScrollX"] and d["sw"] > d["cw"] + 1)
-                    or (d["bodyOverY"] and d["htmlScrollY"] and d["sh"] > d["ch"] + 1)
-                )
-                if html_scroll or body_scroll:
-                    fails.append({"case": tag, "kind": "scroll",
-                                  "detail": f"{d['sw']}x{d['sh']} vs {d['cw']}x{d['ch']}"})
+                # Any content overflow is a defect (scrollbar or silently clipped by overflow:hidden).
+                if d.get("overflowX") or d.get("overflowY"):
+                    fails.append({"case": tag, "kind": "overflow",
+                                  "detail": (f"html {d['sw']}x{d['sh']} vs {d['cw']}x{d['ch']}; "
+                                             f"body {d.get('bodySw')}x{d.get('bodySh')} vs {d.get('bodyCw')}x{d.get('bodyCh')}")})
                 bx = d["box"]
                 if bx and (bx["t"] < -0.5 or bx["b"] > h + 0.5
                            or bx["l"] < -0.5 or bx["r"] > w + 0.5):
