@@ -358,7 +358,10 @@
       // estimate readout height
       readout.style.width = Math.min((vw/ks)*0.92, 760) + 'px';
       const rh = (readout.getBoundingClientRect().height || (vh*0.18)) / ks;
-      const availH = Math.max(120, (vh/ks)*0.96 - rh - gap);
+      // 0.90 statt 0.96: 2% Luft je Seite lagen am oberen Rand auf der Kante
+      // (Browser-Chrome/Zoom) und schnitten das Gehaeuse an. Gleiche Korrektur
+      // wie regulator.html (PR #28).
+      const availH = Math.max(120, (vh/ks)*0.90 - rh - gap);
       const availW = Math.max(120, (vw/ks)*0.94);
       const size = Math.floor(Math.max(120, Math.min(availW, availH, 760)));
       inst.style.width = size + 'px';
