@@ -88,18 +88,22 @@
   #setup {
     display:none;
     position:fixed; left:0; bottom:0; right:0; z-index:20;
-    background:#fff; border-top:2px solid #000;
-    font:14px/1.5 monospace; color:#000; padding:8px; text-align:left;
+    background:var(--surface,#fff); border-top:1px solid var(--border,#000);
+    font:14px/1.5 monospace; color:var(--fg,#000); padding:8px; text-align:left;
     white-space:pre-wrap; word-break:break-all;
     line-height:1.5;
   }
   #dbg {
     display:none;
     position:fixed; left:0; top:0; z-index:30;
-    background:#fff; border:1px solid #000;
-    font:12px/1.35 monospace; color:#000; padding:4px; text-align:left; white-space:pre;
+    background:var(--surface,#fff); border:1px solid var(--border,#000);
+    font:12px/1.35 monospace; color:var(--fg,#000); padding:4px; text-align:left; white-space:pre;
     line-height:1.35;
   }
+  html[data-theme="eink"] .digit { box-shadow:none !important; }
+  html[data-theme="eink"] .digit::after { display:none !important; background:none !important; }
+  html[data-theme="eink"] .strip.anim { transition:none !important; }
+  html[data-theme="eink"] *, html[data-theme="eink"] *::before, html[data-theme="eink"] *::after { transition:none !important; animation:none !important; }
 </style>
 </head>
 <body>
@@ -243,11 +247,12 @@
   function pad2(n){ return (n<10?'0':'')+n; }
   function applySecVisibility(){
     var on = showSec();
-    if(digits[4]) digits[4].style.display = on ? '' : 'none';
-    if(digits[5]) digits[5].style.display = on ? '' : 'none';
+    var vis = on ? 'visible' : 'hidden';
+    if(digits[4]) digits[4].style.visibility = vis;
+    if(digits[5]) digits[5].style.visibility = vis;
     var seps = wrap.getElementsByTagName('span');
     var sepCount = 0;
-    for(var i=0;i<seps.length;i++){ if(seps[i].className==='sep'){ sepCount++; if(sepCount===2) seps[i].style.display = on ? '' : 'none'; } }
+    for(var i=0;i<seps.length;i++){ if(seps[i].className==='sep'){ sepCount++; if(sepCount===2) seps[i].style.visibility = vis; } }
   }
   function showTime(d) {
     var hh=d.getHours(), mm=d.getMinutes(), ss=d.getSeconds();
