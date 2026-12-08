@@ -7,20 +7,54 @@
 <link rel="stylesheet" href="kiosk-core.css">
 <style>
   html, body { margin:0; padding:0; width:100%; height:100%; background:var(--bg); overflow:hidden; }
-  body { text-align:center; line-height:100vh; color:var(--fg); background:var(--bg); }
-  #wrap { display:inline-block; vertical-align:middle; line-height:0; position:relative; -webkit-user-select:none; user-select:none; }
-  #face { display:block; width:min(78vmin, 760px); height:min(78vmin, 760px); max-width:100%; }
+  body { display:grid; place-items:center; color:var(--fg); background:var(--bg); font-family:var(--font-ui,"Helvetica Neue",Arial,sans-serif); }
+  #wrap { display:inline-block; line-height:0; position:relative; -webkit-user-select:none; user-select:none; }
+  #face { display:block; width:min(80vmin, 760px); height:min(80vmin, 760px); max-width:100%; }
   #caption {
-    display:block; margin-top:2.2vmin;
+    display:block; margin-top:2.4vmin;
     font-family:var(--font-ui,"Helvetica Neue",Arial,sans-serif);
     font-size:clamp(12px,1.8vmin,24px); line-height:1.2; min-height:1.2em;
-    letter-spacing:0.22em; font-weight:500; color:var(--fg-muted);
-    text-transform:uppercase; text-align:center;
+    letter-spacing:0.26em; font-weight:500; color:var(--fg-muted);
+    text-transform:uppercase; text-align:center; opacity:1;
   }
   #setup { display:none; position:fixed; left:0; bottom:0; right:0; z-index:20; background:var(--surface); border-top:1px solid var(--border);
     font:14px/1.5 monospace; color:var(--fg); padding:8px; text-align:left; white-space:pre-wrap; word-break:break-all; }
   #dbg { display:none; position:fixed; left:0; top:0; z-index:30; background:var(--surface); border:1px solid var(--border);
     font:12px/1.35 monospace; color:var(--fg); padding:4px; text-align:left; white-space:pre; }
+
+  /* Regulator character: observatory precision, separated indications */
+  :root{
+    --reg-dial: var(--surface);
+    --reg-dial-edge: color-mix(in srgb, var(--bg) 86%, var(--fg));
+    --reg-bezel: color-mix(in srgb, var(--fg) 88%, var(--bg));
+    --reg-bezel-inner: color-mix(in srgb, var(--fg-muted) 55%, transparent);
+    --reg-mark: var(--fg);
+    --reg-mark-soft: color-mix(in srgb, var(--fg-muted) 80%, transparent);
+    --reg-hand: var(--fg);
+    --reg-sec: var(--accent);
+    --reg-subdial: color-mix(in srgb, var(--surface) 94%, var(--bg));
+    --reg-subdial-edge: color-mix(in srgb, var(--fg-muted) 45%, transparent);
+  }
+  html[data-theme="oled"]{
+    --reg-dial:#060606; --reg-dial-edge:#000; --reg-bezel:#ececec; --reg-bezel-inner:#3a3a3a;
+    --reg-mark:#f2f2f2; --reg-mark-soft:#9a9a9a; --reg-hand:#f5f5f5; --reg-sec:#ff6a4a;
+    --reg-subdial:#0b0b0b; --reg-subdial-edge:#3a3a3a;
+  }
+  html[data-theme="amber"]{
+    --reg-dial:#1a1206; --reg-dial-edge:#100b03; --reg-bezel:#ffbf66; --reg-bezel-inner:#7a5520;
+    --reg-mark:#ffd89a; --reg-mark-soft:#c99a52; --reg-hand:#ffe0a8; --reg-sec:#ff9a3c;
+    --reg-subdial:#1d1407; --reg-subdial-edge:#8a5f24;
+  }
+  html[data-theme="light"]{
+    --reg-dial:#fbfaf7; --reg-dial-edge:#e8e4dc; --reg-bezel:#2a2a2a; --reg-bezel-inner:#b8b2a8;
+    --reg-mark:#1f1f1f; --reg-mark-soft:#6a665f; --reg-hand:#1c1c1c; --reg-sec:#c93a2c;
+    --reg-subdial:#f6f4ef; --reg-subdial-edge:#bdb7ab;
+  }
+  html[data-theme="eink"]{
+    --reg-dial:#ffffff; --reg-dial-edge:#ffffff; --reg-bezel:#000; --reg-bezel-inner:#000;
+    --reg-mark:#000; --reg-mark-soft:#000; --reg-hand:#000; --reg-sec:#000;
+    --reg-subdial:#fff; --reg-subdial-edge:#000;
+  }
 </style>
 </head>
 <body>
@@ -28,52 +62,70 @@
   <svg id="face" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-label="Regulator Uhr" role="img">
     <defs>
       <radialGradient id="dialG" cx="35%" cy="30%" r="78%">
-        <stop offset="0%" stop-color="var(--surface)"/>
-        <stop offset="100%" stop-color="color-mix(in srgb, var(--bg) 90%, var(--fg))"/>
+        <stop offset="0%" stop-color="var(--reg-dial)"/>
+        <stop offset="100%" stop-color="var(--reg-dial-edge)"/>
       </radialGradient>
+      <radialGradient id="subG" cx="35%" cy="30%" r="85%">
+        <stop offset="0%" stop-color="var(--reg-subdial)"/>
+        <stop offset="100%" stop-color="color-mix(in srgb, var(--reg-subdial) 70%, var(--bg))"/>
+      </radialGradient>
+      <filter id="handShadow" x="-10%" y="-10%" width="130%" height="140%" color-interpolation-filters="sRGB">
+        <feDropShadow dx="0" dy="0.8" stdDeviation="0.7" flood-color="#000" flood-opacity="0.22"/>
+      </filter>
     </defs>
-    <!-- main dial -->
-    <circle cx="100" cy="100" r="96" fill="url(#dialG)" stroke="var(--fg)" stroke-width="1.2"/>
-    <circle cx="100" cy="100" r="92" fill="none" stroke="var(--fg-muted)" stroke-width="0.4" opacity="0.6"/>
 
-    <!-- minute track (primary) -->
+    <!-- Case / bezel -->
+    <circle cx="100" cy="100" r="98" fill="none" stroke="var(--reg-bezel)" stroke-width="3.2"/>
+    <circle cx="100" cy="100" r="95.8" fill="none" stroke="var(--reg-bezel-inner)" stroke-width="0.7"/>
+    <circle cx="100" cy="100" r="94.2" fill="url(#dialG)" stroke="var(--reg-mark-soft)" stroke-width="0.4"/>
+
+    <!-- Chapter ring / minute track -->
+    <circle cx="100" cy="100" r="86.5" fill="none" stroke="var(--reg-mark-soft)" stroke-width="0.35" opacity="0.8"/>
+    <circle cx="100" cy="100" r="78.5" fill="none" stroke="var(--reg-mark-soft)" stroke-width="0.25" opacity="0.45"/>
+
+    <!-- minute marks/numerals (primary) -->
     <g id="minMarks"></g>
     <g id="minNums"></g>
 
-    <!-- hour subdial (top) -->
+    <!-- Hour subdial (top) -->
     <g id="hourDial">
-      <circle cx="100" cy="58" r="28" fill="color-mix(in srgb, var(--surface) 92%, var(--bg))" stroke="var(--fg-muted)" stroke-width="0.7"/>
+      <circle cx="100" cy="58" r="29.5" fill="url(#subG)" stroke="var(--reg-subdial-edge)" stroke-width="0.9"/>
+      <circle cx="100" cy="58" r="27.2" fill="none" stroke="var(--reg-mark-soft)" stroke-width="0.25" opacity="0.55"/>
       <g id="hourMarks"></g>
       <g id="hourNums"></g>
-      <g id="hourHandG" transform="rotate(0 100 58)">
-        <line x1="100" y1="62" x2="100" y2="36" stroke="var(--fg)" stroke-width="2.4" stroke-linecap="round"/>
-        <circle cx="100" cy="58" r="2.2" fill="var(--fg)"/>
+      <g id="hourHandG" transform="rotate(0 100 58)" filter="url(#handShadow)">
+        <polygon points="98.7,60.5 99.45,39.5 100,37.2 100.55,39.5 101.3,60.5 100.7,62.2 99.3,62.2" fill="var(--reg-hand)"/>
+        <circle cx="100" cy="58" r="2.4" fill="var(--reg-hand)"/>
       </g>
-      <circle cx="100" cy="58" r="1" fill="var(--surface)"/>
+      <circle cx="100" cy="58" r="0.9" fill="var(--reg-dial)"/>
     </g>
 
-    <!-- seconds subdial (bottom) -->
+    <!-- Seconds subdial (bottom) -->
     <g id="secDial">
-      <circle cx="100" cy="142" r="24" fill="color-mix(in srgb, var(--surface) 92%, var(--bg))" stroke="var(--fg-muted)" stroke-width="0.7"/>
+      <circle cx="100" cy="142" r="25.5" fill="url(#subG)" stroke="var(--reg-subdial-edge)" stroke-width="0.9"/>
+      <circle cx="100" cy="142" r="23.2" fill="none" stroke="var(--reg-mark-soft)" stroke-width="0.25" opacity="0.55"/>
       <g id="secMarks"></g>
       <g id="secNums"></g>
       <g id="secHandG" transform="rotate(0 100 142)">
-        <line x1="100" y1="146" x2="100" y2="121" stroke="var(--accent)" stroke-width="1" stroke-linecap="round"/>
-        <circle cx="100" cy="142" r="1.8" fill="var(--accent)"/>
+        <line x1="100" y1="147.5" x2="100" y2="121.5" stroke="var(--reg-sec)" stroke-width="0.9" stroke-linecap="butt"/>
+        <line x1="100" y1="147.5" x2="100" y2="151.5" stroke="var(--reg-sec)" stroke-width="1.1" stroke-linecap="butt"/>
+        <circle cx="100" cy="142" r="1.8" fill="var(--reg-sec)"/>
       </g>
-      <circle cx="100" cy="142" r="0.8" fill="var(--surface)"/>
+      <circle cx="100" cy="142" r="0.7" fill="var(--reg-dial)"/>
     </g>
 
-    <!-- minute hand (primary, central) -->
-    <g id="minHandG" transform="rotate(0 100 100)">
-      <line x1="100" y1="112" x2="100" y2="18" stroke="var(--fg)" stroke-width="3.2" stroke-linecap="round"/>
-      <line x1="100" y1="112" x2="100" y2="24" stroke="color-mix(in srgb, var(--surface) 30%, transparent)" stroke-width="1.2" stroke-linecap="round"/>
+    <!-- Minute hand (primary, central) -->
+    <g id="minHandG" transform="rotate(0 100 100)" filter="url(#handShadow)">
+      <polygon points="98.2,102.5 99.15,22.5 100,18.5 100.85,22.5 101.8,102.5 100.9,108.5 99.1,108.5" fill="var(--reg-hand)"/>
+      <line x1="100" y1="98" x2="100" y2="26" stroke="color-mix(in srgb, var(--reg-dial) 35%, transparent)" stroke-width="0.9" stroke-linecap="butt"/>
     </g>
     <!-- center cap -->
-    <circle cx="100" cy="100" r="4.2" fill="var(--fg)"/>
-    <circle cx="100" cy="100" r="1.8" fill="var(--surface)"/>
+    <circle cx="100" cy="100" r="4.8" fill="var(--reg-hand)"/>
+    <circle cx="100" cy="100" r="2.1" fill="var(--reg-dial)"/>
+    <circle cx="100" cy="100" r="0.8" fill="var(--reg-hand)"/>
 
-    <!-- labels -->
+    <!-- signature (quiet, integrated) -->
+    <text x="100" y="176" text-anchor="middle" font-size="4.6" font-family="Georgia,'Times New Roman',serif" font-weight="500" fill="var(--reg-mark-soft)" letter-spacing="1.6" opacity="0.85">REGULATOR</text>
   </svg>
   <div id="caption"></div>
 </div>
@@ -135,7 +187,7 @@
     if (op != null) l.setAttribute('opacity', String(op));
     return l;
   }
-  function mkText(x,y,txt,size,fill,weight,anchor){
+  function mkText(x,y,txt,size,fill,weight,anchor,opacity,letter){
     var t = document.createElementNS('http://www.w3.org/2000/svg','text');
     t.setAttribute('x',x.toFixed(2)); t.setAttribute('y',y.toFixed(2));
     t.setAttribute('text-anchor',anchor||'middle');
@@ -143,6 +195,8 @@
     t.setAttribute('font-family','Helvetica Neue,Arial,sans-serif');
     t.setAttribute('font-weight',String(weight||500));
     t.setAttribute('fill',fill);
+    if (opacity != null) t.setAttribute('opacity', String(opacity));
+    if (letter) t.setAttribute('letter-spacing', String(letter));
     t.textContent = txt;
     return t;
   }
@@ -153,16 +207,16 @@
     for (var i=0;i<60;i++){
       var a = (i*6) * Math.PI/180;
       var is5 = (i%5===0);
-      var rOuter = 91;
-      var len = is5 ? 7.5 : 3.2;
-      var sw = is5 ? 1.5 : 0.55;
+      var rOuter = 91.2;
+      var len = is5 ? 8.2 : 3.4;
+      var sw = is5 ? 1.7 : 0.6;
       var rInner = rOuter - len;
-      fragM.appendChild(mkLine(100+Math.sin(a)*rInner, 100-Math.cos(a)*rInner, 100+Math.sin(a)*rOuter, 100-Math.cos(a)*rOuter, sw, 'var(--fg)', is5?1:0.75));
+      fragM.appendChild(mkLine(100+Math.sin(a)*rInner, 100-Math.cos(a)*rInner, 100+Math.sin(a)*rOuter, 100-Math.cos(a)*rOuter, sw, 'var(--reg-mark)', is5?1:0.7));
       if (is5){
         var n = i/5; // 0..11
         var label = String(n===0?60:n*5);
-        var rr = 77;
-        fragN.appendChild(mkText(100+Math.sin(a)*rr, 100-Math.cos(a)*rr+2.4, label, 7.2, 'var(--fg)', 600, 'middle'));
+        var rr = 76.2;
+        fragN.appendChild(mkText(100+Math.sin(a)*rr, 100-Math.cos(a)*rr+2.6, label, 7.6, 'var(--reg-mark)', 600, 'middle', 1, '0.2'));
       }
     }
     minMarks.appendChild(fragM);
@@ -173,13 +227,13 @@
     for (var h=0; h<12; h++){
       var ah = (h*30) * Math.PI/180;
       var isMain = (h%3===0);
-      var ro = 25.5;
-      var li = isMain ? 4.2 : 2.2;
-      var swH = isMain ? 1.1 : 0.6;
-      fragH.appendChild(mkLine(100+Math.sin(ah)*(ro-li), 58-Math.cos(ah)*(ro-li), 100+Math.sin(ah)*ro, 58-Math.cos(ah)*ro, swH, 'var(--fg)', 1));
+      var ro = 26.8;
+      var li = isMain ? 4.8 : 2.4;
+      var swH = isMain ? 1.2 : 0.65;
+      fragH.appendChild(mkLine(100+Math.sin(ah)*(ro-li), 58-Math.cos(ah)*(ro-li), 100+Math.sin(ah)*ro, 58-Math.cos(ah)*ro, swH, 'var(--reg-mark)', 1));
       var lab = String(h===0?12:h);
-      var rh = 17.5;
-      fragHN.appendChild(mkText(100+Math.sin(ah)*rh, 58-Math.cos(ah)*rh+1.8, lab, 4.8, 'var(--fg)', isMain?700:500, 'middle'));
+      var rh = 18.2;
+      fragHN.appendChild(mkText(100+Math.sin(ah)*rh, 58-Math.cos(ah)*rh+1.9, lab, 5.0, 'var(--reg-mark)', isMain?700:500, 'middle', 1));
     }
     hourMarks.appendChild(fragH);
     hourNums.appendChild(fragHN);
@@ -189,13 +243,13 @@
     for (var s=0; s<60; s++){
       var as = (s*6) * Math.PI/180;
       var is5s = (s%5===0);
-      var ros = 21.5;
-      var lis = is5s ? 3.2 : 1.5;
-      fragS.appendChild(mkLine(100+Math.sin(as)*(ros-lis), 142-Math.cos(as)*(ros-lis), 100+Math.sin(as)*ros, 142-Math.cos(as)*ros, is5s?0.9:0.45, 'var(--fg)', is5s?1:0.7));
+      var ros = 22.8;
+      var lis = is5s ? 3.4 : 1.6;
+      fragS.appendChild(mkLine(100+Math.sin(as)*(ros-lis), 142-Math.cos(as)*(ros-lis), 100+Math.sin(as)*ros, 142-Math.cos(as)*ros, is5s?0.95:0.45, 'var(--reg-mark)', is5s?1:0.65));
       if (is5s){
         var labS = String(s===0?60:s);
-        var rs = 14.5;
-        fragSN.appendChild(mkText(100+Math.sin(as)*rs, 142-Math.cos(as)*rs+1.6, labS, 3.8, 'var(--fg-muted)', 600, 'middle'));
+        var rs = 15.2;
+        fragSN.appendChild(mkText(100+Math.sin(as)*rs, 142-Math.cos(as)*rs+1.7, labS, 4.0, 'var(--reg-mark-soft)', 600, 'middle', 1));
       }
     }
     secMarks.appendChild(fragS);
@@ -259,10 +313,10 @@
     try {
       wrap.style.transform = 'none';
       wrap.style.width = 'auto';
-      var aw = min(vw()*0.82, 980);
+      var aw = min(vw()*0.84, 980);
       var w = min(aw, min(vh()*0.82, 980));
       face.style.width = w + 'px'; face.style.height = w + 'px';
-      caption.style.fontSize = Math.max(10, Math.round(w*0.035)) + 'px';
+      caption.style.fontSize = Math.max(10, Math.round(w*0.034)) + 'px';
       var r = wrap.getBoundingClientRect();
       var ww = r.width || 1; var wh = r.height || 1;
       var s = min((vw()*0.96)/ww, (vh()*0.96)/wh) * min(1, userScale);
