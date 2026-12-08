@@ -23,6 +23,9 @@ Statische, eigenständige HTML-Seiten für einen Kiosk / Digital-Signage-Bildsch
 | Ringuhr | https://xxxn3m3s1sxxx.github.io/clock/ring.html | Drei konzentrische Fortschrittsbögen (Stunde, Minute, Sekunde), digitale Zeit in der Mitte. |
 | LCD/VFD | https://xxxn3m3s1sxxx.github.io/clock/lcd.html | Retro-Sieben-Segment-Anzeige im dunklen VFD-Panel auf weißem Grund (SVG). |
 | Chronometer | https://xxxn3m3s1sxxx.github.io/clock/chronometer.html | Klassischer Chronometer: feine Indizes, HH:mm:ss-Zeiger, Mondphasen-Apertur und Datumsfenster, dezente 3D-Tiefe. |
+| Nixie | https://xxxn3m3s1sxxx.github.io/clock/nixie.html | Nixie-Röhren-Look: leuchtende Ziffern in Glasröhren, warme Akzentfarbe, Datum darunter. |
+| Radar | https://xxxn3m3s1sxxx.github.io/clock/radar.html | Radar/Polar-Uhr: Sweep-Sektor, konzentrische Ringe, Analogzeiger plus Digitalzeit. |
+| World Clock | https://xxxn3m3s1sxxx.github.io/clock/world.html | Mehrere Zeitzonen gleichzeitig (`?zones=UTC,America/New_York,Asia/Tokyo`), lokale Hauptzeit groß. |
 
 ## Gemeinsames Verhalten
 
