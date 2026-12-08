@@ -34,8 +34,14 @@
     #now, #now::after { transition: none !important; filter: none !important; }
     #stage::before { filter: none; opacity: 0.18; transform: scale(0.9); }
   }
-  [data-theme="eink"] #stage{background:var(--surface)}
+  [data-theme="eink"] #stage{background:var(--surface);box-shadow:none}
   [data-theme="eink"] #stage::before{opacity:0}
+  [data-theme="eink"] #now{box-shadow:none}
+  [data-theme="eink"] #now::after{display:none}
+  [data-theme="eink"] .tick.on, [data-theme="eink"] .tick.five.on{background:#000}
+  [data-theme="eink"] .tick{background:#bbb}
+  [data-theme="eink"] .tick.five{background:#777}
+  [data-theme="eink"] #date{color:#111}
 </style>
 </head>
 <body>
@@ -136,7 +142,7 @@
   function renderSetup() { setupBox.style.display = 'block'; setupBox.innerHTML = 'FEINJUSTIERUNG  -  Pfeiltasten: verschieben | + / -: Groesse | 0: Reset\nscale=' + userScale.toFixed(2) + '  anchor=' + anchor + '  ox=' + ox.toFixed(1) + '  oy=' + oy.toFixed(1) + ' sec='+(showSec?1:0)+' date='+dateMode+' h12='+(h12?1:0)+'  |  Fenster ' + vw() + 'x' + vh() + '\nURL fuer die Anzeige:  ' + currentUrl(); }
   var lastSec = -1;
   function placeNow(sec) { var a = sec * (Math.PI * 2 / 60) - Math.PI / 2; nowEl.style.left = (rx + rx * Math.cos(a)).toFixed(1) + 'px'; nowEl.style.top = (ry + ry * Math.sin(a)).toFixed(1) + 'px'; nowEl.className='pulse'; setTimeout(function(){ nowEl.className=''; },150); }
-  function paintRing(sec) { if(!showSec){ for (var i=0;i<60;i++) marks[i].className = marks[i].className.replace(' on',''); nowEl.style.display='none'; lastSec=-1; return; } nowEl.style.display=''; if (sec === lastSec) return; var i; if (sec < lastSec) { for (i = 0; i < 60; i++) marks[i].className = marks[i].className.replace(' on', ''); i = 0; } else { i = lastSec + 1; } for (; i <= sec; i++) { if (marks[i].className.indexOf(' on') < 0) marks[i].className += ' on'; } lastSec = sec; placeNow(sec); }
+  function paintRing(sec) { if(!showSec){ for (var i=0;i<60;i++){ marks[i].className = marks[i].className.replace(' on',''); marks[i].style.display='none'; } nowEl.style.display='none'; lastSec=-1; return; } for (var j=0;j<60;j++){ marks[j].style.display=''; } nowEl.style.display=''; if (sec === lastSec) return; var i; if (sec < lastSec) { for (i = 0; i < 60; i++) marks[i].className = marks[i].className.replace(' on', ''); i = 0; } else { i = lastSec + 1; } for (; i <= sec; i++) { if (marks[i].className.indexOf(' on') < 0) marks[i].className += ' on'; } lastSec = sec; placeNow(sec); }
   function renderParts(p){ var hh=h12?p.hours12:p.hours24; clock.innerHTML = p2(hh) + ':' + p2(p.minutes) + (showSec?(':' + p2(p.seconds)):''); dateEl.textContent = formatDateParts(p); dateEl.style.display = (dateMode==='0') ? 'none' : ''; paintRing(p.seconds); }
   function tick() { try { var d = serverNow(); renderParts({hours24:d.getHours(),hours12:(d.getHours()%12)||12,minutes:d.getMinutes(),seconds:d.getSeconds(),day:d.getDay(),date:d.getDate(),month:d.getMonth(),year:d.getFullYear()}); ticks++; } catch (e) { err = String(e && e.message ? e.message : e); } if (debug) { dbg.style.display = 'block'; var ss=(window.KioskCore&&window.KioskCore.getSourceStatus)?window.KioskCore.getSourceStatus():timeSrc; var off=(window.KioskCore&&window.KioskCore.getOffsetMs)?window.KioskCore.getOffsetMs():offsetMs; dbg.innerHTML = 'tick=' + ticks + '\nw=' + vw() + ' h=' + vh() + '\nring=' + (rx * 2).toFixed(0) + 'x' + (ry * 2).toFixed(0) + '\nsrc=' + ss + ' offset=' + off + 'ms rtt=' + rttMs + (err ? '\nerr=' + err : ''); } }
   function key(e) { var k = e.keyCode || e.which; if (!setup) return; if (k === 37) ox -= 0.5; else if (k === 39) ox += 0.5; else if (k === 38) oy -= 0.5; else if (k === 40) oy += 0.5; else if (k === 107 || k === 187) userScale = Math.min(1, userScale + 0.05); else if (k === 109 || k === 189) userScale = Math.max(0.1, userScale - 0.05); else if (k === 48) { userScale = 1; ox = 0; oy = 0; anchor = 'center'; vanchor = 'middle'; } else return; if (e.preventDefault) e.preventDefault(); fit(); }
