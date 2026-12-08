@@ -29,6 +29,11 @@
   #dbg{display:none;position:fixed;left:0;top:0;z-index:10030;background:color-mix(in srgb,var(--surface) 94%, transparent);border:1px solid var(--border);font:12px/1.35 monospace;color:var(--fg);padding:4px;text-align:left;white-space:pre;line-height:1.35}
   .cap{display:block;font-family:var(--font-display,"ClockMono","Liberation Mono","Courier New",monospace);font-weight:700;font-size:0.55em;line-height:1.2;color:var(--fg-muted);letter-spacing:0.22em;padding-left:0.22em;margin-top:0.5em;text-transform:uppercase;white-space:nowrap;text-align:center;-webkit-font-smoothing:antialiased;}
   [data-theme="eink"] .bit, [data-theme="eink"] .bit.on{box-shadow:none;background-image:none}
+  [data-theme="eink"] .bit{background:#e6e6e6;border:1px solid #999}
+  [data-theme="eink"] .bit.on{background:#000;border-color:#000}
+  [data-theme="eink"] .bit .v{color:#555;opacity:.8}
+  [data-theme="eink"] .bit.on .v{color:#fff;opacity:1}
+  [data-theme="eink"] .bit.dim{opacity:.25}
   [data-theme="eink"] .col::after{display:none}
   @media (prefers-reduced-motion) {
     .bit { transition: none !important; }

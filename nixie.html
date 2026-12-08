@@ -9,7 +9,8 @@
   html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--fg)}
   body{display:grid;place-items:center;font-family:var(--font-ui)}
   .stage{--nixie:var(--nixie);--nixie-soft:var(--nixie-soft);display:flex;flex-direction:column;align-items:center;gap:min(2.5vh,24px);transform:translate3d(calc(var(--kiosk-ox) + var(--burnin-x)),calc(var(--kiosk-oy) + var(--burnin-y)),0) scale(var(--kiosk-scale));}
-  [data-theme="dark"] .stage,[data-theme="oled"] .stage,[data-theme="light"] .stage,[data-theme="blueprint"] .stage,[data-theme="eink"] .stage{--nixie:#ff9a52;--nixie-soft:rgba(255,140,60,.35)}
+  [data-theme="dark"] .stage,[data-theme="oled"] .stage,[data-theme="light"] .stage,[data-theme="blueprint"] .stage{--nixie:#ff9a52;--nixie-soft:rgba(255,140,60,.35)}
+  [data-theme="eink"] .stage{--nixie:#000;--nixie-soft:rgba(0,0,0,.15)}
   [data-theme="amber"] .stage{--nixie:#ffb45a;--nixie-soft:rgba(255,180,90,.35)}
   [data-theme="phosphor"] .stage{--nixie:#7dff9a;--nixie-soft:rgba(125,255,154,.28)}
   .row{display:flex;gap:min(1.2vw,16px);align-items:flex-end;padding:min(1.4vw,18px) min(1.2vw,16px) min(1vw,12px);border-radius:min(1vw,14px);background:linear-gradient(180deg,color-mix(in srgb,var(--surface) 55%, #000) 0%, color-mix(in srgb,var(--bg) 88%, #000) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.06), 0 18px 40px rgba(0,0,0,.35);}
@@ -42,9 +43,15 @@
   .sep{font-family:var(--font-display,monospace);font-size:min(5vw,72px);color:var(--nixie);align-self:center;margin:0 .2vw .8vw;text-shadow:0 0 8px var(--nixie),0 0 20px var(--nixie-soft);opacity:.9}
   .cap{font-family:var(--font-display,monospace);font-size:clamp(10px,1.2vw,18px);letter-spacing:.28em;color:var(--fg-muted);text-transform:uppercase;margin-top:.4vh;min-height:1.2em}
   .hidden{display:none!important}
-  [data-theme="eink"] .digit.on{text-shadow:none}
-  [data-theme="eink"] .tube{box-shadow:none;background:var(--surface)}
-  [data-theme="eink"] .ghost{opacity:.15}
+  [data-theme="eink"] .digit.on{text-shadow:none;color:#000}
+  [data-theme="eink"] .digit{color:rgba(0,0,0,.08);text-shadow:none}
+  [data-theme="eink"] .tube{box-shadow:none;background:#f5f5f5;border-color:#111}
+  [data-theme="eink"] .tube:before,[data-theme="eink"] .tube:after{display:none}
+  [data-theme="eink"] .ghost{opacity:.06;color:#000;text-shadow:none;filter:none}
+  [data-theme="eink"] .sep{color:#000;text-shadow:none;opacity:1}
+  [data-theme="eink"] .base{background:#d8d8d8;box-shadow:none}
+  [data-theme="eink"] .base:before,[data-theme="eink"] .base:after,[data-theme="eink"] .pin-row i{background:#888;box-shadow:none}
+  [data-theme="eink"] .row{box-shadow:none}
 </style>
 </head>
 <body>
