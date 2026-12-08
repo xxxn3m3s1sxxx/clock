@@ -60,7 +60,7 @@ Theme, Zeit-/Datums-Optionen, `scale`, `anchor`, `vanchor`, `ox`, `oy`, `src`, `
 | `?setup=1` | Overlay mit Pfeiltasten (verschieben), `+`/`-` (Größe), `0` (Reset). Zeigt die fertige URL zum Kopieren. |
 | `?debug=1` | Status Overlay: `src`, `offset`, `rtt`, `tick`, Fenstergröße. |
 | `?scale=0.8` | Größe multiplizieren (0.1 .. 5.0). Werte über 1.0 vergrößern die Uhr proportional; bei randfüllenden Motiven (z. B. `radar`, `wortuhr`, `world`) ist die Vergrößerung durch die Bildschirmkante begrenzt bzw. wird beschnitten (kein Scrollbalken). |
-| `?font=mono|tech` | Schrift für Textbeschriftung. `tech` (Space Grotesk) ist nicht gebündelt und fällt auf die Systemschrift zurück — sichtbar anders als `default`, aber nicht die benannte Schrift. |
+| `?font=mono|tech|grotesk` | Schrift für Textbeschriftung. `tech` = Space Grotesk, `grotesk` = Inter, `mono` = System-Monospace. Space Grotesk (700) und Inter (400/700) liegen als WOFF2 unter `fonts/` bei (SIL OFL 1.1, Lizenztexte daneben); schlägt das Laden fehl, greift die jeweilige Fallback-Kette im CSS. Weil Inter auch die UI-Schrift (`--font-ui`) ist, rendern Captions/Labels/Setup-Overlay auf allen Seiten einheitlich in Inter statt in der Systemschrift. |
 | `?anchor=left|center|right` | Horizontale Ausrichtung. |
 | `?vanchor=top|middle|bottom` | Vertikale Ausrichtung. |
 | `?ox=2.5`, `?oy=-1` | Feinverschiebung in Prozent der Fensterbreite/-höhe. |
@@ -97,6 +97,7 @@ Geprüft wird:
 - `sweep` — alle Uhren x Themes x Viewports: keine Seiten-/Konsolenfehler, kein Scrollbalken, kein abgeschnittenes Uhr-Element
 - `invariants` — `matrix`/`splitflap` bleiben einzeilig; `eink` ohne `box-shadow`, `filter`, Blur und laufende Animation
 - `params` — `?scale`, `?ox`, `?oy`, `?anchor` und `?vanchor` verändern das Bild sichtbar (eingefrorene Uhr, Animationen aus) und `scale=0.7` skaliert messbar auf ~70 %
+- `fonts` — die gebündelten Webfonts (Space Grotesk, Inter) laden mit HTTP 200 und `?font=tech` / `?font=grotesk` ändern das gerenderte Bild
 
 Exit-Code 0 nur wenn alle gewählten Checks grün sind. Nicht abgedeckt: Geschmacksurteile, echte Geräte/Screenshots und `?cycle`-Rotationen über mehrere Minuten.
 

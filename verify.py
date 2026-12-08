@@ -20,6 +20,8 @@ Checks
                 box-shadow, filter, blur or running animation
     params      ?scale, ?ox, ?oy, ?anchor and ?vanchor visibly change the render
                 on the pages that document them (frozen clock, animations off)
+    fonts       bundled Space Grotesk / Inter load with HTTP 200 and ?font=tech
+                and ?font=grotesk change the measured text width
 """
 from __future__ import annotations
 
@@ -155,6 +157,32 @@ INVARIANTS_JS = """() => {
   out.einkViolations = bad.slice(0, 10);
   out.einkViolationCount = bad.length;
   return out;
+}"""
+
+
+FONTS_JS = """async () => {
+  const res = {loaded: {}, widths: {}, family: null};
+  for (const spec of ['700 100px "Space Grotesk"', '700 100px "Inter"', '400 100px "Inter"']) {
+    try { await document.fonts.load(spec); } catch (e) {}
+  }
+  res.loaded['Space Grotesk'] = {
+    w700: document.fonts.check('700 100px "Space Grotesk"'),
+    w400: document.fonts.check('400 100px "Space Grotesk"'),
+  };
+  res.loaded['Inter'] = {
+    w700: document.fonts.check('700 100px "Inter"'),
+    w400: document.fonts.check('400 100px "Inter"'),
+  };
+  const el = document.querySelector('#c') || document.querySelector('#clock') ||
+             document.querySelector('#stage') || document.querySelector('#wrap') ||
+             document.querySelector('.kiosk-stage') || document.querySelector('.stage');
+  if (el) {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    res.widths.text = +range.getBoundingClientRect().width.toFixed(2);
+    res.family = getComputedStyle(el).fontFamily;
+  }
+  return res;
 }"""
 
 
@@ -355,17 +383,65 @@ def check_params(page, base, findings):
                           "details": detail}
 
 
+def check_fonts(page, base, findings):
+    """The bundled webfonts must load and visibly change the render."""
+    fails, detail = [], {}
+    font_pages = ["digital", "studio", "balken", "splitflap"]
+    wanted = {"tech": "Space Grotesk", "grotesk": "Inter"}
+    for pg in font_pages:
+        detail[pg] = {}
+        shots = {}
+        for state in ("default", "tech", "grotesk"):
+            qs = "" if state == "default" else f"&font={state}"
+            tab = page.context.new_page()
+            tab.set_viewport_size({"width": 1074, "height": 672})
+            tab.add_init_script(FREEZE_JS)
+            woff = []
+            tab.on("response", lambda r: woff.append((r.url.split("/")[-1], r.status))
+                   if ".woff2" in r.url else None)
+            try:
+                tab.goto(f"{base}/{pg}.html?src=local&theme=dark{qs}",
+                         wait_until="load", timeout=20000)
+                tab.add_style_tag(content=STATIC_CSS)
+                tab.wait_for_timeout(800)
+                d = tab.evaluate(FONTS_JS)
+                shots[state] = tab.screenshot(animations="disabled")
+            except Exception as exc:  # noqa: BLE001
+                fails.append({"page": pg, "state": state, "kind": "load",
+                              "detail": str(exc)[:160]})
+                tab.close()
+                continue
+            detail[pg][state] = {"width": d["widths"].get("text"), "family": d["family"],
+                                 "woff2": sorted(set(woff))}
+            bad = [w for w in woff if w[1] != 200]
+            if bad:
+                fails.append({"page": pg, "state": state, "kind": "font-http",
+                              "detail": bad[:4]})
+            if state in wanted:
+                fam = wanted[state]
+                if not d["loaded"].get(fam, {}).get("w700"):
+                    fails.append({"page": pg, "state": state, "kind": "not-loaded",
+                                  "detail": fam})
+            tab.close()
+        for state in ("tech", "grotesk"):
+            if state in shots and "default" in shots and shots[state] == shots["default"]:
+                fails.append({"page": pg, "kind": f"{state}-no-visual-change"})
+    findings["fonts"] = {"status": "failed" if fails else "passed",
+                         "failures": fails[:20], "failure_count": len(fails),
+                         "details": detail}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Clock kiosk regression checks")
     ap.add_argument("--quick", action="store_true", help="2 themes x 2 viewports")
-    ap.add_argument("--only", default="syntax,sweep,invariants,params",
+    ap.add_argument("--only", default="syntax,sweep,invariants,params,fonts",
                     help="comma list of checks")
     ap.add_argument("--json", action="store_true", help="print JSON summary")
     ap.add_argument("--headed", action="store_true", help="show the browser")
     args = ap.parse_args(argv)
 
     selected = [c.strip() for c in args.only.split(",") if c.strip()]
-    unknown = set(selected) - {"syntax", "sweep", "invariants", "params"}
+    unknown = set(selected) - {"syntax", "sweep", "invariants", "params", "fonts"}
     if unknown:
         print(f"unknown checks: {sorted(unknown)}", file=sys.stderr)
         return 2
@@ -393,6 +469,8 @@ def main(argv=None):
                 check_invariants(page, base, findings)
             if "params" in selected:
                 check_params(page, base, findings)
+            if "fonts" in selected:
+                check_fonts(page, base, findings)
         finally:
             ctx.close()
             browser.close()
