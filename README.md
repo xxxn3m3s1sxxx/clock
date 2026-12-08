@@ -53,13 +53,14 @@ Alle Seiten teilen sich denselben Vertrag:
 
 ## Feinjustierung am Bildschirm
 
-Alle Parameter funktionieren auf allen Seiten:
+Theme, Zeit-/Datums-Optionen, `scale`, `anchor`, `vanchor`, `ox`, `oy`, `src`, `setup` und `debug` gelten auf allen Seiten. `?font` wirkt nur dort, wo die Uhr Textbeschriftung nutzt; Uhren mit fest gezeichneten SVG-Ziffern (z. B. `analog`, `chronometer`, `index`, `lcd`, `matrix`, `regulator`, `ring`, `segment`, `swiss`) behalten ihre Motivschrift.
 
 | Parameter | Bedeutung |
 |---|---|
 | `?setup=1` | Overlay mit Pfeiltasten (verschieben), `+`/`-` (Größe), `0` (Reset). Zeigt die fertige URL zum Kopieren. |
 | `?debug=1` | Status Overlay: `src`, `offset`, `rtt`, `tick`, Fenstergröße. |
 | `?scale=0.8` | Größe multiplizieren (0.1 .. 5.0). Werte über 1.0 vergrößern die Uhr proportional; bei randfüllenden Motiven (z. B. `radar`, `wortuhr`, `world`) ist die Vergrößerung durch die Bildschirmkante begrenzt bzw. wird beschnitten (kein Scrollbalken). |
+| `?font=mono|tech` | Schrift für Textbeschriftung. `tech` (Space Grotesk) ist nicht gebündelt und fällt auf die Systemschrift zurück — sichtbar anders als `default`, aber nicht die benannte Schrift. |
 | `?anchor=left|center|right` | Horizontale Ausrichtung. |
 | `?vanchor=top|middle|bottom` | Vertikale Ausrichtung. |
 | `?ox=2.5`, `?oy=-1` | Feinverschiebung in Prozent der Fensterbreite/-höhe. |
