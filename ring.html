@@ -276,8 +276,13 @@
       var mm = d.getMinutes();
       var ss = d.getSeconds();
       var ms = d.getMilliseconds();
-      digital.innerHTML = p2(hh) + ':' + p2(mm) + (showSec ? (':' + p2(ss)) : '');
-      if (captionEl) captionEl.innerHTML = showDate ? (WD[d.getDay()] + ', ' + d.getDate() + '. ' + MO[d.getMonth()] + ' ' + d.getFullYear()) : '';
+      var ampm = h12 ? (d.getHours() >= 12 ? ' PM' : ' AM') : '';
+      digital.innerHTML = p2(hh) + ':' + p2(mm) + (showSec ? (':' + p2(ss)) : '') + ampm;
+      if (captionEl) {
+        var _q = window.location.search || '';
+        var _dm = /[?&]date=short/.test(_q) ? 'short' : ((coreCfg && coreCfg.date === 'short') ? 'short' : 'full');
+        captionEl.innerHTML = showDate ? (_dm === 'short' ? (String(d.getDate()).padStart(2,'0') + '.' + String(d.getMonth()+1).padStart(2,'0') + '.' + d.getFullYear()) : (WD[d.getDay()] + ', ' + d.getDate() + '. ' + MO[d.getMonth()] + ' ' + d.getFullYear())) : '';
+      }
       // progress fractions
       var secFrac = (ss + ms / 1000) / 60;
       var minFrac = (mm + ss / 60) / 60;

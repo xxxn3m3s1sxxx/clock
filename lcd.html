@@ -383,7 +383,11 @@
       var str = hh + mm + ss;
       for (var i = 0; i < 6; i++) setDigit(i, str.charAt(i));
       if (!showSec) { setDigit(4,' '); setDigit(5,' '); if(colonEls[1]){ colonEls[1][0].setAttribute('class','colon'); colonEls[1][1].setAttribute('class','colon'); } }
-      if (captionEl) captionEl.innerHTML = showDate ? (WD[d.getDay()] + ', ' + d.getDate() + '. ' + MO[d.getMonth()] + ' ' + d.getFullYear()) : '';
+      if (captionEl) {
+        var _q = window.location.search || '';
+        var _dm = /[?&]date=short/.test(_q) ? 'short' : ((coreCfg && coreCfg.date === 'short') ? 'short' : 'full');
+        captionEl.innerHTML = showDate ? (_dm === 'short' ? (String(d.getDate()).padStart(2,'0') + '.' + String(d.getMonth()+1).padStart(2,'0') + '.' + d.getFullYear()) : (WD[d.getDay()] + ', ' + d.getDate() + '. ' + MO[d.getMonth()] + ' ' + d.getFullYear())) : '';
+      }
       // blink colons softly via opacity toggle (opacity-only change, no layout)
       var on = (d.getSeconds() % 2) === 0 ? 'colon on' : 'colon';
       for (var c = 0; c < colonEls.length; c++) {

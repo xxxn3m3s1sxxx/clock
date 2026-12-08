@@ -226,7 +226,11 @@
     for (var j=0;j<secEls.length;j++){ if(secEls[j]) secEls[j].style.opacity = showSec ? '' : '0'; }
     var seps = wrap.getElementsByClassName ? wrap.getElementsByClassName('sep') : [];
     if (seps && seps[1]) seps[1].style.opacity = showSec ? '' : '0';
-    if (captionEl) captionEl.innerHTML = showDate ? (WD[d.getDay()] + ', ' + d.getDate() + '. ' + MO[d.getMonth()] + ' ' + d.getFullYear()) : '';
+          if (captionEl) {
+        var _q = window.location.search || '';
+        var _dm = /[?&]date=short/.test(_q) ? 'short' : ((coreCfg && coreCfg.date === 'short') ? 'short' : 'full');
+        captionEl.innerHTML = showDate ? (_dm === 'short' ? (String(d.getDate()).padStart(2,'0') + '.' + String(d.getMonth()+1).padStart(2,'0') + '.' + d.getFullYear()) : (WD[d.getDay()] + ', ' + d.getDate() + '. ' + MO[d.getMonth()] + ' ' + d.getFullYear())) : '';
+      }
   }
 
   function dim(el) {

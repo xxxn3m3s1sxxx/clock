@@ -319,7 +319,11 @@
     sweepHand.style.transform = 'rotate(' + (s * 6).toFixed(3) + 'deg)';
     dateText.textContent = String(now.getDate());
     updateMoon(now);
-    if (captionEl) captionEl.innerHTML = showDate ? (WD[now.getDay()] + ', ' + now.getDate() + '. ' + MO[now.getMonth()] + ' ' + now.getFullYear()) : '';
+          if (captionEl) {
+        var _q = window.location.search || '';
+        var _dm = /[?&]date=short/.test(_q) ? 'short' : ((coreCfg && coreCfg.date === 'short') ? 'short' : 'full');
+        captionEl.innerHTML = showDate ? (_dm === 'short' ? (String(now.getDate()).padStart(2,'0') + '.' + String(now.getMonth()+1).padStart(2,'0') + '.' + now.getFullYear()) : (WD[now.getDay()] + ', ' + now.getDate() + '. ' + MO[now.getMonth()] + ' ' + now.getFullYear())) : '';
+      }
   }
 
   function fit() {
