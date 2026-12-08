@@ -85,8 +85,10 @@
     if (config.font && config.font !== 'default') root.setAttribute('data-font', config.font);
     else root.removeAttribute('data-font');
     root.style.setProperty('--kiosk-scale', String(config.scale));
-    root.style.setProperty('--kiosk-ox', String(config.ox) + 'px');
-    root.style.setProperty('--kiosk-oy', String(config.oy) + 'px');
+    // ox/oy sind laut README Prozent der Fensterbreite/-hoehe, nicht Pixel.
+    // vw/vh macht sie auf allen Seiten (auch den transform-basierten) einheitlich.
+    root.style.setProperty('--kiosk-ox', String(config.ox) + 'vw');
+    root.style.setProperty('--kiosk-oy', String(config.oy) + 'vh');
     // keep legacy --user-scale compat
     root.style.setProperty('--user-scale', String(config.scale));
   }
@@ -374,6 +376,33 @@
     } catch(e) { cb(false); }
   }
 
+  // Anchor/vanchor fuer Seiten, die die gemeinsame .kiosk-stage-Klasse nutzen
+  // (z. B. wortuhr.html). Seiten mit eigener fit()-Logik positionieren selbst.
+  function positionStages() {
+    var stages = document.querySelectorAll('.kiosk-stage');
+    if (!stages.length) return;
+    var vw = window.innerWidth || document.documentElement.clientWidth || 800;
+    var vh = window.innerHeight || document.documentElement.clientHeight || 600;
+    for (var i = 0; i < stages.length; i++) {
+      var el = stages[i];
+      el.style.setProperty('--kiosk-anchor-x', '0px');
+      el.style.setProperty('--kiosk-anchor-y', '0px');
+      var r = el.getBoundingClientRect();
+      var dx = 0, dy = 0;
+      if (config.anchor === 'left') dx = vw * 0.025 - (vw - r.width) / 2;
+      else if (config.anchor === 'right') dx = (vw - r.width - vw * 0.025) - (vw - r.width) / 2;
+      if (config.vanchor === 'top') dy = vh * 0.02 - (vh - r.height) / 2;
+      else if (config.vanchor === 'bottom') dy = (vh - r.height - vh * 0.02) - (vh - r.height) / 2;
+      // Rand-Clamp: bei fast randfuellenden Stages ist der 2.5%-Rand nicht
+      // einhaltbar - dann an die Kante andocken statt aus dem Viewport schieben.
+      var maxDx = Math.max(0, (vw - r.width) / 2), maxDy = Math.max(0, (vh - r.height) / 2);
+      if (dx > maxDx) dx = maxDx; if (dx < -maxDx) dx = -maxDx;
+      if (dy > maxDy) dy = maxDy; if (dy < -maxDy) dy = -maxDy;
+      el.style.setProperty('--kiosk-anchor-x', dx.toFixed(1) + 'px');
+      el.style.setProperty('--kiosk-anchor-y', dy.toFixed(1) + 'px');
+    }
+  }
+
   function init() {
     applyTheme();
     ensureSetup();
@@ -388,6 +417,12 @@
     syncTime().then(function(){ tick(true); });
     // resync every 5 minutes
     setInterval(function(){ syncTime(); }, 5 * 60 * 1000);
+    // anchor/vanchor for .kiosk-stage pages (after layout settles)
+    positionStages();
+    setTimeout(positionStages, 100);
+    setTimeout(positionStages, 500);
+    window.addEventListener('resize', positionStages);
+    window.addEventListener('orientationchange', function(){ setTimeout(positionStages, 150); });
     // start RAF loop (for sub-second clocks / smooth updates)
     loop();
   }

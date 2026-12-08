@@ -11,7 +11,7 @@
 
   .stage{
     display:flex;flex-direction:column;align-items:center;gap:min(2vh,18px);
-    transform:translate3d(calc(var(--kiosk-ox) + var(--burnin-x)),calc(var(--kiosk-oy) + var(--burnin-y)),0) scale(var(--kiosk-scale));
+    transform:translate3d(calc(var(--kiosk-ox) + var(--stage-anchor-x,0px) + var(--burnin-x)),calc(var(--kiosk-oy) + var(--stage-anchor-y,0px) + var(--burnin-y)),0) scale(var(--kiosk-scale));
     -webkit-user-select:none;user-select:none;
   }
 
@@ -282,7 +282,7 @@
       '--- Radar Uhr / Setup ---',
       'URL: ' + u,
       '',
-      'Optionen: ?theme=light|dark|oled|amber|phosphor|blueprint|eink  &font=...  &sec=0|1  &date=0|1|short|iso  &h12=1  &tz=...  &burnin=1  &scale=0.1..5  &anchor=left|center|right  &vanchor=top|middle|bottom  &ox=px  &oy=px  &src=local  &debug=1  &setup=1',
+      'Optionen: ?theme=light|dark|oled|amber|phosphor|blueprint|eink  &font=...  &sec=0|1  &date=0|1|short|iso  &h12=1  &tz=...  &burnin=1  &scale=0.1..5  &anchor=left|center|right  &vanchor=top|middle|bottom  &ox=%  &oy=%  &src=local  &debug=1  &setup=1',
       '',
       'Status: src=' + ((detail&&detail.srcStatus)||'core') + ' sec=' + ((cfg.sec===0||cfg.sec==='0')?0:1) + ' date=' + (cfg.date ?? '1') + ' h12=' + (!!cfg.h12)
     ].join('\n');
@@ -348,24 +348,45 @@
       const inst = stage.querySelector('.instrument');
       const readout = stage.querySelector('.readout');
       const root = document.documentElement;
+      const cfg = (window.KioskCore && window.KioskCore.config) || {};
       const ks = parseFloat(getComputedStyle(root).getPropertyValue('--kiosk-scale')) || 1;
+      // scale<1 verkleinert sichtbar (vorher war scale komplett wirkungslos, weil
+      // die Fit-Berechnung die Skalierung wieder herausrechnete). scale>1 bleibt
+      // eingepasst, damit das Gehaeuse nicht oben aus dem Viewport schneidet.
+      const comp = ks > 1 ? ks : 1;
       // reset to measure
       inst.style.width = '200px';
       readout.style.width = '200px';
       // available height for instrument after readout + gaps
-      const gap = Math.max(8, Math.min((vh/ks)*0.02, 18));
+      const gap = Math.max(8, Math.min((vh/comp)*0.02, 18));
       stage.style.gap = gap + 'px';
       // estimate readout height
-      readout.style.width = Math.min((vw/ks)*0.92, 760) + 'px';
-      const rh = (readout.getBoundingClientRect().height || (vh*0.18)) / ks;
+      readout.style.width = Math.min((vw/comp)*0.92, 760) + 'px';
+      const rh = (readout.getBoundingClientRect().height || (vh*0.18)) / comp;
       // 0.90 statt 0.96: 2% Luft je Seite lagen am oberen Rand auf der Kante
       // (Browser-Chrome/Zoom) und schnitten das Gehaeuse an. Gleiche Korrektur
       // wie regulator.html (PR #28).
-      const availH = Math.max(120, (vh/ks)*0.90 - rh - gap);
-      const availW = Math.max(120, (vw/ks)*0.94);
+      const availH = Math.max(120, (vh/comp)*0.90 - rh - gap);
+      const availW = Math.max(120, (vw/comp)*0.94);
       const size = Math.floor(Math.max(120, Math.min(availW, availH, 760)));
       inst.style.width = size + 'px';
       readout.style.width = size + 'px';
+      // Anchor/vanchor relativ zur zentrierten Lage; ox/oy bleiben additiv.
+      stage.style.setProperty('--stage-anchor-x','0px');
+      stage.style.setProperty('--stage-anchor-y','0px');
+      const r = stage.getBoundingClientRect();
+      const a = cfg.anchor || 'center', va = cfg.vanchor || 'middle';
+      let dx = 0, dy = 0;
+      if (a === 'left') dx = vw*0.025 - (vw-r.width)/2;
+      else if (a === 'right') dx = (vw-r.width-vw*0.025) - (vw-r.width)/2;
+      if (va === 'top') dy = vh*0.02 - (vh-r.height)/2;
+      else if (va === 'bottom') dy = (vh-r.height-vh*0.02) - (vh-r.height)/2;
+      // Rand-Clamp: nicht aus dem Viewport schieben, wenn der Rand nicht passt.
+      const maxDx = Math.max(0, (vw-r.width)/2), maxDy = Math.max(0, (vh-r.height)/2);
+      if (dx > maxDx) dx = maxDx; if (dx < -maxDx) dx = -maxDx;
+      if (dy > maxDy) dy = maxDy; if (dy < -maxDy) dy = -maxDy;
+      stage.style.setProperty('--stage-anchor-x', dx.toFixed(1)+'px');
+      stage.style.setProperty('--stage-anchor-y', dy.toFixed(1)+'px');
     }catch(e){}
   }
 
