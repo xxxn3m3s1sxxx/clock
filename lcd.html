@@ -110,12 +110,13 @@
   var core=window.KioskCore; var coreCfg=(core&&core.config)?core.config:null;
   function useCore(){ return !!(core&&core.config); }
   var _qs=(window.location.search||'');
-  var _secP=new RegExp('[?&]sec=0(?!\\d)').test(_qs);
+  var _secP=/[?&]sec=0(?!\d)/.test(_qs);
+  var _secP1=/[?&]sec=1(?!\d)/.test(_qs);
   var _dateP=new RegExp('[?&]date=0(?!\\d)').test(_qs);
   var _h12P=new RegExp('[?&]h12=(1|true)').test(_qs);
-  var showSec=_secP?false:((coreCfg&&typeof coreCfg.showSeconds==='boolean')?coreCfg.showSeconds:true);
-  var showDate=_dateP?false:((coreCfg&&typeof coreCfg.showDate==='boolean')?coreCfg.showDate:true);
-  var h12=_h12P?true:((coreCfg&&typeof coreCfg.h12==='boolean')?coreCfg.h12:false);
+  var showSec=_secP?false:(_secP1?true:!((coreCfg && coreCfg.sec === 0)));
+  var showDate=_dateP?false:!((coreCfg && (coreCfg.date === '0' || coreCfg.date === 0)));
+  var h12=_h12P?true:!!(coreCfg && (coreCfg.h12 === 1 || coreCfg.h12 === true));
   var panel = document.getElementById('panel');
   var face = document.getElementById('face');
   var digitsG = document.getElementById('digits');
