@@ -22,6 +22,9 @@ Checks
                 on the pages that document them (frozen clock, animations off)
     fonts       bundled Space Grotesk / Inter load with HTTP 200 and ?font=tech
                 and ?font=grotesk change the measured text width
+    lollipop    swiss second hand: ring interior stays open (no dial-coloured
+                mask, shaft stops at the ring) and the minute hand is visible
+                through it when both hands align
 """
 from __future__ import annotations
 
@@ -431,17 +434,142 @@ def check_fonts(page, base, findings):
                          "details": detail}
 
 
+FREEZE_AT_JS = """(iso) => {
+  const FIXED = Date.parse(iso);
+  const RealDate = Date;
+  function Frozen(...args) {
+    if (args.length === 0) return new RealDate(FIXED);
+    return new RealDate(...args);
+  }
+  Frozen.prototype = RealDate.prototype;
+  Frozen.now = () => FIXED;
+  Frozen.parse = RealDate.parse;
+  Frozen.UTC = RealDate.UTC;
+  window.Date = Frozen;
+}"""
+
+LOLLIPOP_JS = """() => {
+  const g = document.getElementById('sHand');
+  if (!g) return null;
+  const circles = [...g.querySelectorAll('circle')];
+  const ring = circles.find(c => c.getAttribute('fill') === 'none');
+  if (!ring) return null;
+  const m = ring.getScreenCTM();
+  const rc = {x: m.a * 50 + m.c * 19 + m.e, y: m.b * 50 + m.d * 19 + m.f};
+  const shaft = g.querySelector('line');
+  const mh = document.querySelector('#mHand polygon');
+  const hit = document.elementsFromPoint(rc.x, rc.y).map(e => {
+    const g = e.closest && e.closest('#mHand, #hHand, #sHand');
+    return g ? g.id : null;
+  }).filter(Boolean);
+  return {
+    ringCenter: rc,
+    unitPx: Math.hypot(m.a, m.b),
+    ringR: +ring.getAttribute('r'),
+    ringCy: +ring.getAttribute('cy'),
+    shaftY2: +shaft.getAttribute('y2'),
+    masked: circles.some(c => (c.getAttribute('fill') || '').includes('swiss-dial')),
+    innerDot: circles.filter(c => c !== ring &&
+               +c.getAttribute('r') < 1.2 && c.getAttribute('cy') === '19.0').length,
+    minuteFill: mh ? getComputedStyle(mh).fill : null,
+    hitStack: hit,
+    transform: g.getAttribute('transform')
+  };
+}"""
+
+
+def check_lollipop(page, base, findings):
+    """The swiss lollipop must stay an open ring: the minute hand shows through."""
+    fails, detail = [], {}
+    try:
+        from PIL import Image  # soft dependency, only used for the pixel cut
+        import io as _io
+    except ImportError:  # noqa: N818 - optional
+        Image = None
+    cases = (("over_minute_hand", "2026-12-08T12:00:00Z", "hand"),
+             ("over_empty_dial", "2026-12-08T12:00:30Z", "dial"))
+    for theme in ("dark", "light", "eink"):
+        detail[theme] = {}
+        for name, iso, expect in cases:
+            tab = page.context.new_page()
+            tab.set_viewport_size({"width": 1074, "height": 672})
+            tab.add_init_script(f"({FREEZE_AT_JS})('{iso}')")
+            try:
+                tab.goto(f"{base}/swiss.html?src=local&theme={theme}",
+                         wait_until="load", timeout=20000)
+                tab.add_style_tag(content=STATIC_CSS)
+                tab.wait_for_timeout(700)
+                d = tab.evaluate(LOLLIPOP_JS)
+                if not d:
+                    fails.append({"theme": theme, "case": name, "kind": "no-sHand"})
+                    continue
+                near_edge = d["ringCy"] + d["ringR"]
+                if d["masked"]:
+                    fails.append({"theme": theme, "case": name,
+                                  "kind": "dial-mask-in-ring"})
+                if d["innerDot"]:
+                    fails.append({"theme": theme, "case": name, "kind": "inner-dot"})
+                if d["shaftY2"] < near_edge - 1.0:
+                    fails.append({"theme": theme, "case": name, "kind": "shaft-crosses-ring",
+                                  "detail": {"shaftY2": d["shaftY2"], "ringNearEdge": near_edge}})
+                # stacking: at the ring centre the minute hand must be the top clock layer
+                want = "mHand" if expect == "hand" else None
+                if want and want not in d["hitStack"]:
+                    fails.append({"theme": theme, "case": name, "kind": "minute-hand-not-on-top",
+                                  "detail": d["hitStack"]})
+                rec = {"shaftY2": d["shaftY2"], "ringNearEdge": near_edge,
+                       "masked": d["masked"], "innerDot": d["innerDot"],
+                       "hitStack": d["hitStack"], "transform": d["transform"]}
+                if Image is not None:
+                    shot = tab.screenshot(animations="disabled")
+                    im = Image.open(_io.BytesIO(shot)).convert("RGB")
+                    px = im.load()
+                    u, cx, cy = d["unitPx"], d["ringCenter"]["x"], d["ringCenter"]["y"]
+                    def rgb(txt):
+                        txt = txt.replace("rgba(", "").replace("rgb(", "").replace(")", "")
+                        return tuple(int(float(v)) for v in txt.split(",")[:3])
+                    hand = rgb(d["minuteFill"])
+                    dial = px[int(cx + 4 * u), int(cy + 5 * u)]
+                    def dist(a, b):
+                        return sum((a[i] - b[i]) ** 2 for i in range(3)) ** 0.5
+                    cut = [px[int(round(cx + t / 10 * u)), int(round(cy))]
+                           for t in range(-25, 26)]
+                    hand_px = sum(1 for c in cut if dist(c, hand) < 45)
+                    run = best = 0
+                    for c in cut:
+                        run = run + 1 if dist(c, hand) < 45 else 0
+                        best = max(best, run)
+                    rec.update({"hand_px_in_ring": hand_px, "longest_run": best})
+                    if expect == "hand" and best < 6:
+                        fails.append({"theme": theme, "case": name,
+                                      "kind": "minute-hand-not-visible-through-ring",
+                                      "detail": {"longest_run": best, "hand_px": hand_px}})
+                    if expect == "dial" and hand_px > 2:
+                        fails.append({"theme": theme, "case": name,
+                                      "kind": "ring-interior-not-empty",
+                                      "detail": {"hand_px": hand_px}})
+                detail[theme][name] = rec
+            except Exception as exc:  # noqa: BLE001
+                fails.append({"theme": theme, "case": name, "kind": "load",
+                              "detail": str(exc)[:160]})
+            finally:
+                tab.close()
+    findings["lollipop"] = {"status": "failed" if fails else "passed",
+                            "failures": fails[:20], "failure_count": len(fails),
+                            "details": detail}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Clock kiosk regression checks")
     ap.add_argument("--quick", action="store_true", help="2 themes x 2 viewports")
-    ap.add_argument("--only", default="syntax,sweep,invariants,params,fonts",
+    ap.add_argument("--only", default="syntax,sweep,invariants,params,fonts,lollipop",
                     help="comma list of checks")
     ap.add_argument("--json", action="store_true", help="print JSON summary")
     ap.add_argument("--headed", action="store_true", help="show the browser")
     args = ap.parse_args(argv)
 
     selected = [c.strip() for c in args.only.split(",") if c.strip()]
-    unknown = set(selected) - {"syntax", "sweep", "invariants", "params", "fonts"}
+    unknown = set(selected) - {"syntax", "sweep", "invariants", "params", "fonts", "lollipop"}
     if unknown:
         print(f"unknown checks: {sorted(unknown)}", file=sys.stderr)
         return 2
@@ -471,6 +599,8 @@ def main(argv=None):
                 check_params(page, base, findings)
             if "fonts" in selected:
                 check_fonts(page, base, findings)
+            if "lollipop" in selected:
+                check_lollipop(page, base, findings)
         finally:
             ctx.close()
             browser.close()
