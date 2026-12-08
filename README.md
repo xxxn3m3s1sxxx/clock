@@ -53,7 +53,7 @@ Alle Seiten teilen sich denselben Vertrag:
 
 ## Feinjustierung am Bildschirm
 
-Theme, Zeit-/Datums-Optionen, `scale`, `anchor`, `vanchor`, `ox`, `oy`, `src`, `setup` und `debug` gelten auf allen Seiten. `?font` wirkt dort, wo Text oder Ziffern die Display-Schrift (`--font-display`) nutzen: auf 10 Seiten wechseln dadurch auch die Hauptziffern (`digital`, `studio`, `progress`, `wortuhr`, `binaer`, `nixie`, `splitflap`, `balken`, `radar`, `world`). Uhren mit fest gezeichneten SVG-Ziffern (`analog`, `chronometer`, `index`, `lcd`, `matrix`, `regulator`, `ring`, `segment`, `swiss`) bleiben unverändert.
+Theme, Zeit-/Datums-Optionen, `scale`, `anchor`, `vanchor`, `ox`, `oy`, `src`, `setup`, `debug` und `nav` gelten auf allen Seiten. `?font` wirkt dort, wo Text oder Ziffern die Display-Schrift (`--font-display`) nutzen: auf 10 Seiten wechseln dadurch auch die Hauptziffern (`digital`, `studio`, `progress`, `wortuhr`, `binaer`, `nixie`, `splitflap`, `balken`, `radar`, `world`). Uhren mit fest gezeichneten SVG-Ziffern (`analog`, `chronometer`, `index`, `lcd`, `matrix`, `regulator`, `ring`, `segment`, `swiss`) bleiben unverändert.
 
 | Parameter | Bedeutung |
 |---|---|
@@ -65,6 +65,7 @@ Theme, Zeit-/Datums-Optionen, `scale`, `anchor`, `vanchor`, `ox`, `oy`, `src`, `
 | `?vanchor=top|middle|bottom` | Vertikale Ausrichtung. |
 | `?ox=2.5`, `?oy=-1` | Feinverschiebung in Prozent der Fensterbreite/-höhe. |
 | `?src=local` | Gerätezeit statt GitHub-Zeit (nur Diagnose). |
+| `?nav=0` | Manuelle Navigation ausschalten. Standard: an — `←`/`→`, Swipe nach links/rechts und Klick in die linke/rechte 18 % der Breite wechseln zur nächsten/vorigen Uhr. Reihenfolge = `modes` (z. B. `?modes=digital,studio,analog`), sonst feste Standardreihenfolge. Bei `?setup=1` bleibt sie aus, damit die Pfeiltasten weiter die Uhr verschieben. |
 
 Beispiel: `https://xxxn3m3s1sxxx.github.io/clock/studio.html?scale=0.9&oy=-2&setup=1`
 
@@ -99,6 +100,7 @@ Geprüft wird:
 - `params` — `?scale`, `?ox`, `?oy`, `?anchor` und `?vanchor` verändern das Bild sichtbar (eingefrorene Uhr, Animationen aus) und `scale=0.7` skaliert messbar auf ~70 %
 - `fonts` – die gebündelten Webfonts (Space Grotesk, Inter) laden mit HTTP 200 und `?font=tech` / `?font=grotesk` ändern das gerenderte Bild
 - `lollipop` – Swiss-Sekundenzeiger: die Welle endet am Ring und überquert das Ringinnere nicht, die Spitze ist ein eigenes, verjüngtes Element jenseits des Rings, in der Mitte bleibt der Punkt, und nichts im Ring ist zifferblattfarben gefüllt; entscheidend ist ein Differenzbild: Minutenzeiger ausblenden muss das Ringinnere sichtbar verändern (ohne Pillow übersprungen)
+- `nav` – manuelle Navigation: `←`/`→`, Swipe links/rechts und Klick in die Seitenränder wechseln zur nächsten/vorigen Uhr (Wrap-around, alle URL-Parameter bleiben, `setup` wird nicht mitgenommen); `?nav=0` schaltet alles ab, `?setup=1` lässt die Pfeiltasten der Uhr unangetastet, Klicks auf interaktive Elemente navigieren nicht
 
 Exit-Code 0 nur wenn alle gewählten Checks grün sind. Nicht abgedeckt: Geschmacksurteile, echte Geräte/Screenshots und `?cycle`-Rotationen über mehrere Minuten.
 
@@ -107,7 +109,7 @@ Exit-Code 0 nur wenn alle gewählten Checks grün sind. Nicht abgedeckt: Geschma
 
 Neue gemeinsame Assets:
 - `kiosk-core.css` - Theme/Font/Token-Variablen (`--bg/--fg/--fg-muted/--accent/--surface/--border/--font-display/...`)
-- `kiosk-core.js` - URL-Config, HEAD-Zeit-Sync (RTT/2, 5min Resync, Cache-Fallback bei Fehler), Wake Lock, Cursor-Auto-Hide, Burn-in-Shift, Cycle, `kiosk:tick` Event.
+- `kiosk-core.js` - URL-Config, HEAD-Zeit-Sync (RTT/2, 5min Resync, Cache-Fallback bei Fehler), Wake Lock, Cursor-Auto-Hide, Burn-in-Shift, Cycle, manuelle Navigation (Pfeiltasten/Swipe/Seitenklick), `kiosk:tick` Event.
 
 Neue URL-Parameter (abwärtskompatibel):
 - `?theme=light|dark|oled|amber|phosphor|blueprint|eink`
@@ -118,6 +120,7 @@ Neue URL-Parameter (abwärtskompatibel):
 - `?tz=Europe/Berlin`
 - `?burnin=1`
 - `?cycle=30&modes=digital,studio,analog`
+- `?nav=0` (manuelle Navigation abschalten; Standard an)
 
 Neue Uhren:
 - `nixie.html` - Nixie-Röhren

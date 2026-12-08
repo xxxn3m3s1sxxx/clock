@@ -7,6 +7,15 @@
   var ALLOWED_DATE = { "0":1, "1":1, iso:1, short:1 };
   var WD = ['SONNTAG','MONTAG','DIENSTAG','MITTWOCH','DONNERSTAG','FREITAG','SAMSTAG'];
   var MO = ['JANUAR','FEBRUAR','M\u00c4RZ','APRIL','MAI','JUNI','JULI','AUGUST','SEPTEMBER','OKTOBER','NOVEMBER','DEZEMBER'];
+  // Default-Reihenfolge der manuellen Navigation (nur echte Seiten).
+  var NAV_DEFAULT = [
+    'index.html','analog.html','digital.html','lcd.html','nixie.html','odometer.html',
+    'segment.html','splitflap.html','matrix.html','balken.html','radar.html','world.html',
+    'swiss.html','regulator.html','ring.html','chronometer.html','wortuhr.html','binaer.html',
+    'progress.html','studio.html'
+  ];
+  var NAV_SELECTOR = 'a,button,input,textarea,select,label,option,' +
+    '[contenteditable=""],[contenteditable="true"],#kiosk-setup,#kiosk-dbg,[data-kiosk-nav="off"]';
 
   function qsRaw() { return window.location.search || ""; }
   function readParam(name, def) {
@@ -58,6 +67,7 @@
       vanchor: readParam('vanchor', 'middle'),
       setup: hasFlag('setup'),
       debug: hasFlag('debug'),
+      nav: readParam('nav', '1') !== '0',
       src: src
     };
   }
@@ -283,6 +293,101 @@
     }, config.cycle * 1000);
   }
 
+  // Manual navigation: Pfeiltasten, Swipe (Pointer) und Klick auf die Seitenraender.
+  // Immer aktiv; ?nav=0 schaltet sie ab. Bei ?setup=1 bleibt sie aus, weil die
+  // Seiten dort die Pfeiltasten zum Verschieben der Uhr nutzen.
+  var navAt = 0;
+  var navPtr = null;
+  var navSwipeAt = 0;
+
+  function navOrder() {
+    var list = (config.modes && config.modes.length) ? config.modes : NAV_DEFAULT;
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      var m = String(list[i]).toLowerCase().trim();
+      if (!m) continue;
+      if (m.indexOf('.html') === -1) m += '.html';
+      if (out.indexOf(m) === -1) out.push(m);
+    }
+    return out;
+  }
+  function currentPage() {
+    return (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
+  }
+  function navBlocked(target) {
+    if (!config.nav || config.setup) return true;
+    if (target && target.closest && target.closest(NAV_SELECTOR)) return true;
+    return false;
+  }
+  function navigate(dir) {
+    if (navBlocked(null)) return;
+    var now = Date.now();
+    if (now - navAt < 350) return;
+    var order = navOrder();
+    if (order.length < 2) return;
+    var cur = currentPage();
+    var idx = order.indexOf(cur);
+    var next;
+    if (idx === -1) next = dir > 0 ? order[0] : order[order.length - 1];
+    else next = order[(idx + (dir > 0 ? 1 : order.length - 1)) % order.length];
+    if (!next || next === cur) return;
+    navAt = now;
+    try {
+      var u = new URL(window.location.href);
+      u.pathname = u.pathname.replace(/[^\/]*$/, next);
+      u.searchParams.delete('setup'); // Einricht-Modus nie mitnehmen
+      window.location.replace(u.toString());
+    } catch (e) {}
+  }
+  function onNavKey(e) {
+    if (e.defaultPrevented || e.repeat) return;
+    if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+    var key = e.key;
+    if (key !== 'ArrowLeft' && key !== 'ArrowRight') return;
+    if (navBlocked(e.target)) return;
+    e.preventDefault();
+    navigate(key === 'ArrowRight' ? 1 : -1);
+  }
+  function onNavPointerDown(e) {
+    if (e.button !== undefined && e.button !== 0) return;
+    if (navPtr) { navPtr = null; return; } // zweiter Finger/Pointer bricht die Geste ab
+    if (navBlocked(e.target)) return;
+    navPtr = { id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now() };
+  }
+  function onNavPointerUp(e) {
+    var p = navPtr;
+    navPtr = null;
+    if (!p || p.id !== e.pointerId) return;
+    var dx = e.clientX - p.x;
+    var dy = e.clientY - p.y;
+    if (Date.now() - p.t > 700) return;
+    var vw = window.innerWidth || 0, vh = window.innerHeight || 0;
+    var threshold = Math.max(55, Math.min(100, Math.min(vw, vh) * 0.12));
+    if (Math.abs(dx) < threshold) return;
+    if (Math.abs(dx) < Math.abs(dy) * 1.4) return;
+    navSwipeAt = Date.now();
+    try { var sel = window.getSelection && window.getSelection(); if (sel && sel.removeAllRanges) sel.removeAllRanges(); } catch (err) {}
+    navigate(dx < 0 ? 1 : -1);
+  }
+  function onNavPointerCancel() { navPtr = null; }
+  function onNavClick(e) {
+    if (e.defaultPrevented) return;
+    if (Date.now() - navSwipeAt < 600) return; // Klick direkt nach Swipe schlucken
+    if (navBlocked(e.target)) return;
+    var vw = window.innerWidth || document.documentElement.clientWidth || 0;
+    if (!vw || typeof e.clientX !== 'number') return;
+    if (e.clientX <= vw * 0.18) navigate(-1);
+    else if (e.clientX >= vw * 0.82) navigate(1);
+  }
+  function setupNav() {
+    if (!config.nav || config.setup) return;
+    document.addEventListener('keydown', onNavKey, false);
+    document.addEventListener('pointerdown', onNavPointerDown, { passive: true });
+    document.addEventListener('pointerup', onNavPointerUp, false);
+    document.addEventListener('pointercancel', onNavPointerCancel, { passive: true });
+    document.addEventListener('click', onNavClick, false);
+  }
+
   // Debug overlay
   var dbgEl = null;
   function ensureDbg() {
@@ -413,6 +518,7 @@
     document.addEventListener('keydown', showCursor, false);
     document.addEventListener('visibilitychange', onVisibility, false);
     acquireWakeLock();
+    setupNav();
     setupCycle();
     syncTime().then(function(){ tick(true); });
     // resync every 5 minutes
@@ -436,7 +542,8 @@
     formatDate: formatDate,
     formatTime: formatTime,
     syncTime: syncTime,
-    partsFor: partsFor
+    partsFor: partsFor,
+    navigate: function(dir){ navigate(dir > 0 ? 1 : -1); }
   };
   window.KioskCore = api;
 

@@ -249,6 +249,12 @@ def check_syntax(root: Path, findings):
                                 "error": (res.stderr or "").strip().splitlines()[:3]})
             finally:
                 Path(tmp).unlink(missing_ok=True)
+    for js in sorted(root.glob("*.js")):
+        blocks += 1
+        res = subprocess.run([node, "--check", str(js)], capture_output=True, text=True)
+        if res.returncode != 0:
+            bad.append({"file": js.name, "block": "file",
+                        "error": (res.stderr or "").strip().splitlines()[:3]})
     findings["syntax"] = {"status": "failed" if bad else "passed",
                           "blocks": blocks, "failures": bad}
 
@@ -383,6 +389,102 @@ def check_params(page, base, findings):
     findings["params"] = {"status": "failed" if fails else "passed",
                           "failures": fails[:25], "failure_count": len(fails),
                           "details": detail}
+
+
+def check_nav(page, base, findings):
+    """Manual navigation: keys, swipe, edge clicks, guards (nav=0 / setup=1)."""
+    fails, cases = [], 0
+    tab = page.context.new_page()
+    tab.set_viewport_size({"width": 1200, "height": 800})
+
+    def goto(qs=""):
+        url = f"{base}/index.html?src=local&theme=dark" + (("&" + qs) if qs else "")
+        tab.goto(url, wait_until="load", timeout=20000)
+        tab.wait_for_timeout(300)
+
+    def do(action, pattern):
+        nonlocal cases
+        cases += 1
+        try:
+            action()
+            tab.wait_for_url(re.compile(pattern), timeout=5000)
+            tab.wait_for_load_state("load")
+            return tab.url
+        except Exception as exc:  # noqa: BLE001 - report, do not abort
+            fails.append({"kind": "no-navigation", "expected": pattern,
+                          "url": tab.url, "detail": str(exc)[:120]})
+            return None
+
+    def no_nav(action, kind):
+        nonlocal cases
+        cases += 1
+        before = tab.url
+        try:
+            action()
+        except Exception as exc:  # noqa: BLE001
+            fails.append({"kind": kind + "-action", "detail": str(exc)[:120]})
+            return
+        tab.wait_for_timeout(500)
+        if tab.url != before:
+            fails.append({"kind": kind, "url": tab.url})
+
+    # Arrow keys: next, prev (wrap), params preserved, setup never carried
+    goto("font=tech&scale=1.05")
+    url = do(lambda: tab.keyboard.press("ArrowRight"), r"/analog\.html")
+    if url:
+        for needle in ("theme=dark", "font=tech", "scale=1.05"):
+            if needle not in url:
+                fails.append({"kind": "params-lost", "missing": needle, "url": url})
+        if "setup=" in url:
+            fails.append({"kind": "setup-carried", "url": url})
+    goto()
+    do(lambda: tab.keyboard.press("ArrowLeft"), r"/studio\.html")
+
+    # Edge clicks: right = next, left = previous (wrap)
+    goto()
+    do(lambda: tab.mouse.click(1080, 400), r"/analog\.html")
+    goto()
+    do(lambda: tab.mouse.click(120, 400), r"/studio\.html")
+
+    # Swipe: drag left = next, drag right = previous
+    def swipe(dx):
+        tab.mouse.move(600 - dx // 2, 400)
+        tab.mouse.down()
+        tab.mouse.move(600 + dx // 2, 400, steps=10)
+        tab.mouse.up()
+
+    goto()
+    do(lambda: swipe(-160), r"/analog\.html")
+    goto()
+    do(lambda: swipe(160), r"/studio\.html")
+
+    # nav=0 disables all three input paths
+    goto("nav=0")
+    no_nav(lambda: tab.keyboard.press("ArrowRight"), "nav0-key")
+    no_nav(lambda: tab.mouse.click(1080, 400), "nav0-click")
+
+    # setup=1: navigation stays off, arrows still move the clock
+    goto("setup=1")
+    x0 = tab.evaluate("() => document.getElementById('clock').getBoundingClientRect().x")
+    no_nav(lambda: tab.keyboard.press("ArrowRight"), "setup-key")
+    x1 = tab.evaluate("() => document.getElementById('clock').getBoundingClientRect().x")
+    cases += 1
+    if abs((x1 - x0) - 6.0) > 2:
+        fails.append({"kind": "setup-arrow-broken", "dx": round(x1 - x0, 1)})
+
+    # Clicking an interactive element in the edge zone must not navigate
+    goto()
+    tab.evaluate("""() => {
+      const b = document.createElement('button');
+      b.id = 'zz-nav-btn';
+      b.style.cssText = 'position:fixed;right:0;top:0;width:140px;height:100%;z-index:99999';
+      document.body.appendChild(b);
+    }""")
+    no_nav(lambda: tab.click("#zz-nav-btn"), "interactive-click")
+
+    tab.close()
+    findings["nav"] = {"status": "failed" if fails else "passed",
+                       "cases": cases, "failures": fails}
 
 
 def check_fonts(page, base, findings):
@@ -621,14 +723,14 @@ def check_lollipop(page, base, findings):
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Clock kiosk regression checks")
     ap.add_argument("--quick", action="store_true", help="2 themes x 2 viewports")
-    ap.add_argument("--only", default="syntax,sweep,invariants,params,fonts,lollipop",
+    ap.add_argument("--only", default="syntax,sweep,invariants,params,fonts,lollipop,nav",
                     help="comma list of checks")
     ap.add_argument("--json", action="store_true", help="print JSON summary")
     ap.add_argument("--headed", action="store_true", help="show the browser")
     args = ap.parse_args(argv)
 
     selected = [c.strip() for c in args.only.split(",") if c.strip()]
-    unknown = set(selected) - {"syntax", "sweep", "invariants", "params", "fonts", "lollipop"}
+    unknown = set(selected) - {"syntax", "sweep", "invariants", "params", "fonts", "lollipop", "nav"}
     if unknown:
         print(f"unknown checks: {sorted(unknown)}", file=sys.stderr)
         return 2
@@ -660,6 +762,8 @@ def main(argv=None):
                 check_fonts(page, base, findings)
             if "lollipop" in selected:
                 check_lollipop(page, base, findings)
+            if "nav" in selected:
+                check_nav(page, base, findings)
         finally:
             ctx.close()
             browser.close()
