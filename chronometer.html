@@ -62,12 +62,48 @@
   }
 
   /* Theme-Praezision: oled = echtes Schwarz, keine Glanz-Schleier */
-  [data-theme="oled"] #gloss-overlay { opacity: 0.12 !important; }
+  [data-theme="oled"] #gloss-overlay { opacity: 0.08 !important; }
   [data-theme="eink"] #gloss-overlay { opacity: 0 !important; }
 
   /* date=0 / sec=0: konsequentes Ausblenden ohne Layout-Loch */
   [data-date-off] #date-window,
   [data-sec-off] #sweep { display: none !important; }
+
+  /* Bezel / Aussenring mit Material-Tiefe (statisch, kein Filter/Blur) */
+  #bezel-outer {
+    fill: none;
+    stroke: var(--fg-subtle);
+    stroke-width: 1.6;
+    opacity: 0.9;
+  }
+  #bezel-inner {
+    fill: none;
+    stroke: var(--border);
+    stroke-width: 0.6;
+  }
+
+  /* Zifferblatt-Oberfläche: tieferes Material */
+  #dial-main { fill: var(--surface); }
+  #dial-depth { fill: url(#dialDepth); opacity: 0.7; }
+
+  /* Hierarchie: Mondphase zurückhaltender, Datum klarer */
+  #moonphase { opacity: 0.65; }
+  #moonphase text { opacity: 0.5; }
+  #date-window rect.date-fill { fill: var(--fg); opacity: 0.12; }
+
+  /* Theme-Charakter */
+  [data-theme="eink"] #moonphase,
+  [data-theme="eink"] #date-window rect.date-border { opacity: 1 !important; }
+  [data-theme="eink"] #moonphase text,
+  [data-theme="eink"] #moonphase circle { opacity: 1 !important; }
+  [data-theme="eink"] #bezel-outer { stroke: var(--fg); stroke-width: 2.2 !important; }
+  [data-theme="eink"] #bezel-inner { stroke: var(--fg) !important; stroke-width: 1 !important; }
+
+  [data-theme="oled"] #bezel-outer { stroke: var(--fg-subtle) !important; }
+  [data-theme="amber"] #bezel-outer { stroke: color-mix(in srgb, var(--fg) 70%, var(--accent) 30%) !important; }
+
+  [data-theme="eink"] #gloss-overlay,
+  [data-theme="eink"] #dial-depth { opacity: 0 !important; }
 </style>
 </head>
 <body>
@@ -98,33 +134,37 @@
       </radialGradient>
     </defs>
 
+    <!-- bezel / aussenring mit material-tiefe -->
+    <circle id="bezel-outer" cx="50" cy="50" r="48.6"/>
+    <circle id="bezel-inner" cx="50" cy="50" r="46.2"/>
+
     <!-- dial -->
-    <circle cx="50" cy="50" r="47.2" fill="url(#dialGrad)" stroke="var(--fg)" stroke-width="1.1"/>
-    <circle cx="50" cy="50" r="46.9" fill="url(#dialDepth)"/>
+    <circle id="dial-main" cx="50" cy="50" r="47.2" fill="var(--surface)" stroke="var(--fg)" stroke-width="1.1"/>
+    <circle id="dial-depth" cx="50" cy="50" r="46.9" fill="url(#dialDepth)"/>
     <circle cx="50" cy="50" r="45.2" fill="none" stroke="var(--fg-subtle)" stroke-width="0.4"/>
 
     <!-- minute track -->
     <g id="ticks"></g>
     <g id="nums"></g>
 
-    <!-- date window -->
+    <!-- date window: klarere kante, keine loch-box wenn aus -->
     <g id="date-window">
-      <rect x="68" y="46.5" width="10" height="7" rx="0.8" fill="var(--surface)" stroke="var(--fg-subtle)" stroke-width="0.4"/>
-      <rect x="68.3" y="46.8" width="9.4" height="0.8" rx="0.2" fill="var(--fg)" opacity="0.06"/>
+      <rect class="date-border" x="68" y="46.5" width="10" height="7" rx="0.8" fill="var(--surface)" stroke="var(--fg-subtle)" stroke-width="0.6"/>
+      <rect class="date-fill" x="68.3" y="46.8" width="9.4" height="0.8" rx="0.2" fill="var(--fg)" opacity="0.12"/>
       <text id="date-text" x="73" y="51.6" text-anchor="middle" font-family="'ClockMono','Liberation Mono','Lucida Console','Courier New',monospace" font-size="4.6" font-weight="700" fill="var(--fg)" letter-spacing="-0.2">1</text>
     </g>
 
-    <!-- moonphase aperture -->
+    <!-- moonphase aperture: zuruckhaltender, komplikation nicht dominieren -->
     <g id="moonphase">
-      <rect x="41.5" y="58.8" width="17" height="16.4" rx="1.2" fill="var(--surface)" stroke="var(--fg-subtle)" stroke-width="0.4"/>
-      <rect x="41.8" y="59.1" width="16.4" height="0.8" rx="0.2" fill="var(--fg)" opacity="0.06"/>
+      <rect x="41.5" y="58.8" width="17" height="16.4" rx="1.2" fill="var(--surface-alt)" stroke="var(--fg-subtle)" stroke-width="0.3"/>
+      <rect x="41.8" y="59.1" width="16.4" height="0.8" rx="0.2" fill="var(--fg)" opacity="0.04"/>
       <circle cx="50" cy="67" r="7.2" fill="var(--fg)"/>
       <g clip-path="url(#moon-clip)">
         <circle id="moon-lit" cx="50" cy="67" r="7.2" fill="var(--surface-alt)"/>
         <circle id="moon-shadow" cx="50" cy="67" r="7.2" fill="var(--fg)"/>
       </g>
-      <circle cx="50" cy="67" r="7.2" fill="none" stroke="var(--fg-muted)" stroke-width="0.4"/>
-      <text x="50" y="78.8" text-anchor="middle" font-family="'ClockMono','Liberation Mono','Lucida Console','Courier New',monospace" font-size="2.2" font-weight="700" fill="var(--fg-muted)" letter-spacing="0.4">MONDPHASE</text>
+      <circle cx="50" cy="67" r="7.2" fill="none" stroke="var(--fg-subtle)" stroke-width="0.3"/>
+      <text x="50" y="78.8" text-anchor="middle" font-family="'ClockMono','Liberation Mono','Lucida Console','Courier New',monospace" font-size="1.9" font-weight="700" fill="var(--fg-subtle)" letter-spacing="0.3">MONDPHASE</text>
     </g>
 
     <!-- brand text -->
