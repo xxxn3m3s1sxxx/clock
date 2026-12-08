@@ -347,17 +347,19 @@
       const stage = document.getElementById('stage');
       const inst = stage.querySelector('.instrument');
       const readout = stage.querySelector('.readout');
+      const root = document.documentElement;
+      const ks = parseFloat(getComputedStyle(root).getPropertyValue('--kiosk-scale')) || 1;
       // reset to measure
       inst.style.width = '200px';
       readout.style.width = '200px';
       // available height for instrument after readout + gaps
-      const gap = Math.max(8, Math.min(vh*0.02, 18));
+      const gap = Math.max(8, Math.min((vh/ks)*0.02, 18));
       stage.style.gap = gap + 'px';
       // estimate readout height
-      readout.style.width = Math.min(vw*0.92, 760) + 'px';
-      const rh = readout.getBoundingClientRect().height || (vh*0.18);
-      const availH = Math.max(120, vh*0.96 - rh - gap);
-      const availW = Math.max(120, vw*0.94);
+      readout.style.width = Math.min((vw/ks)*0.92, 760) + 'px';
+      const rh = (readout.getBoundingClientRect().height || (vh*0.18)) / ks;
+      const availH = Math.max(120, (vh/ks)*0.96 - rh - gap);
+      const availW = Math.max(120, (vw/ks)*0.94);
       const size = Math.floor(Math.max(120, Math.min(availW, availH, 760)));
       inst.style.width = size + 'px';
       readout.style.width = size + 'px';
