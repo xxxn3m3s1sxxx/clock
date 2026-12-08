@@ -27,6 +27,7 @@
     position:relative;
     min-width:min(82vw, 1200px);
   }
+  [data-sec="0"] .instrument { min-width:min(56vw, 820px); }
   .instrument::before {
     content:"";
     position:absolute; inset:0.9vmin;
@@ -153,6 +154,7 @@
   var showSetup = hasFlag('setup');
   var debug = hasFlag('debug');
   var showSec = !(readParam('sec', '1') === '0');
+  if (!showSec) document.documentElement.dataset.sec = '0';
   var dateMode = readParam('date', '1');
   var h12 = hasFlag('h12');
   var useLocalOnly = readParam('src', '') === 'local';

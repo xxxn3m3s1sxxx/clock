@@ -277,6 +277,9 @@
       hourHandG.setAttribute('transform','rotate(' + (h*30).toFixed(2) + ' 100 58)');
       secHandG.setAttribute('transform','rotate(' + (s*6).toFixed(2) + ' 100 142)');
       secDial.style.opacity = showSec ? '1' : '0';
+      secMarks.style.opacity = showSec ? '1' : '0';
+      secNums.style.opacity = showSec ? '1' : '0';
+      secHandG.style.opacity = showSec ? '1' : '0';
       var capText = formatCaption(d);
       caption.textContent = capText || '\u00A0';
       caption.style.opacity = showDate ? '1' : '0';
