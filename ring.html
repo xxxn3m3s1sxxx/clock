@@ -78,7 +78,7 @@
     font-weight: 700;
     font-feature-settings: "zero" 0;
     -webkit-font-feature-settings: "zero" 0;
-    font-size: 11vmin;
+    font-size: 12.5vmin;
     line-height: 1.05;
     letter-spacing: -0.022em;
     white-space: nowrap;
@@ -136,6 +136,8 @@
     <circle class="bezel-outer" cx="50" cy="50" r="47"/>
     <circle class="bezel-inner" cx="50" cy="50" r="45"/>
     <circle class="bezel-highlight" cx="50" cy="50" r="47"/>
+    <g id="ticks"></g>
+    <g id="nums"></g>
 
     <!-- hours outer, minutes middle, seconds inner -->
     <circle class="track" cx="50" cy="50" r="43" stroke-width="7" />
@@ -144,6 +146,8 @@
     <circle id="arc-hour" class="arc" cx="50" cy="50" r="43" stroke-width="7" />
     <circle id="arc-min"  class="arc" cx="50" cy="50" r="33" stroke-width="5.5" />
     <circle id="arc-sec"  class="arc" cx="50" cy="50" r="23" stroke-width="4" />
+    <circle cx="50" cy="50" r="16.5" fill="none" stroke="var(--fg-subtle)" stroke-width="0.4" opacity="0.35"/>
+    <circle cx="50" cy="50" r="1.4" fill="var(--fg)" opacity="0.9"/>
   </svg><div id="side"><div id="digital">00:00:00</div><div id="labels"><span><i class="dot dot-h"></i>STUNDE</span><span><i class="dot dot-m"></i>MINUTEN</span><span><i class="dot dot-s"></i>SEKUNDEN</span></div></div>
   </div>
   <div id="caption">&nbsp;</div>
@@ -356,7 +360,35 @@
     fit();
   }
 
+  function buildTicks(){
+    var ticksG=document.getElementById('ticks'); var numsG=document.getElementById('nums');
+    if(!ticksG||!numsG) return;
+    var i,a,r1,r2,x1,y1,x2,y2,line,t,tx,ty;
+    for(i=0;i<60;i++){
+      a=(i*6)*Math.PI/180; r1=48.2; r2=(i%5===0)?45.8:47.2;
+      x1=50+Math.sin(a)*r1; y1=50-Math.cos(a)*r1; x2=50+Math.sin(a)*r2; y2=50-Math.cos(a)*r2;
+      line=document.createElementNS('http://www.w3.org/2000/svg','line');
+      line.setAttribute('x1',x1.toFixed(3)); line.setAttribute('y1',y1.toFixed(3));
+      line.setAttribute('x2',x2.toFixed(3)); line.setAttribute('y2',y2.toFixed(3));
+      line.setAttribute('stroke','var(--fg-muted)');
+      line.setAttribute('stroke-width',(i%5===0)?'0.8':'0.35');
+      line.setAttribute('opacity',(i%5===0)?'0.9':'0.45');
+      ticksG.appendChild(line);
+    }
+    for(i=0;i<12;i++){
+      var n=(i===0)?12:i; a=(i*30)*Math.PI/180; tx=50+Math.sin(a)*41.2; ty=50-Math.cos(a)*41.2+1.0;
+      t=document.createElementNS('http://www.w3.org/2000/svg','text');
+      t.setAttribute('x',tx.toFixed(2)); t.setAttribute('y',ty.toFixed(2));
+      t.setAttribute('text-anchor','middle');
+      t.setAttribute('font-family',"'ClockMono','Liberation Mono','Lucida Console','Courier New',monospace");
+      t.setAttribute('font-size','3.2'); t.setAttribute('font-weight','700');
+      t.setAttribute('fill','var(--fg-muted)'); t.setAttribute('opacity','0.75');
+      t.appendChild(document.createTextNode(String(n))); numsG.appendChild(t);
+    }
+  }
+
   function boot() {
+    buildTicks();
     tick(); fit();
     if (useCore()) { window.addEventListener('kiosk:tick', function(){ tick(); }); }
     else { syncTime(); setInterval(tick,250); setInterval(syncTime,300000); }
