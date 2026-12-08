@@ -26,7 +26,7 @@
     opacity: 0; transition: opacity var(--anim-duration) ease; pointer-events: none;
   }
   .track.active::after { opacity: 1; }
-  .fill { height:100%; width:100%; background:linear-gradient(180deg,color-mix(in srgb,var(--fg) 35%, #777) 0%, color-mix(in srgb,var(--fg) 85%, #222) 18%, var(--fg) 52%, color-mix(in srgb,var(--fg) 90%, #000) 100%); transform-origin:left center; transform:scaleX(0); will-change:transform; box-shadow: 0 0.08em 0.16em color-mix(in srgb,var(--fg) 20%, #000); }
+  .fill { height:100%; width:100%; background:linear-gradient(180deg,color-mix(in srgb,var(--fg) 35%, var(--fg-subtle)) 0%, color-mix(in srgb,var(--fg) 85%, var(--bg)) 18%, var(--fg) 52%, color-mix(in srgb,var(--fg) 90%, #000) 100%); transform-origin:left center; transform:scaleX(0); will-change:transform; box-shadow: 0 0.08em 0.16em color-mix(in srgb,var(--fg) 20%, #000); }
   @media (prefers-reduced-motion) {
     .track::after, .fill { transition: none !important; box-shadow: none !important; filter: none !important; }
     .track { box-shadow: inset 0 0.08em 0.16em rgba(0,0,0,0.08); }
