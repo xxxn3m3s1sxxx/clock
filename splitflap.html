@@ -265,9 +265,10 @@
     var on = showSec();
     if(cards[4]&&cards[4].el) cards[4].el.style.display = on ? '' : 'none';
     if(cards[5]&&cards[5].el) cards[5].el.style.display = on ? '' : 'none';
-    var seps = clock.getElementsByTagName('span');
-    var sepCount=0;
-    for(var i=0;i<seps.length;i++){ if(seps[i].className==='sep'){ sepCount++; if(sepCount===2) seps[i].style.display = on ? '' : 'none'; } }
+    var seps = clock.getElementsByClassName ? clock.getElementsByClassName('sep') : [];
+    for(var i=0;i<seps.length;i++){ if(i===1) seps[i].style.display = on ? '' : 'none'; }
+    var colons = clock.getElementsByClassName ? clock.getElementsByClassName('colon') : [];
+    for(var j=0;j<colons.length;j++){ if(j===1) colons[j].style.display = on ? '' : 'none'; }
   }
   function renderNow(d, detail){
     var hh=d.getHours(), mm=d.getMinutes(), ss=d.getSeconds();

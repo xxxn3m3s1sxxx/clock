@@ -144,7 +144,12 @@
     var cr = clock.getBoundingClientRect();
     var sr = stage.getBoundingClientRect();
     var dateTop = (cr.bottom - sr.top) + Math.max(10, chh * 0.22);
-    var maxDateTop = (sr.height) - Math.max(18, fs * 0.12);
+    // keep the date line inside the oval: at |dx| = dateWidth/2 the ellipse bottom is ry + ry*sqrt(1-(dx/rx)^2)
+    var dr = dateEl.getBoundingClientRect();
+    var dw = dr.width || dateEl.offsetWidth || 0, dh = dr.height || dateEl.offsetHeight || (fs * 0.102);
+    var frac = Math.min(0.98, dw / (2 * rx));
+    var ovalMaxTop = ry + ry * Math.sqrt(1 - frac * frac) - dh - Math.max(6, dot);
+    var maxDateTop = Math.min(sr.height - Math.max(18, fs * 0.12), ovalMaxTop);
     if (dateTop > maxDateTop) dateTop = maxDateTop;
     dateEl.style.position = 'absolute';
     dateEl.style.top = dateTop.toFixed(1) + 'px';
