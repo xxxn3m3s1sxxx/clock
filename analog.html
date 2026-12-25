@@ -28,6 +28,7 @@
     position: fixed;
     left: 0;
     top: 0;
+    width: max-content;
     display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
@@ -82,6 +83,15 @@
     box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05), inset 0 6px 14px rgba(0,0,0,0.12);
   }
   [data-theme="eink"] #digital { background:#fff !important; box-shadow:none !important; border:1px solid #000 !important; }
+  /* Viewport-stable arrangement: sec=0 shortens the digital text, which must NOT flip layout.
+     Landscape = dial + digital side by side. Portrait = stacked. width:max-content on #wrap
+     keeps fit() measuring the real content width (no shrink-to-fit clamp). */
+  #row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; }
+  #row #caption { flex: 0 0 100%; }
+  @media (orientation: portrait) {
+    #row { flex-direction: column; flex-wrap: nowrap; }
+    #row #caption { flex: 0 0 auto; }
+  }
   #caption {
     display: block;
     margin-top: 0.28em;
