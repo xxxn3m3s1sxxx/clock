@@ -85,7 +85,7 @@
 <body>
   <div class="stage" id="stage">
     <div class="frame">
-      <div class="nameplate"><span>NIXIE CHRONOMETER</span><span class="model">Z568M / 6-DIGIT</span></div>
+      <div class="nameplate"><span>NIXIE CHRONOMETER</span><span class="model" id="model">Z568M / 6-DIGIT</span></div>
       <div class="row" id="row">
         <div class="tube"><div class="ghost">8</div><div class="digit on" id="h1">0</div><div class="glass-top"></div><div class="base"></div><div class="pin-row"><i></i><i></i><i></i><i></i></div></div>
         <div class="tube"><div class="ghost">8</div><div class="digit on" id="h2">0</div><div class="glass-top"></div><div class="base"></div><div class="pin-row"><i></i><i></i><i></i><i></i></div></div>
@@ -108,6 +108,7 @@
   const cap=document.getElementById('cap');
   const secTubes=[document.getElementById('s1t'), document.getElementById('s2t')];
   const sep2=document.getElementById('sep2');
+const modelEl=document.getElementById('model');
   const setupBox=document.getElementById('setup');
   const dbg=document.getElementById('dbg');
   const qs=window.location.search||'';
@@ -173,6 +174,7 @@
     const showSec = !(d.config && (d.config.sec===0 || d.config.sec==='0'));
     secTubes.forEach(t=>{ if(t) t.classList.toggle('hidden-vis',!showSec); });
     if(sep2) sep2.classList.toggle('hidden-vis',!showSec);
+    if(modelEl) modelEl.textContent = showSec ? 'Z568M / 6-DIGIT' : 'Z568M / 4-DIGIT';
     const showDate = !(d.config && (d.config.date===0 || d.config.date==='0'));
     cap.textContent = showDate ? (d.formattedDate||'\u00A0') : '\u00A0';
     cap.style.opacity = showDate ? '1' : '0';
