@@ -248,27 +248,17 @@
   }
 
   function buildDigits() {
-    // 7-segment geometry: hexagon segments with consistent mitered corners and gaps.
-    // Digit cell: 40 (2*t+dw) x 76 (3*t+4*g+2*vh), viewBox 0 0 378 104.
+    // Symmetric 7-seg: outer edges form closed rectangle, inner joints parallel with constant gap.
     var x0 = 10, y0 = 14;
-    var t = 8;    // segment thickness
-    var g = 2;    // gap between segments
-    var dw = 24;  // inner horizontal segment length
-    var vh = 22;  // inner vertical segment length
-    var digitW = t + dw + t + 12; // cell width + spacing
+    var t = 8;    // thickness
+    var g = 2;    // gap
+    var dw = 24;  // inner width
+    var vh = 22;  // inner vertical length
+    var digitW = t + dw + t + 14;
     var colonW = 24;
     var positions = [0, 1, null, 2, 3, null, 4, 5];
     var dx = x0;
     var ns = 'http://www.w3.org/2000/svg';
-
-    function segH(x, y, w, th) { // horizontal hexagon
-      var h = th / 2;
-      return [[x + h, y], [x + w - h, y], [x + w, y + h], [x + w - h, y + th], [x + h, y + th], [x, y + h]];
-    }
-    function segV(x, y, h, th) { // vertical hexagon
-      var w = th / 2;
-      return [[x + w, y], [x + th, y + w], [x + th, y + h - w], [x + w, y + h], [x, y + h - w], [x, y + w]];
-    }
 
     for (var i = 0; i < positions.length; i++) {
       if (positions[i] === null) {
@@ -276,28 +266,67 @@
         dx += colonW;
       } else {
         var x = dx, y = y0;
+        var segs = [];
         var grp = document.createElementNS(ns, 'g');
         digitsG.appendChild(grp);
 
-        var xm = x + t;           // left edge of horizontal segments
-        var xr = x + t + dw;      // right edge of vertical segments
-        var ya = y;               // top of segment a
-        var yt = ya + t + g;      // top of upper verticals (f,b)
-        var yg = yt + vh + g;     // top of middle segment g
-        var yb = yg + t + g;      // top of lower verticals (e,c)
-        var yd = yb + vh + g;     // top of bottom segment d
+        var xl = x;
+        var xr = x + t + dw;
+        var xre = xr + t;
+        var ya = y;
+        var yab = y + t;
+        var yt1 = yab + g;
+        var yt2 = yt1 + vh;
+        var yg = yt2 + g;
+        var ygb = yg + t;
+        var yv1 = ygb + g;
+        var yv2 = yv1 + vh;
+        var yd = yv2 + g;
+        var ydb = yd + t;
+        var m = g; // miter inset = gap for parallel joints
 
-        // a,b,c,d,e,f,g to match SEG_MAP
-        var segs = [
-          addPoly(grp, segH(xm, ya, dw, t), 'seg'), // a
-          addPoly(grp, segV(xr, yt, vh, t), 'seg'), // b
-          addPoly(grp, segV(xr, yb, vh, t), 'seg'), // c
-          addPoly(grp, segH(xm, yd, dw, t), 'seg'), // d
-          addPoly(grp, segV(x,  yb, vh, t), 'seg'), // e
-          addPoly(grp, segV(x,  yt, vh, t), 'seg'), // f
-          addPoly(grp, segH(xm, yg, dw, t), 'seg')  // g
-        ];
-        digitEls.push(segs);
+        // a: full top bar, outer corners square to form closed rectangle; inner bottom mitered
+        segs.push(addPoly(grp, [
+          [xl, ya], [xre, ya],
+          [xre, yab - m], [xr - m, yab],
+          [xl + t + m, yab], [xl, yab - m]
+        ], 'seg'));
+        // d: full bottom bar
+        segs.push(addPoly(grp, [
+          [xl, yd + m], [xl + t + m, yd], [xr - m, yd], [xre, yd + m],
+          [xre, ydb], [xl, ydb]
+        ], 'seg'));
+        // g: middle bar hexagon with constant gap
+        segs.push(addPoly(grp, [
+          [xl + t + g, yg], [xr - g, yg],
+          [xr - g + m, yg + t/2], [xr - g, ygb],
+          [xl + t + g, ygb], [xl + t + g - m, yg + t/2]
+        ], 'seg'));
+
+        // f: top-left vertical, outer edge flush to rectangle, inner edges mitered
+        segs.push(addPoly(grp, [
+          [xl, ya], [xl + t, ya + t + g - m], [xl + t, yt2 - m],
+          [xl + t - m, yt2], [xl + t + g - m, yt2 + g], [xl, yt2 + g - m]
+        ], 'seg'));
+        // b: top-right vertical
+        segs.push(addPoly(grp, [
+          [xre, ya], [xre, yt2 + g - m], [xr + m - g, yt2 + g],
+          [xr + m, yt2], [xr, yt2 - m], [xr, ya + t + g - m]
+        ], 'seg'));
+        // e: bottom-left vertical
+        segs.push(addPoly(grp, [
+          [xl, yv1 - g + m], [xl + t + g - m, yv1 - g], [xl + t - m, yv1],
+          [xl + t, yv1 + m], [xl + t, ydb - (t + g - m)], [xl, ydb]
+        ], 'seg'));
+        // c: bottom-right vertical
+        segs.push(addPoly(grp, [
+          [xr + m - g, yv1 - g], [xre, yv1 - g + m], [xre, ydb],
+          [xr, ydb - (t + g - m)], [xr, yv1 + m], [xr + m, yv1]
+        ], 'seg'));
+
+        // Reorder to a,b,c,d,e,f,g to match SEG_MAP
+        var ordered = [segs[0], segs[4], segs[6], segs[1], segs[5], segs[3], segs[2]];
+        digitEls.push(ordered);
         dx += digitW;
       }
     }
